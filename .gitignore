@@ -1,0 +1,32 @@
+# Build output
+/msct
+/bin/
+# task app builds build/msct.app here.
+/build/
+*.app/
+/dist/
+*.test
+*.out
+*.prof
+
+# Frames harvested from the owner's game: they show character and player
+# names. Only fixtures with the name strips blacked out are committed, under
+# testdata/.
+/frames/
+
+# Databases (the real one lives in the data directory, not here)
+*.db
+*.db-shm
+*.db-wal
+
+# macOS
+.DS_Store
+
+# Python virtualenvs and caches (tools/parity is dev-only Python)
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Local environment
+.env

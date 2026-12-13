@@ -1,0 +1,23 @@
+{
+ "about": "what the text recognizer answered on each picture this replay shows it, by a fingerprint of the picture; written by tools/replay -record-text",
+ "answers": {
+  "0f19d068ee4fe14eb4a3e9a9": "Quiet Glade",
+  "10bb4fe5c416c44fe29f3176": "Bandit",
+  "2d1e2efc772bdb0cbd0d6d7b": "Bandit",
+  "495b3fe33b7dd36e65b92fbd": "Bandit",
+  "4de92194c4d53fe0f4d51e00": "Old Stone Bridge",
+  "52ceaf123459d63773966035": "Quiet Glade",
+  "5af497a398dcf3d0161fa056": "Old Stone Bridge",
+  "6504a4f4ae47791fd7c50c5e": "Quiet Glade",
+  "7b010c4d7f8375c9dc6ac318": "Bandit",
+  "891752480862ccfd6c7f50e8": "Old Stone Bridge",
+  "98d342ba81dc7e41ee6f0be6": "Bandit",
+  "ad283c494c0443df0a1daa12": "Old Stone Bridge",
+  "add4e87569b12a256b2a3b9c": "Old Stone Bridge",
+  "b9f19615848882bc18655f56": "Bandit",
+  "bb037e2727b0352680dda79b": "Quiet Glade",
+  "d18486d472a6ccde5bf3d117": "Quiet Glade",
+  "e7f5a31618619ce96732d78f": "Quiet Glade",
+  "ecb8dd90a4a6a3d670d5296c": "Old Stone Bridge"
+ }
+}

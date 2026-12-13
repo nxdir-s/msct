@@ -1,0 +1,668 @@
+{
+ "about": "a drawn session on two maps in an 800 x 600 game window with a title bar, for the log; written by tools/parity/replay_scenes.py",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  800,
+  628
+ ],
+ "title_bar_points": 28,
+ "scale": 1,
+ "pixels": [
+  800,
+  628
+ ],
+ "seconds_between": 10.0,
+ "expect": {
+  "looks": 77,
+  "gained": 3900,
+  "levels_gained": 0,
+  "deaths": 0,
+  "elapsed_seconds": 390.0,
+  "exp_per_hour": 36000.0,
+  "exp": 67200,
+  "pct": "70.21",
+  "level": 30,
+  "map": "Old Stone Bridge",
+  "job": "Bandit",
+  "entries": [
+   {
+    "date": "2026-01-01",
+    "map": "Quiet Glade",
+    "level": 30,
+    "job": "Bandit",
+    "party": 1,
+    "exp": 3000,
+    "seconds": 300.0
+   },
+   {
+    "date": "2026-01-01",
+    "map": "Old Stone Bridge",
+    "level": 30,
+    "job": "Bandit",
+    "party": 1,
+    "exp": 3800,
+    "seconds": 380.0
+   }
+  ]
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": 60000,
+   "pct": "62.69",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120010.000.png",
+   "exp": 60000,
+   "pct": "62.69",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120020.000.png",
+   "exp": 60100,
+   "pct": "62.80",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120030.000.png",
+   "exp": 60200,
+   "pct": "62.90",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120040.000.png",
+   "exp": 60300,
+   "pct": "63.00",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120050.000.png",
+   "exp": 60400,
+   "pct": "63.11",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120100.000.png",
+   "exp": 60500,
+   "pct": "63.21",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120110.000.png",
+   "exp": 60600,
+   "pct": "63.32",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120120.000.png",
+   "exp": 60700,
+   "pct": "63.42",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120130.000.png",
+   "exp": 60800,
+   "pct": "63.53",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120140.000.png",
+   "exp": 60900,
+   "pct": "63.63",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120150.000.png",
+   "exp": 61000,
+   "pct": "63.74",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120200.000.png",
+   "exp": 61100,
+   "pct": "63.84",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120210.000.png",
+   "exp": 61200,
+   "pct": "63.94",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120220.000.png",
+   "exp": 61300,
+   "pct": "64.05",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120230.000.png",
+   "exp": 61400,
+   "pct": "64.15",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120240.000.png",
+   "exp": 61500,
+   "pct": "64.26",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120250.000.png",
+   "exp": 61600,
+   "pct": "64.36",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120300.000.png",
+   "exp": 61700,
+   "pct": "64.47",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120310.000.png",
+   "exp": 61800,
+   "pct": "64.57",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120320.000.png",
+   "exp": 61900,
+   "pct": "64.68",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120330.000.png",
+   "exp": 62000,
+   "pct": "64.78",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120340.000.png",
+   "exp": 62100,
+   "pct": "64.89",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120350.000.png",
+   "exp": 62200,
+   "pct": "64.99",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120400.000.png",
+   "exp": 62300,
+   "pct": "65.09",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120410.000.png",
+   "exp": 62400,
+   "pct": "65.20",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120420.000.png",
+   "exp": 62500,
+   "pct": "65.30",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120430.000.png",
+   "exp": 62600,
+   "pct": "65.41",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120440.000.png",
+   "exp": 62700,
+   "pct": "65.51",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120450.000.png",
+   "exp": 62800,
+   "pct": "65.62",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120500.000.png",
+   "exp": 62900,
+   "pct": "65.72",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120510.000.png",
+   "exp": 63000,
+   "pct": "65.83",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120520.000.png",
+   "exp": 63100,
+   "pct": "65.93",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120530.000.png",
+   "exp": 63200,
+   "pct": "66.03",
+   "level": 30,
+   "map": "Quiet Glade",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120540.000.png",
+   "exp": 63200,
+   "pct": "66.03",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120550.000.png",
+   "exp": 63200,
+   "pct": "66.03",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120600.000.png",
+   "exp": 63200,
+   "pct": "66.03",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120610.000.png",
+   "exp": 63300,
+   "pct": "66.14",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120620.000.png",
+   "exp": 63400,
+   "pct": "66.24",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120630.000.png",
+   "exp": 63500,
+   "pct": "66.35",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120640.000.png",
+   "exp": 63600,
+   "pct": "66.45",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120650.000.png",
+   "exp": 63700,
+   "pct": "66.56",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120700.000.png",
+   "exp": 63800,
+   "pct": "66.66",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120710.000.png",
+   "exp": 63900,
+   "pct": "66.77",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120720.000.png",
+   "exp": 64000,
+   "pct": "66.87",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120730.000.png",
+   "exp": 64100,
+   "pct": "66.98",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120740.000.png",
+   "exp": 64200,
+   "pct": "67.08",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120750.000.png",
+   "exp": 64300,
+   "pct": "67.18",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120800.000.png",
+   "exp": 64400,
+   "pct": "67.29",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120810.000.png",
+   "exp": 64500,
+   "pct": "67.39",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120820.000.png",
+   "exp": 64600,
+   "pct": "67.50",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120830.000.png",
+   "exp": 64700,
+   "pct": "67.60",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120840.000.png",
+   "exp": 64800,
+   "pct": "67.71",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120850.000.png",
+   "exp": 64900,
+   "pct": "67.81",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120900.000.png",
+   "exp": 65000,
+   "pct": "67.92",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120910.000.png",
+   "exp": 65100,
+   "pct": "68.02",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120920.000.png",
+   "exp": 65200,
+   "pct": "68.12",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120930.000.png",
+   "exp": 65300,
+   "pct": "68.23",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120940.000.png",
+   "exp": 65400,
+   "pct": "68.33",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-120950.000.png",
+   "exp": 65500,
+   "pct": "68.44",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121000.000.png",
+   "exp": 65600,
+   "pct": "68.54",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121010.000.png",
+   "exp": 65700,
+   "pct": "68.65",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121020.000.png",
+   "exp": 65800,
+   "pct": "68.75",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121030.000.png",
+   "exp": 65900,
+   "pct": "68.86",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121040.000.png",
+   "exp": 66000,
+   "pct": "68.96",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121050.000.png",
+   "exp": 66100,
+   "pct": "69.07",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121100.000.png",
+   "exp": 66200,
+   "pct": "69.17",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121110.000.png",
+   "exp": 66300,
+   "pct": "69.27",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121120.000.png",
+   "exp": 66400,
+   "pct": "69.38",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121130.000.png",
+   "exp": 66500,
+   "pct": "69.48",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121140.000.png",
+   "exp": 66600,
+   "pct": "69.59",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121150.000.png",
+   "exp": 66700,
+   "pct": "69.69",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121200.000.png",
+   "exp": 66800,
+   "pct": "69.80",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121210.000.png",
+   "exp": 66900,
+   "pct": "69.90",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121220.000.png",
+   "exp": 67000,
+   "pct": "70.01",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121230.000.png",
+   "exp": 67100,
+   "pct": "70.11",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  },
+  {
+   "file": "frame-20260101-121240.000.png",
+   "exp": 67200,
+   "pct": "70.21",
+   "level": 30,
+   "map": "Old Stone Bridge",
+   "job": "Bandit"
+  }
+ ]
+}

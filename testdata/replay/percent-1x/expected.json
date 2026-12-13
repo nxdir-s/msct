@@ -1,0 +1,145 @@
+{
+ "about": "a drawn session on a bar that shows only its percentage, through a level-up, in a 1024 x 768 game window with a title bar: a drawn status bar with its level badge, the EXP line from tools/parity/exp_scenes.py; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  1024,
+  796
+ ],
+ "title_bar_points": 28,
+ "scale": 1,
+ "pixels": [
+  1024,
+  796
+ ],
+ "seconds_between": 1.5,
+ "expect": {
+  "looks": 18,
+  "gained": 1933,
+  "levels_gained": 1,
+  "deaths": 0,
+  "elapsed_seconds": 25.5,
+  "exp_per_hour": 272894.12,
+  "exp": 976,
+  "pct": "0.90",
+  "level": 31,
+  "parts": {
+   "before_the_level_up": 574,
+   "the_level_up": 708,
+   "after_it": 651
+  },
+  "level_up_counted_at_look": 11
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": null,
+   "pct": "99.00",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120001.500.png",
+   "exp": null,
+   "pct": "99.00",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120003.000.png",
+   "exp": null,
+   "pct": "99.10",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120004.500.png",
+   "exp": null,
+   "pct": "99.20",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120006.000.png",
+   "exp": null,
+   "pct": "99.30",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120007.500.png",
+   "exp": null,
+   "pct": "99.40",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120009.000.png",
+   "exp": null,
+   "pct": "99.50",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120010.500.png",
+   "exp": null,
+   "pct": "99.60",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120012.000.png",
+   "exp": null,
+   "pct": "0.30",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120013.500.png",
+   "exp": null,
+   "pct": "0.30",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120015.000.png",
+   "exp": null,
+   "pct": "0.30",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120016.500.png",
+   "exp": null,
+   "pct": "0.30",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120018.000.png",
+   "exp": null,
+   "pct": "0.40",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120019.500.png",
+   "exp": null,
+   "pct": "0.50",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120021.000.png",
+   "exp": null,
+   "pct": "0.60",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120022.500.png",
+   "exp": null,
+   "pct": "0.70",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120024.000.png",
+   "exp": null,
+   "pct": "0.80",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120025.500.png",
+   "exp": null,
+   "pct": "0.90",
+   "level": 31
+  }
+ ]
+}

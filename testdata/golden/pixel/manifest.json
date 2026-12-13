@@ -1,0 +1,2069 @@
+{
+ "about": "OpenCV and numpy outputs for internal/pixel; written by tools/parity/pixel_goldens.py",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "threads": 10,
+ "cases": [
+  {
+   "name": "hsv_random",
+   "op": "hsv",
+   "call": "cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)",
+   "bgr": {
+    "file": "hsv_random_in.u8",
+    "type": "u8",
+    "shape": [
+     64,
+     96,
+     3
+    ]
+   },
+   "hsv": {
+    "file": "hsv_random_out.u8",
+    "type": "u8",
+    "shape": [
+     64,
+     96,
+     3
+    ]
+   }
+  },
+  {
+   "name": "hsv_near_grey",
+   "op": "hsv",
+   "call": "cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)",
+   "bgr": {
+    "file": "hsv_near_grey_in.u8",
+    "type": "u8",
+    "shape": [
+     48,
+     64,
+     3
+    ]
+   },
+   "hsv": {
+    "file": "hsv_near_grey_out.u8",
+    "type": "u8",
+    "shape": [
+     48,
+     64,
+     3
+    ]
+   }
+  },
+  {
+   "name": "hsv_ramp",
+   "op": "hsv",
+   "call": "cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)",
+   "bgr": {
+    "file": "hsv_ramp_in.u8",
+    "type": "u8",
+    "shape": [
+     16,
+     256,
+     3
+    ]
+   },
+   "hsv": {
+    "file": "hsv_ramp_out.u8",
+    "type": "u8",
+    "shape": [
+     16,
+     256,
+     3
+    ]
+   }
+  },
+  {
+   "name": "hsv_fixture",
+   "op": "hsv",
+   "call": "cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)",
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "hsv": {
+    "file": "hsv_fixture_out.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "png": "testdata/frames/exp_win-1920x1080.png"
+  },
+  {
+   "name": "cc_random_20",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_random_20_in.u8",
+    "type": "u8",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "count": 238,
+   "labels": {
+    "file": "cc_random_20_labels.i32",
+    "type": "i32",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "stats": {
+    "file": "cc_random_20_stats.i32",
+    "type": "i32",
+    "shape": [
+     238,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_random_45",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_random_45_in.u8",
+    "type": "u8",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "count": 31,
+   "labels": {
+    "file": "cc_random_45_labels.i32",
+    "type": "i32",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "stats": {
+    "file": "cc_random_45_stats.i32",
+    "type": "i32",
+    "shape": [
+     31,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_random_60",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_random_60_in.u8",
+    "type": "u8",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "count": 4,
+   "labels": {
+    "file": "cc_random_60_labels.i32",
+    "type": "i32",
+    "shape": [
+     48,
+     64
+    ]
+   },
+   "stats": {
+    "file": "cc_random_60_stats.i32",
+    "type": "i32",
+    "shape": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_tall",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_tall_in.u8",
+    "type": "u8",
+    "shape": [
+     200,
+     37
+    ]
+   },
+   "count": 267,
+   "labels": {
+    "file": "cc_tall_labels.i32",
+    "type": "i32",
+    "shape": [
+     200,
+     37
+    ]
+   },
+   "stats": {
+    "file": "cc_tall_stats.i32",
+    "type": "i32",
+    "shape": [
+     267,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_checker",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_checker_in.u8",
+    "type": "u8",
+    "shape": [
+     20,
+     30
+    ]
+   },
+   "count": 2,
+   "labels": {
+    "file": "cc_checker_labels.i32",
+    "type": "i32",
+    "shape": [
+     20,
+     30
+    ]
+   },
+   "stats": {
+    "file": "cc_checker_stats.i32",
+    "type": "i32",
+    "shape": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_lines",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_lines_in.u8",
+    "type": "u8",
+    "shape": [
+     40,
+     60
+    ]
+   },
+   "count": 2,
+   "labels": {
+    "file": "cc_lines_labels.i32",
+    "type": "i32",
+    "shape": [
+     40,
+     60
+    ]
+   },
+   "stats": {
+    "file": "cc_lines_stats.i32",
+    "type": "i32",
+    "shape": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_empty",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_empty_in.u8",
+    "type": "u8",
+    "shape": [
+     9,
+     11
+    ]
+   },
+   "count": 1,
+   "labels": {
+    "file": "cc_empty_labels.i32",
+    "type": "i32",
+    "shape": [
+     9,
+     11
+    ]
+   },
+   "stats": {
+    "file": "cc_empty_stats.i32",
+    "type": "i32",
+    "shape": [
+     1,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_full",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_full_in.u8",
+    "type": "u8",
+    "shape": [
+     9,
+     11
+    ]
+   },
+   "count": 2,
+   "labels": {
+    "file": "cc_full_labels.i32",
+    "type": "i32",
+    "shape": [
+     9,
+     11
+    ]
+   },
+   "stats": {
+    "file": "cc_full_stats.i32",
+    "type": "i32",
+    "shape": [
+     2,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_fixture_green",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_fixture_green_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     225
+    ]
+   },
+   "count": 4,
+   "labels": {
+    "file": "cc_fixture_green_labels.i32",
+    "type": "i32",
+    "shape": [
+     44,
+     225
+    ]
+   },
+   "stats": {
+    "file": "cc_fixture_green_stats.i32",
+    "type": "i32",
+    "shape": [
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "name": "cc_fixture_white",
+   "op": "components",
+   "call": "cv2.connectedComponentsWithStats(mask.astype(np.uint8), connectivity=8)",
+   "mask": {
+    "file": "cc_fixture_white_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     225
+    ]
+   },
+   "count": 22,
+   "labels": {
+    "file": "cc_fixture_white_labels.i32",
+    "type": "i32",
+    "shape": [
+     44,
+     225
+    ]
+   },
+   "stats": {
+    "file": "cc_fixture_white_stats.i32",
+    "type": "i32",
+    "shape": [
+     22,
+     5
+    ]
+   }
+  },
+  {
+   "name": "sample_00_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.0,
+   "tx": 2.0,
+   "ty": 3.0,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_00_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     64
+    ]
+   },
+   "ys": {
+    "file": "sample_00_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     14
+    ]
+   },
+   "out": {
+    "file": "sample_00_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     64
+    ]
+   }
+  },
+  {
+   "name": "sample_01_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.40625,
+   "tx": 2.25,
+   "ty": 1.5,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_01_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     89
+    ]
+   },
+   "ys": {
+    "file": "sample_01_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     14
+    ]
+   },
+   "out": {
+    "file": "sample_01_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     89
+    ]
+   }
+  },
+  {
+   "name": "sample_02_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 2.0,
+   "tx": 3.0,
+   "ty": 2.0,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_02_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     125
+    ]
+   },
+   "ys": {
+    "file": "sample_02_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     19
+    ]
+   },
+   "out": {
+    "file": "sample_02_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   }
+  },
+  {
+   "name": "sample_03_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 2.0,
+   "tx": 3.25,
+   "ty": 2.75,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_03_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     126
+    ]
+   },
+   "ys": {
+    "file": "sample_03_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     21
+    ]
+   },
+   "out": {
+    "file": "sample_03_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     21,
+     126
+    ]
+   }
+  },
+  {
+   "name": "sample_04_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.9803887959329676,
+   "tx": 4.5,
+   "ty": 3.25,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_04_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     127
+    ]
+   },
+   "ys": {
+    "file": "sample_04_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     22
+    ]
+   },
+   "out": {
+    "file": "sample_04_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     22,
+     127
+    ]
+   }
+  },
+  {
+   "name": "sample_05_digits",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 2.8125,
+   "tx": 5.75,
+   "ty": 4.0,
+   "pic": {
+    "file": "sample_00_digits_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     59
+    ]
+   },
+   "xs": {
+    "file": "sample_05_digits_xs.f32",
+    "type": "f32",
+    "shape": [
+     179
+    ]
+   },
+   "ys": {
+    "file": "sample_05_digits_ys.f32",
+    "type": "f32",
+    "shape": [
+     29
+    ]
+   },
+   "out": {
+    "file": "sample_05_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     29,
+     179
+    ]
+   }
+  },
+  {
+   "name": "sample_06_line",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.875,
+   "tx": 3.3,
+   "ty": 2.7,
+   "pic": {
+    "file": "sample_06_line_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     80
+    ]
+   },
+   "xs": {
+    "file": "sample_06_line_xs.f32",
+    "type": "f32",
+    "shape": [
+     158
+    ]
+   },
+   "ys": {
+    "file": "sample_06_line_ys.f32",
+    "type": "f32",
+    "shape": [
+     20
+    ]
+   },
+   "out": {
+    "file": "sample_06_line_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   }
+  },
+  {
+   "name": "sample_07_line",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.4107766442327545,
+   "tx": 2.123,
+   "ty": 1.877,
+   "pic": {
+    "file": "sample_06_line_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     80
+    ]
+   },
+   "xs": {
+    "file": "sample_07_line_xs.f32",
+    "type": "f32",
+    "shape": [
+     119
+    ]
+   },
+   "ys": {
+    "file": "sample_07_line_ys.f32",
+    "type": "f32",
+    "shape": [
+     15
+    ]
+   },
+   "out": {
+    "file": "sample_07_line_out.f32",
+    "type": "f32",
+    "shape": [
+     15,
+     119
+    ]
+   }
+  },
+  {
+   "name": "sample_08_line",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 2.5,
+   "tx": 6.0,
+   "ty": 6.5,
+   "pic": {
+    "file": "sample_06_line_in.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     80
+    ]
+   },
+   "xs": {
+    "file": "sample_08_line_xs.f32",
+    "type": "f32",
+    "shape": [
+     213
+    ]
+   },
+   "ys": {
+    "file": "sample_08_line_ys.f32",
+    "type": "f32",
+    "shape": [
+     32
+    ]
+   },
+   "out": {
+    "file": "sample_08_line_out.f32",
+    "type": "f32",
+    "shape": [
+     32,
+     213
+    ]
+   }
+  },
+  {
+   "name": "sample_09_label",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 2.0,
+   "tx": 1.0,
+   "ty": 1.5,
+   "pic": {
+    "file": "sample_09_label_in.f32",
+    "type": "f32",
+    "shape": [
+     12,
+     25
+    ]
+   },
+   "xs": {
+    "file": "sample_09_label_xs.f32",
+    "type": "f32",
+    "shape": [
+     53
+    ]
+   },
+   "ys": {
+    "file": "sample_09_label_ys.f32",
+    "type": "f32",
+    "shape": [
+     28
+    ]
+   },
+   "out": {
+    "file": "sample_09_label_out.f32",
+    "type": "f32",
+    "shape": [
+     28,
+     53
+    ]
+   }
+  },
+  {
+   "name": "sample_10_label",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.40625,
+   "tx": 0.4,
+   "ty": 0.9,
+   "pic": {
+    "file": "sample_09_label_in.f32",
+    "type": "f32",
+    "shape": [
+     12,
+     25
+    ]
+   },
+   "xs": {
+    "file": "sample_10_label_xs.f32",
+    "type": "f32",
+    "shape": [
+     37
+    ]
+   },
+   "ys": {
+    "file": "sample_10_label_ys.f32",
+    "type": "f32",
+    "shape": [
+     20
+    ]
+   },
+   "out": {
+    "file": "sample_10_label_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     37
+    ]
+   }
+  },
+  {
+   "name": "sample_11_noise",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 0.7,
+   "tx": 1.0,
+   "ty": 1.0,
+   "pic": {
+    "file": "sample_11_noise_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     13
+    ]
+   },
+   "xs": {
+    "file": "sample_11_noise_xs.f32",
+    "type": "f32",
+    "shape": [
+     13
+    ]
+   },
+   "ys": {
+    "file": "sample_11_noise_ys.f32",
+    "type": "f32",
+    "shape": [
+     10
+    ]
+   },
+   "out": {
+    "file": "sample_11_noise_out.f32",
+    "type": "f32",
+    "shape": [
+     10,
+     13
+    ]
+   }
+  },
+  {
+   "name": "sample_12_noise",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 5.3,
+   "tx": -3.2,
+   "ty": 7.9,
+   "pic": {
+    "file": "sample_11_noise_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     13
+    ]
+   },
+   "xs": {
+    "file": "sample_12_noise_xs.f32",
+    "type": "f32",
+    "shape": [
+     77
+    ]
+   },
+   "ys": {
+    "file": "sample_12_noise_ys.f32",
+    "type": "f32",
+    "shape": [
+     65
+    ]
+   },
+   "out": {
+    "file": "sample_12_noise_out.f32",
+    "type": "f32",
+    "shape": [
+     65,
+     77
+    ]
+   }
+  },
+  {
+   "name": "sample_13_noise",
+   "op": "sample",
+   "call": "cv2.remap(pic, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)",
+   "scale": 1.0,
+   "tx": 0.5,
+   "ty": 0.5,
+   "pic": {
+    "file": "sample_11_noise_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     13
+    ]
+   },
+   "xs": {
+    "file": "sample_13_noise_xs.f32",
+    "type": "f32",
+    "shape": [
+     15
+    ]
+   },
+   "ys": {
+    "file": "sample_13_noise_ys.f32",
+    "type": "f32",
+    "shape": [
+     11
+    ]
+   },
+   "out": {
+    "file": "sample_13_noise_out.f32",
+    "type": "f32",
+    "shape": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "name": "blur_00",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 0.7,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_02_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   },
+   "out": {
+    "file": "blur_00_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   }
+  },
+  {
+   "name": "blur_01",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 1.2,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_02_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   },
+   "out": {
+    "file": "blur_01_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   }
+  },
+  {
+   "name": "blur_02",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 0.7,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_06_line_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   },
+   "out": {
+    "file": "blur_02_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   }
+  },
+  {
+   "name": "blur_03",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 1.2,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_06_line_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   },
+   "out": {
+    "file": "blur_03_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   }
+  },
+  {
+   "name": "blur_04",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 1.2,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_10_label_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     37
+    ]
+   },
+   "out": {
+    "file": "blur_04_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     37
+    ]
+   }
+  },
+  {
+   "name": "blur_05",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REPLICATE)",
+   "sigma": 0.7,
+   "border": "replicate",
+   "pic": {
+    "file": "sample_13_noise_out.f32",
+    "type": "f32",
+    "shape": [
+     11,
+     15
+    ]
+   },
+   "out": {
+    "file": "blur_05_out.f32",
+    "type": "f32",
+    "shape": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "name": "blur_06",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REFLECT101)",
+   "sigma": 1.5,
+   "border": "reflect101",
+   "pic": {
+    "file": "sample_06_line_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   },
+   "out": {
+    "file": "blur_06_out.f32",
+    "type": "f32",
+    "shape": [
+     20,
+     158
+    ]
+   }
+  },
+  {
+   "name": "blur_07",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REFLECT101)",
+   "sigma": 1.6,
+   "border": "reflect101",
+   "pic": {
+    "file": "sample_02_digits_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   },
+   "out": {
+    "file": "blur_07_out.f32",
+    "type": "f32",
+    "shape": [
+     19,
+     125
+    ]
+   }
+  },
+  {
+   "name": "blur_08",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REFLECT101)",
+   "sigma": 2.0,
+   "border": "reflect101",
+   "pic": {
+    "file": "sample_08_line_out.f32",
+    "type": "f32",
+    "shape": [
+     32,
+     213
+    ]
+   },
+   "out": {
+    "file": "blur_08_out.f32",
+    "type": "f32",
+    "shape": [
+     32,
+     213
+    ]
+   }
+  },
+  {
+   "name": "blur_09",
+   "op": "blur",
+   "call": "cv2.GaussianBlur(pic, (0, 0), sigma, borderType=cv2.BORDER_REFLECT101)",
+   "sigma": 3.2,
+   "border": "reflect101",
+   "pic": {
+    "file": "sample_13_noise_out.f32",
+    "type": "f32",
+    "shape": [
+     11,
+     15
+    ]
+   },
+   "out": {
+    "file": "blur_09_out.f32",
+    "type": "f32",
+    "shape": [
+     11,
+     15
+    ]
+   }
+  },
+  {
+   "name": "blur8_00",
+   "op": "blur8",
+   "call": "cv2.GaussianBlur(bgr, (0, 0), sigma)",
+   "sigma": 0.8,
+   "border": "reflect101",
+   "bgr": {
+    "file": "blur8_00_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     143,
+     3
+    ]
+   },
+   "out": {
+    "file": "blur8_00_out.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     143,
+     3
+    ]
+   }
+  },
+  {
+   "name": "blur8_01",
+   "op": "blur8",
+   "call": "cv2.GaussianBlur(bgr, (0, 0), sigma)",
+   "sigma": 2.0,
+   "border": "reflect101",
+   "bgr": {
+    "file": "blur8_00_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     143,
+     3
+    ]
+   },
+   "out": {
+    "file": "blur8_01_out.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     143,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_75",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.75,
+   "fy": 0.75,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_75_out.u8",
+    "type": "u8",
+    "shape": [
+     33,
+     159,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_55",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.55,
+   "fy": 0.55,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_55_out.u8",
+    "type": "u8",
+    "shape": [
+     24,
+     117,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_40",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.4,
+   "fy": 0.4,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_40_out.u8",
+    "type": "u8",
+    "shape": [
+     18,
+     85,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_30",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.3,
+   "fy": 0.3,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_30_out.u8",
+    "type": "u8",
+    "shape": [
+     13,
+     64,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_50",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.5,
+   "fy": 0.5,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_50_out.u8",
+    "type": "u8",
+    "shape": [
+     22,
+     106,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_fixture_25",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.25,
+   "fy": 0.25,
+   "bgr": {
+    "file": "hsv_fixture_in.u8",
+    "type": "u8",
+    "shape": [
+     44,
+     212,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_fixture_25_out.u8",
+    "type": "u8",
+    "shape": [
+     11,
+     53,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_75",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.75,
+   "fy": 0.75,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_75_out.u8",
+    "type": "u8",
+    "shape": [
+     26,
+     32,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_55",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.55,
+   "fy": 0.55,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_55_out.u8",
+    "type": "u8",
+    "shape": [
+     19,
+     24,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_40",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.4,
+   "fy": 0.4,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_40_out.u8",
+    "type": "u8",
+    "shape": [
+     14,
+     17,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_30",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.3,
+   "fy": 0.3,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_30_out.u8",
+    "type": "u8",
+    "shape": [
+     10,
+     13,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_50",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.5,
+   "fy": 0.5,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_50_out.u8",
+    "type": "u8",
+    "shape": [
+     18,
+     22,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_random_25",
+   "op": "area",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_AREA)",
+   "fx": 0.25,
+   "fy": 0.25,
+   "bgr": {
+    "file": "area_random_75_in.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     43,
+     3
+    ]
+   },
+   "out": {
+    "file": "area_random_25_out.u8",
+    "type": "u8",
+    "shape": [
+     9,
+     11,
+     3
+    ]
+   }
+  },
+  {
+   "name": "area_plane_64x16",
+   "op": "area_plane",
+   "call": "cv2.resize(plane, (w, h), interpolation=cv2.INTER_AREA)",
+   "width": 64,
+   "height": 16,
+   "pic": {
+    "file": "area_plane_64x16_in.f32",
+    "type": "f32",
+    "shape": [
+     45,
+     190
+    ]
+   },
+   "out": {
+    "file": "area_plane_64x16_out.f32",
+    "type": "f32",
+    "shape": [
+     16,
+     64
+    ]
+   }
+  },
+  {
+   "name": "area_plane_95x15",
+   "op": "area_plane",
+   "call": "cv2.resize(plane, (w, h), interpolation=cv2.INTER_AREA)",
+   "width": 95,
+   "height": 15,
+   "pic": {
+    "file": "area_plane_64x16_in.f32",
+    "type": "f32",
+    "shape": [
+     45,
+     190
+    ]
+   },
+   "out": {
+    "file": "area_plane_95x15_out.f32",
+    "type": "f32",
+    "shape": [
+     15,
+     95
+    ]
+   }
+  },
+  {
+   "name": "area_plane_7x7",
+   "op": "area_plane",
+   "call": "cv2.resize(plane, (w, h), interpolation=cv2.INTER_AREA)",
+   "width": 7,
+   "height": 7,
+   "pic": {
+    "file": "area_plane_64x16_in.f32",
+    "type": "f32",
+    "shape": [
+     45,
+     190
+    ]
+   },
+   "out": {
+    "file": "area_plane_7x7_out.f32",
+    "type": "f32",
+    "shape": [
+     7,
+     7
+    ]
+   }
+  },
+  {
+   "name": "linear_fixture_12500",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.25,
+   "fy": 1.25,
+   "bgr": {
+    "file": "linear_fixture_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     83,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_fixture_12500_out.u8",
+    "type": "u8",
+    "shape": [
+     35,
+     104,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_fixture_15000",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.5,
+   "fy": 1.5,
+   "bgr": {
+    "file": "linear_fixture_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     83,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_fixture_15000_out.u8",
+    "type": "u8",
+    "shape": [
+     42,
+     124,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_fixture_18750",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.875,
+   "fy": 1.875,
+   "bgr": {
+    "file": "linear_fixture_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     83,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_fixture_18750_out.u8",
+    "type": "u8",
+    "shape": [
+     52,
+     156,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_fixture_28125",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 2.8125,
+   "fy": 2.8125,
+   "bgr": {
+    "file": "linear_fixture_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     83,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_fixture_28125_out.u8",
+    "type": "u8",
+    "shape": [
+     79,
+     233,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_fixture_6000",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 0.6,
+   "fy": 0.6,
+   "bgr": {
+    "file": "linear_fixture_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     28,
+     83,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_fixture_6000_out.u8",
+    "type": "u8",
+    "shape": [
+     17,
+     50,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_random_12500",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.25,
+   "fy": 1.25,
+   "bgr": {
+    "file": "linear_random_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     23,
+     31,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_random_12500_out.u8",
+    "type": "u8",
+    "shape": [
+     29,
+     39,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_random_15000",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.5,
+   "fy": 1.5,
+   "bgr": {
+    "file": "linear_random_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     23,
+     31,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_random_15000_out.u8",
+    "type": "u8",
+    "shape": [
+     34,
+     46,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_random_18750",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 1.875,
+   "fy": 1.875,
+   "bgr": {
+    "file": "linear_random_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     23,
+     31,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_random_18750_out.u8",
+    "type": "u8",
+    "shape": [
+     43,
+     58,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_random_28125",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 2.8125,
+   "fy": 2.8125,
+   "bgr": {
+    "file": "linear_random_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     23,
+     31,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_random_28125_out.u8",
+    "type": "u8",
+    "shape": [
+     65,
+     87,
+     3
+    ]
+   }
+  },
+  {
+   "name": "linear_random_6000",
+   "op": "linear",
+   "call": "cv2.resize(bgr, None, fx=f, fy=f, interpolation=cv2.INTER_LINEAR)",
+   "fx": 0.6,
+   "fy": 0.6,
+   "bgr": {
+    "file": "linear_random_12500_in.u8",
+    "type": "u8",
+    "shape": [
+     23,
+     31,
+     3
+    ]
+   },
+   "out": {
+    "file": "linear_random_6000_out.u8",
+    "type": "u8",
+    "shape": [
+     14,
+     19,
+     3
+    ]
+   }
+  },
+  {
+   "name": "cubic_random_11_36",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 3.272727272727273,
+   "fy": 3.272727272727273,
+   "pic": {
+    "file": "cubic_random_11_36_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     21
+    ]
+   },
+   "out": {
+    "file": "cubic_random_11_36_out.f32",
+    "type": "f32",
+    "shape": [
+     29,
+     69
+    ]
+   }
+  },
+  {
+   "name": "cubic_random_11_48",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 4.363636363636363,
+   "fy": 4.363636363636363,
+   "pic": {
+    "file": "cubic_random_11_36_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     21
+    ]
+   },
+   "out": {
+    "file": "cubic_random_11_48_out.f32",
+    "type": "f32",
+    "shape": [
+     39,
+     92
+    ]
+   }
+  },
+  {
+   "name": "cubic_random_11_60",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 5.454545454545454,
+   "fy": 5.454545454545454,
+   "pic": {
+    "file": "cubic_random_11_36_in.f32",
+    "type": "f32",
+    "shape": [
+     9,
+     21
+    ]
+   },
+   "out": {
+    "file": "cubic_random_11_60_out.f32",
+    "type": "f32",
+    "shape": [
+     49,
+     115
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_14_36",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 2.5714285714285716,
+   "fy": 2.5714285714285716,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_14_36_out.f32",
+    "type": "f32",
+    "shape": [
+     36,
+     201
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_14_48",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 3.4285714285714284,
+   "fy": 3.4285714285714284,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_14_48_out.f32",
+    "type": "f32",
+    "shape": [
+     48,
+     267
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_14_60",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 4.285714285714286,
+   "fy": 4.285714285714286,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_14_60_out.f32",
+    "type": "f32",
+    "shape": [
+     60,
+     334
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_30_36",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 1.2,
+   "fy": 1.2,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_30_36_out.f32",
+    "type": "f32",
+    "shape": [
+     17,
+     94
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_30_48",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 1.6,
+   "fy": 1.6,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_30_48_out.f32",
+    "type": "f32",
+    "shape": [
+     22,
+     125
+    ]
+   }
+  },
+  {
+   "name": "cubic_text_30_60",
+   "op": "cubic",
+   "call": "cv2.resize(plane, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC)",
+   "fx": 2.0,
+   "fy": 2.0,
+   "pic": {
+    "file": "cubic_text_14_36_in.f32",
+    "type": "f32",
+    "shape": [
+     14,
+     78
+    ]
+   },
+   "out": {
+    "file": "cubic_text_30_60_out.f32",
+    "type": "f32",
+    "shape": [
+     28,
+     156
+    ]
+   }
+  },
+  {
+   "name": "unit_rows",
+   "op": "unit",
+   "call": "a - a.mean(axis=-1, keepdims=True); a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-6)",
+   "rows": {
+    "file": "unit_rows_in.f32",
+    "type": "f32",
+    "shape": [
+     5,
+     150
+    ]
+   },
+   "unit": {
+    "file": "unit_rows_out.f32",
+    "type": "f32",
+    "shape": [
+     5,
+     150
+    ]
+   },
+   "dots": {
+    "file": "unit_rows_dots.f32",
+    "type": "f32",
+    "shape": [
+     5,
+     5
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,2759 @@
+{
+ "about": "mesos boxes drawn at the game's UI scales, seen through, covered, without their coin, sharpened and among noise, and what the mesos reader answers on each; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "scenes": [
+  {
+   "file": "box_x1.0000_0.png",
+   "kind": "plain",
+   "value": 0,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 0,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      0
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.0000_7.png",
+   "kind": "plain",
+   "value": 7,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 7,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      7
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.0000_1234.png",
+   "kind": "plain",
+   "value": 1234,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.0000_24697.png",
+   "kind": "plain",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.0000_9999999.png",
+   "kind": "plain",
+   "value": 9999999,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.0000_123456789.png",
+   "kind": "plain",
+   "value": 123456789,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 123456789,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      123456789
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "seethrough_x1.0000.png",
+   "kind": "seethrough",
+   "value": 21890,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    198,
+    48
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 21890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       35,
+       17,
+       143,
+       14
+      ],
+      21890
+     ]
+    ],
+    "spot": [
+     169.0,
+     19.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "covered_x1.0000.png",
+   "kind": "covered",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "no_coin_x1.0000.png",
+   "kind": "no_coin",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "box_x1.4062_0.png",
+   "kind": "plain",
+   "value": 0,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 0,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      0
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.4062_7.png",
+   "kind": "plain",
+   "value": 7,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 7,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      7
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.4062_1234.png",
+   "kind": "plain",
+   "value": 1234,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.4062_24697.png",
+   "kind": "plain",
+   "value": 24697,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.4062_9999999.png",
+   "kind": "plain",
+   "value": 9999999,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.4062_123456789.png",
+   "kind": "plain",
+   "value": 123456789,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 123456789,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      123456789
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "seethrough_x1.4062.png",
+   "kind": "seethrough",
+   "value": 21890,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    278,
+    68
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       49,
+       24,
+       201,
+       20
+      ],
+      null
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "covered_x1.4062.png",
+   "kind": "covered",
+   "value": 24697,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "no_coin_x1.4062.png",
+   "kind": "no_coin",
+   "value": 24697,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "box_x1.8750_0.png",
+   "kind": "plain",
+   "value": 0,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 0,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      0
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.8750_7.png",
+   "kind": "plain",
+   "value": 7,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 7,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      7
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.8750_1234.png",
+   "kind": "plain",
+   "value": 1234,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.8750_24697.png",
+   "kind": "plain",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.8750_9999999.png",
+   "kind": "plain",
+   "value": 9999999,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "box_x1.8750_123456789.png",
+   "kind": "plain",
+   "value": 123456789,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 123456789,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      123456789
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "seethrough_x1.8750.png",
+   "kind": "seethrough",
+   "value": 21890,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    371,
+    90
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 21890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       66,
+       32,
+       268,
+       26
+      ],
+      21890
+     ]
+    ],
+    "spot": [
+     317.219,
+     35.719,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "covered_x1.8750.png",
+   "kind": "covered",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "no_coin_x1.8750.png",
+   "kind": "no_coin",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "box_x2.0000_0.png",
+   "kind": "plain",
+   "value": 0,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 0,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      0
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x2.0000_7.png",
+   "kind": "plain",
+   "value": 7,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 7,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      7
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x2.0000_1234.png",
+   "kind": "plain",
+   "value": 1234,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x2.0000_24697.png",
+   "kind": "plain",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x2.0000_9999999.png",
+   "kind": "plain",
+   "value": 9999999,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x2.0000_123456789.png",
+   "kind": "plain",
+   "value": 123456789,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 123456789,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      123456789
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "seethrough_x2.0000.png",
+   "kind": "seethrough",
+   "value": 21890,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    396,
+    96
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 21890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       70,
+       34,
+       286,
+       28
+      ],
+      21890
+     ]
+    ],
+    "spot": [
+     338.0,
+     38.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "covered_x2.0000.png",
+   "kind": "covered",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "no_coin_x2.0000.png",
+   "kind": "no_coin",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "box_x3.0000_0.png",
+   "kind": "plain",
+   "value": 0,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 0,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      0
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x3.0000_7.png",
+   "kind": "plain",
+   "value": 7,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 7,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      7
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x3.0000_1234.png",
+   "kind": "plain",
+   "value": 1234,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x3.0000_24697.png",
+   "kind": "plain",
+   "value": 24697,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x3.0000_9999999.png",
+   "kind": "plain",
+   "value": 9999999,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "box_x3.0000_123456789.png",
+   "kind": "plain",
+   "value": 123456789,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 123456789,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      123456789
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "seethrough_x3.0000.png",
+   "kind": "seethrough",
+   "value": 21890,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    594,
+    144
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 21890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       105,
+       51,
+       429,
+       42
+      ],
+      21890
+     ]
+    ],
+    "spot": [
+     507.0,
+     57.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "covered_x3.0000.png",
+   "kind": "covered",
+   "value": 24697,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "no_coin_x3.0000.png",
+   "kind": "no_coin",
+   "value": 24697,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "two_scales.png",
+   "kind": "scales",
+   "value": 1234,
+   "drawn_at": 1.0,
+   "scales": [
+    2.0,
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value",
+   "answer": {
+    "value": 1234,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      1234
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "two_boxes.png",
+   "kind": "pair",
+   "value": null,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    160
+   ],
+   "expect": "unclear",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       41,
+       111,
+       143,
+       14
+      ],
+      5678
+     ],
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      1234
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "nothing.png",
+   "kind": "nothing",
+   "value": null,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    200
+   ],
+   "expect": "not_found",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "inverted.png",
+   "kind": "inverted",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "more_x1.0000_1234567890.png",
+   "kind": "more",
+   "value": 1234567890,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1234567890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       41,
+       31,
+       143,
+       14
+      ],
+      1234567890
+     ]
+    ],
+    "spot": [
+     175.0,
+     33.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.0000_908172635.png",
+   "kind": "more",
+   "value": 908172635,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    300,
+    80
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 908172635,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       42,
+       32,
+       143,
+       14
+      ],
+      908172635
+     ]
+    ],
+    "spot": [
+     176.0,
+     34.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.2500_5600.png",
+   "kind": "more",
+   "value": 5600,
+   "drawn_at": 1.25,
+   "scales": [
+    1.25
+   ],
+   "size": [
+    375,
+    100
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 5600,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       55,
+       38,
+       179,
+       18
+      ],
+      5600
+     ]
+    ],
+    "spot": [
+     222.5,
+     40.031,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.4062_86420.png",
+   "kind": "more",
+   "value": 86420,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 86420,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       59,
+       44,
+       201,
+       20
+      ],
+      86420
+     ]
+    ],
+    "spot": [
+     247.414,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.5625_100000.png",
+   "kind": "more",
+   "value": 100000,
+   "drawn_at": 1.5625,
+   "scales": [
+    1.5625
+   ],
+   "size": [
+    469,
+    125
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       64,
+       50,
+       223,
+       22
+      ],
+      null
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "more_x1.5625_13579.png",
+   "kind": "more",
+   "value": 13579,
+   "drawn_at": 1.5625,
+   "scales": [
+    1.5625
+   ],
+   "size": [
+    469,
+    125
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       67,
+       48,
+       223,
+       22
+      ],
+      null
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "more_x1.8750_908172635.png",
+   "kind": "more",
+   "value": 908172635,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 908172635,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       79,
+       60,
+       268,
+       26
+      ],
+      908172635
+     ]
+    ],
+    "spot": [
+     329.984,
+     63.719,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.8750_40.png",
+   "kind": "more",
+   "value": 40,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 40,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       56,
+       268,
+       26
+      ],
+      40
+     ]
+    ],
+    "spot": [
+     328.219,
+     59.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.0000_1234567890.png",
+   "kind": "more",
+   "value": 1234567890,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1234567890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       88,
+       62,
+       286,
+       28
+      ],
+      1234567890
+     ]
+    ],
+    "spot": [
+     356.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.0000_100000.png",
+   "kind": "more",
+   "value": 100000,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 100000,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       84,
+       64,
+       286,
+       28
+      ],
+      100000
+     ]
+    ],
+    "spot": [
+     352.0,
+     68.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.5000_86420.png",
+   "kind": "more",
+   "value": 86420,
+   "drawn_at": 2.5,
+   "scales": [
+    2.5
+   ],
+   "size": [
+    750,
+    200
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 86420,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       102,
+       78,
+       358,
+       35
+      ],
+      86420
+     ]
+    ],
+    "spot": [
+     437.625,
+     82.375,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.8125_5600.png",
+   "kind": "more",
+   "value": 5600,
+   "drawn_at": 2.8125,
+   "scales": [
+    2.8125
+   ],
+   "size": [
+    844,
+    225
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 5600,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       121,
+       90,
+       402,
+       39
+      ],
+      5600
+     ]
+    ],
+    "spot": [
+     497.828,
+     95.578,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.8125_1234567890.png",
+   "kind": "more",
+   "value": 1234567890,
+   "drawn_at": 2.8125,
+   "scales": [
+    2.8125
+   ],
+   "size": [
+    844,
+    225
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1234567890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       115,
+       87,
+       402,
+       39
+      ],
+      1234567890
+     ]
+    ],
+    "spot": [
+     492.18,
+     92.93,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x3.0000_908172635.png",
+   "kind": "more",
+   "value": 908172635,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 908172635,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       126,
+       90,
+       429,
+       42
+      ],
+      908172635
+     ]
+    ],
+    "spot": [
+     528.0,
+     96.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x3.0000_13579.png",
+   "kind": "more",
+   "value": 13579,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 13579,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       132,
+       96,
+       429,
+       42
+      ],
+      13579
+     ]
+    ],
+    "spot": [
+     534.0,
+     102.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "more_x3.7500_86420.png",
+   "kind": "more",
+   "value": 86420,
+   "drawn_at": 3.75,
+   "scales": [
+    3.75
+   ],
+   "size": [
+    1125,
+    300
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 86420,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       154,
+       116,
+       536,
+       52
+      ],
+      86420
+     ]
+    ],
+    "spot": [
+     656.031,
+     123.969,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x3.7500_1111111.png",
+   "kind": "more",
+   "value": 1111111,
+   "drawn_at": 3.75,
+   "scales": [
+    3.75
+   ],
+   "size": [
+    1125,
+    300
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1111111,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       158,
+       120,
+       536,
+       52
+      ],
+      1111111
+     ]
+    ],
+    "spot": [
+     660.031,
+     127.5,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.4062_1000000.png",
+   "kind": "more",
+   "value": 1000000,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1000000,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      1000000
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x1.8750_777.png",
+   "kind": "more",
+   "value": 777,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 777,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       81,
+       58,
+       268,
+       26
+      ],
+      777
+     ]
+    ],
+    "spot": [
+     331.984,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "more_x2.8125_44444.png",
+   "kind": "more",
+   "value": 44444,
+   "drawn_at": 2.8125,
+   "scales": [
+    2.8125
+   ],
+   "size": [
+    844,
+    225
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 44444,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       118,
+       87,
+       402,
+       39
+      ],
+      44444
+     ]
+    ],
+    "spot": [
+     494.828,
+     92.93,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "smooth_x2.0000_24697.png",
+   "kind": "smooth",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "smooth_x2.0000_1234567890.png",
+   "kind": "smooth",
+   "value": 1234567890,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    600,
+    160
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1234567890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       82,
+       62,
+       286,
+       28
+      ],
+      1234567890
+     ]
+    ],
+    "spot": [
+     350.0,
+     66.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "smooth_x3.0000_24697.png",
+   "kind": "smooth",
+   "value": 24697,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "smooth_x3.0000_1234567890.png",
+   "kind": "smooth",
+   "value": 1234567890,
+   "drawn_at": 3.0,
+   "scales": [
+    3.0
+   ],
+   "size": [
+    900,
+    240
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 1234567890,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       123,
+       93,
+       429,
+       42
+      ],
+      1234567890
+     ]
+    ],
+    "spot": [
+     525.0,
+     99.0,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "noisy_x1.0000_1.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    198,
+    48
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       35,
+       17,
+       143,
+       14
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     169.0,
+     19.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "noisy_x1.0000_2.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0
+   ],
+   "size": [
+    198,
+    48
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       35,
+       17,
+       143,
+       14
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     169.5,
+     19.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "noisy_x1.8750_1.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    371,
+    90
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       66,
+       32,
+       268,
+       26
+      ],
+      null
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "noisy_x1.8750_2.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    371,
+    90
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": null,
+    "why": "unclear",
+    "boxes": [
+     [
+      [
+       66,
+       32,
+       268,
+       26
+      ],
+      null
+     ]
+    ],
+    "spot": null
+   }
+  },
+  {
+   "file": "noisy_x2.0000_1.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    396,
+    96
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       70,
+       34,
+       286,
+       28
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     337.75,
+     37.75,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "noisy_x2.0000_2.png",
+   "kind": "noisy",
+   "value": 24697,
+   "drawn_at": 2.0,
+   "scales": [
+    2.0
+   ],
+   "size": [
+    396,
+    96
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       70,
+       34,
+       286,
+       28
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     337.75,
+     38.0,
+     "point"
+    ]
+   }
+  },
+  {
+   "file": "noise.png",
+   "kind": "noise",
+   "value": null,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0,
+    2.0
+   ],
+   "size": [
+    220,
+    60
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "noise_grey.png",
+   "kind": "noise",
+   "value": null,
+   "drawn_at": 1.0,
+   "scales": [
+    1.0,
+    2.0
+   ],
+   "size": [
+    220,
+    60
+   ],
+   "expect": "none",
+   "answer": {
+    "value": null,
+    "why": "not_found",
+    "boxes": [],
+    "spot": null
+   }
+  },
+  {
+   "file": "filtered_x1.4062_24697.png",
+   "kind": "filtered",
+   "value": 24697,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "filtered_x1.4062_9999999.png",
+   "kind": "filtered",
+   "value": 9999999,
+   "drawn_at": 1.40625,
+   "scales": [
+    1.40625
+   ],
+   "size": [
+    422,
+    112
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       58,
+       44,
+       201,
+       20
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     246.062,
+     46.262,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "filtered_x1.8750_24697.png",
+   "kind": "filtered",
+   "value": 24697,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "filtered_x1.8750_9999999.png",
+   "kind": "filtered",
+   "value": 9999999,
+   "drawn_at": 1.875,
+   "scales": [
+    1.875
+   ],
+   "size": [
+    562,
+    150
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       77,
+       58,
+       268,
+       26
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     328.219,
+     61.953,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "filtered_x2.8125_24697.png",
+   "kind": "filtered",
+   "value": 24697,
+   "drawn_at": 2.8125,
+   "scales": [
+    2.8125
+   ],
+   "size": [
+    844,
+    225
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 24697,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       115,
+       87,
+       402,
+       39
+      ],
+      24697
+     ]
+    ],
+    "spot": [
+     492.18,
+     92.93,
+     "bilinear"
+    ]
+   }
+  },
+  {
+   "file": "filtered_x2.8125_9999999.png",
+   "kind": "filtered",
+   "value": 9999999,
+   "drawn_at": 2.8125,
+   "scales": [
+    2.8125
+   ],
+   "size": [
+    844,
+    225
+   ],
+   "expect": "value_or_none",
+   "answer": {
+    "value": 9999999,
+    "why": "ok",
+    "boxes": [
+     [
+      [
+       115,
+       87,
+       402,
+       39
+      ],
+      9999999
+     ]
+    ],
+    "spot": [
+     492.18,
+     92.93,
+     "bilinear"
+    ]
+   }
+  }
+ ]
+}

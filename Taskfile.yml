@@ -1,0 +1,72 @@
+# https://taskfile.dev
+#
+# Every go command runs with GOOS=darwin: the owner's Go env file pins
+# GOOS=linux, which would also switch cgo off. See CLAUDE.md.
+version: '3'
+
+vars:
+  GO: GOOS=darwin go
+  # The bundle `task app` builds, in the git-ignored build/ folder.
+  APP: build/msct.app
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmds:
+      - task --list
+
+  build:
+    desc: Compile everything
+    cmds:
+      - '{{.GO}} build ./...'
+
+  test:
+    desc: Run the tests with the race detector
+    cmds:
+      - '{{.GO}} test -race -count=1 ./...'
+
+  vet:
+    desc: Run go vet
+    cmds:
+      - '{{.GO}} vet ./...'
+
+  fmt:
+    desc: Fail when any file is not gofmt-formatted, and list the files
+    silent: true
+    cmds:
+      - |
+        out="$(gofmt -l .)"
+        if [ -n "$out" ]; then
+          echo "not gofmt-formatted:"
+          echo "$out"
+          exit 1
+        fi
+
+  run:
+    desc: Start msct
+    cmds:
+      - '{{.GO}} run ./cmd/msct'
+
+  arch:
+    desc: Check the dependency rule of docs/architecture.md
+    silent: true
+    cmds:
+      - sh tools/arch.sh
+
+  # msct.app in build/: the binary, packaging/Info.plist with the version, and
+  # an ad-hoc signature (codesign -s -), which needs no certificate and no
+  # keychain. Nothing is installed anywhere; README.md says how to use it, and
+  # what a rebuild does to the Screen Recording grant.
+  app:
+    desc: Build build/msct.app, signed ad hoc (task app VERSION=1.2.3 sets the version)
+    vars:
+      VERSION: '{{.VERSION | default "0.9.0"}}'
+    cmds:
+      - rm -rf {{.APP}}
+      - mkdir -p {{.APP}}/Contents/MacOS
+      - '{{.GO}} build -trimpath -o {{.APP}}/Contents/MacOS/msct ./cmd/msct'
+      - sed 's/@VERSION@/{{.VERSION}}/g' packaging/Info.plist > {{.APP}}/Contents/Info.plist
+      - plutil -lint {{.APP}}/Contents/Info.plist
+      - codesign --force --sign - --identifier io.github.nxdir-s.msct {{.APP}}
+      - codesign --verify --strict --verbose=2 {{.APP}}

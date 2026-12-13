@@ -1,0 +1,5663 @@
+{
+ "about": "the real EXP bars of testdata/frames with only the percentage left, relabelled, and recoloured; with what the colour finder, the shape finder and the digit reader answer on each; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "scenes": [
+  {
+   "file": "percent_only_full-1280x720.png",
+   "kind": "percent_only",
+   "from": "exp_full-1280x720",
+   "size": [
+    443,
+    112
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       359,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        213.0,
+        20.0,
+        "digit"
+       ],
+       [
+        235.0,
+        8.0,
+        "digit"
+       ],
+       [
+        277.0,
+        20.0,
+        "digit"
+       ],
+       [
+        301.0,
+        20.0,
+        "digit"
+       ],
+       [
+        329.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.8545,
+      "lead": 0.0617,
+      "line": 0.8575,
+      "label": 0.889,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       359,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        213.0,
+        20.0,
+        "digit"
+       ],
+       [
+        235.0,
+        8.0,
+        "digit"
+       ],
+       [
+        277.0,
+        20.0,
+        "digit"
+       ],
+       [
+        301.0,
+        20.0,
+        "digit"
+       ],
+       [
+        329.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.8545,
+      "lead": 0.0617,
+      "line": 0.8575,
+      "label": 0.889,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       359,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        213.0,
+        20.0,
+        "digit"
+       ],
+       [
+        235.0,
+        8.0,
+        "digit"
+       ],
+       [
+        277.0,
+        20.0,
+        "digit"
+       ],
+       [
+        301.0,
+        20.0,
+        "digit"
+       ],
+       [
+        329.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.8545,
+      "lead": 0.0617,
+      "line": 0.8575,
+      "label": 0.889,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_full-1280x720.png",
+   "kind": "relabelled",
+   "from": "exp_full-1280x720",
+   "size": [
+    443,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_full-1280x720.png",
+   "kind": "relabelled",
+   "from": "exp_full-1280x720",
+   "size": [
+    443,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_full-1280x720.png",
+   "kind": "grey",
+   "from": "exp_full-1280x720",
+   "size": [
+    572,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8549,
+      "lead": 0.0613,
+      "line": 0.8561,
+      "label": 0.9326,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8549,
+      "lead": 0.0613,
+      "line": 0.8561,
+      "label": 0.9326,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    }
+   }
+  },
+  {
+   "file": "tinted_full-1280x720.png",
+   "kind": "tinted",
+   "from": "exp_full-1280x720",
+   "size": [
+    572,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.855,
+      "lead": 0.0613,
+      "line": 0.8577,
+      "label": 0.9347,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.855,
+      "lead": 0.0613,
+      "line": 0.8577,
+      "label": 0.9347,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    }
+   }
+  },
+  {
+   "file": "hue_full-1280x720.png",
+   "kind": "hue",
+   "from": "exp_full-1280x720",
+   "size": [
+    572,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8545,
+      "lead": 0.0616,
+      "line": 0.8645,
+      "label": 0.9296,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8545,
+      "lead": 0.0616,
+      "line": 0.8645,
+      "label": 0.9296,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_full-1280x720.png",
+   "kind": "pale",
+   "from": "exp_full-1280x720",
+   "size": [
+    572,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8545,
+      "lead": 0.0616,
+      "line": 0.8694,
+      "label": 0.9296,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       488,
+       84
+      ],
+      "exp": [
+       [
+        178.0,
+        20.0,
+        "digit"
+       ],
+       [
+        202.0,
+        20.0,
+        "digit"
+       ],
+       [
+        246.0,
+        20.0,
+        "digit"
+       ],
+       [
+        270.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        8.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        342.0,
+        20.0,
+        "digit"
+       ],
+       [
+        364.0,
+        8.0,
+        "digit"
+       ],
+       [
+        406.0,
+        20.0,
+        "digit"
+       ],
+       [
+        430.0,
+        20.0,
+        "digit"
+       ],
+       [
+        458.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8545,
+      "lead": 0.0616,
+      "line": 0.8694,
+      "label": 0.9296,
+      "blur": 0.0,
+      "scale": 4.00097
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_full-1280x720.png",
+   "kind": "blank",
+   "from": "exp_full-1280x720",
+   "size": [
+    572,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "percent_only_full-1920x1080.png",
+   "kind": "percent_only",
+   "from": "exp_full-1920x1080",
+   "size": [
+    431,
+    112
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       347,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        209.5,
+        19.0,
+        "digit"
+       ],
+       [
+        230.0,
+        8.0,
+        "digit"
+       ],
+       [
+        269.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        20.0,
+        "digit"
+       ],
+       [
+        318.5,
+        27.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.992,
+      "lead": 0.0906,
+      "line": 0.974,
+      "label": 0.9687,
+      "blur": 0.0,
+      "scale": 3.74978
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       347,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        209.5,
+        21.0,
+        "digit"
+       ],
+       [
+        230.5,
+        9.0,
+        "digit"
+       ],
+       [
+        269.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        20.0,
+        "digit"
+       ],
+       [
+        318.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.992,
+      "lead": 0.0906,
+      "line": 0.974,
+      "label": 0.9687,
+      "blur": 0.0,
+      "scale": 3.74978
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       168,
+       28,
+       347,
+       84
+      ],
+      "exp": [],
+      "pct": [
+       [
+        209.5,
+        21.0,
+        "digit"
+       ],
+       [
+        230.5,
+        9.0,
+        "digit"
+       ],
+       [
+        269.0,
+        20.0,
+        "digit"
+       ],
+       [
+        292.0,
+        20.0,
+        "digit"
+       ],
+       [
+        318.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.992,
+      "lead": 0.0906,
+      "line": 0.974,
+      "label": 0.9687,
+      "blur": 0.0,
+      "scale": 3.74978
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_full-1920x1080.png",
+   "kind": "relabelled",
+   "from": "exp_full-1920x1080",
+   "size": [
+    431,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_full-1920x1080.png",
+   "kind": "relabelled",
+   "from": "exp_full-1920x1080",
+   "size": [
+    431,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_full-1920x1080.png",
+   "kind": "grey",
+   "from": "exp_full-1920x1080",
+   "size": [
+    553,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 55.5,
+      "box": [
+       167,
+       28,
+       469,
+       82
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9303,
+      "lead": 0.0672,
+      "line": 0.9493,
+      "label": 0.9674,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 55.5,
+      "box": [
+       167,
+       28,
+       470,
+       82
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        284.5,
+        9.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8219,
+      "lead": 0.0431,
+      "line": 0.9009,
+      "label": 0.8955,
+      "blur": 0.0,
+      "scale": 3.78738
+     }
+    }
+   }
+  },
+  {
+   "file": "tinted_full-1920x1080.png",
+   "kind": "tinted",
+   "from": "exp_full-1920x1080",
+   "size": [
+    553,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 55.5,
+      "box": [
+       167,
+       28,
+       469,
+       82
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9307,
+      "lead": 0.0673,
+      "line": 0.9508,
+      "label": 0.9678,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 55.5,
+      "box": [
+       167,
+       28,
+       470,
+       82
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.0,
+        20.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        284.5,
+        9.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.0,
+        20.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.8225,
+      "lead": 0.0433,
+      "line": 0.9019,
+      "label": 0.8968,
+      "blur": 0.0,
+      "scale": 3.78738
+     }
+    }
+   }
+  },
+  {
+   "file": "hue_full-1920x1080.png",
+   "kind": "hue",
+   "from": "exp_full-1920x1080",
+   "size": [
+    553,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       469,
+       84
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9296,
+      "lead": 0.0668,
+      "line": 0.9567,
+      "label": 0.9664,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       469,
+       84
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9296,
+      "lead": 0.0668,
+      "line": 0.9567,
+      "label": 0.9664,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_full-1920x1080.png",
+   "kind": "pale",
+   "from": "exp_full-1920x1080",
+   "size": [
+    553,
+    112
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       469,
+       84
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9296,
+      "lead": 0.0668,
+      "line": 0.9497,
+      "label": 0.9664,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 28.0,
+      "cy": 56.0,
+      "box": [
+       167,
+       28,
+       469,
+       84
+      ],
+      "exp": [
+       [
+        177.5,
+        21.0,
+        "digit"
+       ],
+       [
+        200.5,
+        21.0,
+        "digit"
+       ],
+       [
+        241.5,
+        21.0,
+        "digit"
+       ],
+       [
+        264.0,
+        20.0,
+        "digit"
+       ],
+       [
+        285.0,
+        10.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        331.5,
+        21.0,
+        "digit"
+       ],
+       [
+        352.5,
+        9.0,
+        "digit"
+       ],
+       [
+        391.0,
+        20.0,
+        "digit"
+       ],
+       [
+        414.0,
+        20.0,
+        "digit"
+       ],
+       [
+        440.0,
+        28.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9296,
+      "lead": 0.0668,
+      "line": 0.9497,
+      "label": 0.9664,
+      "blur": 0.0,
+      "scale": 3.76853
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_full-1920x1080.png",
+   "kind": "blank",
+   "from": "exp_full-1920x1080",
+   "size": [
+    553,
+    112
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "percent_only_win-1024x768.png",
+   "kind": "percent_only",
+   "from": "exp_win-1024x768",
+   "size": [
+    110,
+    28
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_win-1024x768.png",
+   "kind": "relabelled",
+   "from": "exp_win-1024x768",
+   "size": [
+    110,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_win-1024x768.png",
+   "kind": "relabelled",
+   "from": "exp_win-1024x768",
+   "size": [
+    110,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_win-1024x768.png",
+   "kind": "grey",
+   "from": "exp_win-1024x768",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9942,
+      "lead": 0.0794,
+      "line": 0.9797,
+      "label": 1.0,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9942,
+      "lead": 0.0794,
+      "line": 0.9797,
+      "label": 1.0,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "tinted_win-1024x768.png",
+   "kind": "tinted",
+   "from": "exp_win-1024x768",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9944,
+      "lead": 0.0793,
+      "line": 0.9815,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9944,
+      "lead": 0.0793,
+      "line": 0.9815,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "hue_win-1024x768.png",
+   "kind": "hue",
+   "from": "exp_win-1024x768",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9872,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9872,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_win-1024x768.png",
+   "kind": "pale",
+   "from": "exp_win-1024x768",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9914,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9914,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_win-1024x768.png",
+   "kind": "blank",
+   "from": "exp_win-1024x768",
+   "size": [
+    143,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "percent_only_win-1280x720.png",
+   "kind": "percent_only",
+   "from": "exp_win-1280x720",
+   "size": [
+    110,
+    28
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       41,
+       7,
+       89,
+       21
+      ],
+      "exp": [],
+      "pct": [
+       [
+        52.5,
+        5.0,
+        "digit"
+       ],
+       [
+        58.0,
+        2.0,
+        "digit"
+       ],
+       [
+        68.5,
+        5.0,
+        "digit"
+       ],
+       [
+        74.5,
+        5.0,
+        "digit"
+       ],
+       [
+        81.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9825,
+      "label": 0.9766,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_win-1280x720.png",
+   "kind": "relabelled",
+   "from": "exp_win-1280x720",
+   "size": [
+    110,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_win-1280x720.png",
+   "kind": "relabelled",
+   "from": "exp_win-1280x720",
+   "size": [
+    110,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_win-1280x720.png",
+   "kind": "grey",
+   "from": "exp_win-1280x720",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9942,
+      "lead": 0.0794,
+      "line": 0.9797,
+      "label": 1.0,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9942,
+      "lead": 0.0794,
+      "line": 0.9797,
+      "label": 1.0,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "tinted_win-1280x720.png",
+   "kind": "tinted",
+   "from": "exp_win-1280x720",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9944,
+      "lead": 0.0793,
+      "line": 0.9815,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9944,
+      "lead": 0.0793,
+      "line": 0.9815,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "hue_win-1280x720.png",
+   "kind": "hue",
+   "from": "exp_win-1280x720",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9872,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9872,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_win-1280x720.png",
+   "kind": "pale",
+   "from": "exp_win-1280x720",
+   "size": [
+    143,
+    28
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9914,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 7.0,
+      "cy": 14.5,
+      "box": [
+       42,
+       7,
+       122,
+       21
+      ],
+      "exp": [
+       [
+        44.5,
+        5.0,
+        "digit"
+       ],
+       [
+        50.5,
+        5.0,
+        "digit"
+       ],
+       [
+        61.5,
+        5.0,
+        "digit"
+       ],
+       [
+        67.5,
+        5.0,
+        "digit"
+       ],
+       [
+        73.0,
+        2.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        85.5,
+        5.0,
+        "digit"
+       ],
+       [
+        91.0,
+        2.0,
+        "digit"
+       ],
+       [
+        101.5,
+        5.0,
+        "digit"
+       ],
+       [
+        107.5,
+        5.0,
+        "digit"
+       ],
+       [
+        114.5,
+        7.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9935,
+      "lead": 0.0795,
+      "line": 0.9914,
+      "label": 0.9998,
+      "blur": 0.0,
+      "scale": 1.0
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_win-1280x720.png",
+   "kind": "blank",
+   "from": "exp_win-1280x720",
+   "size": [
+    143,
+    28
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "percent_only_win-1920x1080.png",
+   "kind": "percent_only",
+   "from": "exp_win-1920x1080",
+   "size": [
+    166,
+    44
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       133,
+       33
+      ],
+      "exp": [],
+      "pct": [
+       [
+        81.0,
+        8.0,
+        "digit"
+       ],
+       [
+        88.5,
+        3.0,
+        "digit"
+       ],
+       [
+        103.5,
+        7.0,
+        "digit"
+       ],
+       [
+        112.0,
+        8.0,
+        "digit"
+       ],
+       [
+        122.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9559,
+      "lead": 0.0785,
+      "line": 0.955,
+      "label": 0.9649,
+      "blur": 0.0,
+      "scale": 1.41078
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       65,
+       13,
+       132,
+       31
+      ],
+      "exp": [],
+      "pct": [
+       [
+        81.0,
+        8.0,
+        "digit"
+       ],
+       [
+        88.5,
+        3.0,
+        "digit"
+       ],
+       [
+        103.5,
+        7.0,
+        "digit"
+       ],
+       [
+        111.5,
+        7.0,
+        "digit"
+       ],
+       [
+        122.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9706,
+      "lead": 0.0772,
+      "line": 0.9486,
+      "label": 0.92,
+      "blur": 0.0,
+      "scale": 1.39677
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       65,
+       13,
+       132,
+       31
+      ],
+      "exp": [],
+      "pct": [
+       [
+        81.0,
+        8.0,
+        "digit"
+       ],
+       [
+        88.5,
+        3.0,
+        "digit"
+       ],
+       [
+        103.5,
+        7.0,
+        "digit"
+       ],
+       [
+        111.5,
+        7.0,
+        "digit"
+       ],
+       [
+        122.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9706,
+      "lead": 0.0772,
+      "line": 0.9486,
+      "label": 0.92,
+      "blur": 0.0,
+      "scale": 1.39677
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_win-1920x1080.png",
+   "kind": "relabelled",
+   "from": "exp_win-1920x1080",
+   "size": [
+    166,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_win-1920x1080.png",
+   "kind": "relabelled",
+   "from": "exp_win-1920x1080",
+   "size": [
+    166,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_win-1920x1080.png",
+   "kind": "grey",
+   "from": "exp_win-1920x1080",
+   "size": [
+    212,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9247,
+      "lead": 0.0612,
+      "line": 0.9628,
+      "label": 0.9989,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9247,
+      "lead": 0.0612,
+      "line": 0.9628,
+      "label": 0.9989,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    }
+   }
+  },
+  {
+   "file": "tinted_win-1920x1080.png",
+   "kind": "tinted",
+   "from": "exp_win-1920x1080",
+   "size": [
+    212,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        158.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9313,
+      "lead": 0.0796,
+      "line": 0.966,
+      "label": 0.9876,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        158.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9313,
+      "lead": 0.0796,
+      "line": 0.966,
+      "label": 0.9876,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    }
+   }
+  },
+  {
+   "file": "hue_win-1920x1080.png",
+   "kind": "hue",
+   "from": "exp_win-1920x1080",
+   "size": [
+    212,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9311,
+      "lead": 0.0793,
+      "line": 0.9725,
+      "label": 0.9875,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       13,
+       178,
+       31
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9311,
+      "lead": 0.0793,
+      "line": 0.9725,
+      "label": 0.9875,
+      "blur": 0.0,
+      "scale": 1.40376
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_win-1920x1080.png",
+   "kind": "pale",
+   "from": "exp_win-1920x1080",
+   "size": [
+    212,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       179,
+       33
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9559,
+      "lead": 0.0673,
+      "line": 0.956,
+      "label": 0.9875,
+      "blur": 0.0,
+      "scale": 1.41078
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 10.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       179,
+       33
+      ],
+      "exp": [
+       [
+        69.5,
+        7.0,
+        "digit"
+       ],
+       [
+        77.5,
+        7.0,
+        "digit"
+       ],
+       [
+        93.5,
+        7.0,
+        "digit"
+       ],
+       [
+        101.5,
+        7.0,
+        "digit"
+       ],
+       [
+        109.5,
+        3.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        127.0,
+        8.0,
+        "digit"
+       ],
+       [
+        134.5,
+        3.0,
+        "digit"
+       ],
+       [
+        149.5,
+        7.0,
+        "digit"
+       ],
+       [
+        157.5,
+        7.0,
+        "digit"
+       ],
+       [
+        168.0,
+        10.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9559,
+      "lead": 0.0673,
+      "line": 0.956,
+      "label": 0.9875,
+      "blur": 0.0,
+      "scale": 1.41078
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_win-1920x1080.png",
+   "kind": "blank",
+   "from": "exp_win-1920x1080",
+   "size": [
+    212,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "percent_only_win-1920x1200.png",
+   "kind": "percent_only",
+   "from": "exp_win-1920x1200",
+   "size": [
+    174,
+    44
+   ],
+   "expect": {
+    "exp": null,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       141,
+       33
+      ],
+      "exp": [],
+      "pct": [
+       [
+        83.0,
+        8.0,
+        "digit"
+       ],
+       [
+        92.0,
+        4.0,
+        "digit"
+       ],
+       [
+        108.0,
+        8.0,
+        "digit"
+       ],
+       [
+        117.5,
+        9.0,
+        "digit"
+       ],
+       [
+        128.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9734,
+      "lead": 0.0885,
+      "line": 0.966,
+      "label": 0.943,
+      "blur": 0.0,
+      "scale": 1.55876
+     }
+    },
+    "shape": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       140,
+       33
+      ],
+      "exp": [],
+      "pct": [
+       [
+        83.0,
+        8.0,
+        "digit"
+       ],
+       [
+        92.0,
+        4.0,
+        "digit"
+       ],
+       [
+        108.0,
+        8.0,
+        "digit"
+       ],
+       [
+        117.5,
+        9.0,
+        "digit"
+       ],
+       [
+        128.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9739,
+      "lead": 0.0735,
+      "line": 0.961,
+      "label": 0.9255,
+      "blur": 0.0,
+      "scale": 1.55101
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       140,
+       33
+      ],
+      "exp": [],
+      "pct": [
+       [
+        83.0,
+        8.0,
+        "digit"
+       ],
+       [
+        92.0,
+        4.0,
+        "digit"
+       ],
+       [
+        108.0,
+        8.0,
+        "digit"
+       ],
+       [
+        117.5,
+        9.0,
+        "digit"
+       ],
+       [
+        128.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": null,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "7168",
+      "digit": 0.9739,
+      "lead": 0.0735,
+      "line": 0.961,
+      "label": 0.9255,
+      "blur": 0.0,
+      "scale": 1.55101
+     }
+    }
+   }
+  },
+  {
+   "file": "relabelled_HP_win-1920x1200.png",
+   "kind": "relabelled",
+   "from": "exp_win-1920x1200",
+   "size": [
+    174,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "relabelled_MP_win-1920x1200.png",
+   "kind": "relabelled",
+   "from": "exp_win-1920x1200",
+   "size": [
+    174,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "grey_win-1920x1200.png",
+   "kind": "grey",
+   "from": "exp_win-1920x1200",
+   "size": [
+    225,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       191,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9583,
+      "lead": 0.0762,
+      "line": 0.9616,
+      "label": 0.9919,
+      "blur": 0.0,
+      "scale": 1.55876
+     }
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "tinted_win-1920x1200.png",
+   "kind": "tinted",
+   "from": "exp_win-1920x1200",
+   "size": [
+    225,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       191,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9586,
+      "lead": 0.0761,
+      "line": 0.9631,
+      "label": 0.9917,
+      "blur": 0.0,
+      "scale": 1.55876
+     }
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  },
+  {
+   "file": "hue_win-1920x1200.png",
+   "kind": "hue",
+   "from": "exp_win-1920x1200",
+   "size": [
+    225,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       191,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9579,
+      "lead": 0.0768,
+      "line": 0.9692,
+      "label": 0.9918,
+      "blur": 0.0,
+      "scale": 1.55876
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       191,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9579,
+      "lead": 0.0768,
+      "line": 0.9692,
+      "label": 0.9918,
+      "blur": 0.0,
+      "scale": 1.55876
+     }
+    }
+   }
+  },
+  {
+   "file": "pale_win-1920x1200.png",
+   "kind": "pale",
+   "from": "exp_win-1920x1200",
+   "size": [
+    225,
+    44
+   ],
+   "expect": {
+    "exp": 68601,
+    "pct": "71.68"
+   },
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       192,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9015,
+      "lead": 0.0464,
+      "line": 0.9407,
+      "label": 0.9337,
+      "blur": 0.0,
+      "scale": 1.57439
+     }
+    },
+    "shape_filtered": {
+     "layout": {
+      "gh": 11.0,
+      "cy": 22.5,
+      "box": [
+       66,
+       11,
+       192,
+       33
+      ],
+      "exp": [
+       [
+        70.0,
+        8.0,
+        "digit"
+       ],
+       [
+        79.5,
+        9.0,
+        "digit"
+       ],
+       [
+        97.0,
+        8.0,
+        "digit"
+       ],
+       [
+        106.0,
+        8.0,
+        "digit"
+       ],
+       [
+        115.0,
+        4.0,
+        "digit"
+       ]
+      ],
+      "pct": [
+       [
+        134.0,
+        8.0,
+        "digit"
+       ],
+       [
+        143.0,
+        4.0,
+        "digit"
+       ],
+       [
+        159.0,
+        8.0,
+        "digit"
+       ],
+       [
+        168.5,
+        9.0,
+        "digit"
+       ],
+       [
+        179.5,
+        11.0,
+        "wide"
+       ]
+      ]
+     },
+     "read": {
+      "exp": 68601,
+      "pct": "71.68"
+     },
+     "scores": {
+      "digits": "686017168",
+      "digit": 0.9015,
+      "lead": 0.0464,
+      "line": 0.9407,
+      "label": 0.9337,
+      "blur": 0.0,
+      "scale": 1.57439
+     }
+    }
+   }
+  },
+  {
+   "file": "blank_win-1920x1200.png",
+   "kind": "blank",
+   "from": "exp_win-1920x1200",
+   "size": [
+    225,
+    44
+   ],
+   "expect": null,
+   "answer": {
+    "colour": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    },
+    "shape_filtered": {
+     "layout": null,
+     "read": null,
+     "scores": null
+    }
+   }
+  }
+ ]
+}

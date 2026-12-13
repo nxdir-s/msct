@@ -1,0 +1,276 @@
+{
+ "about": "a drawn session in a 1024 x 768 game window with a title bar; written by tools/parity/replay_scenes.py",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  1024,
+  796
+ ],
+ "title_bar_points": 28,
+ "scale": 1,
+ "pixels": [
+  1024,
+  796
+ ],
+ "seconds_between": 1.5,
+ "expect": {
+  "looks": 41,
+  "gained": 3470,
+  "levels_gained": 1,
+  "deaths": 0,
+  "elapsed_seconds": 39.0,
+  "exp_per_hour": 320307.69,
+  "exp": 920,
+  "pct": "0.84",
+  "level": 31
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": 93000,
+   "pct": "97.17",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120001.500.png",
+   "exp": 93000,
+   "pct": "97.17",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120003.000.png",
+   "exp": 93120,
+   "pct": "97.30",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120004.500.png",
+   "exp": 93240,
+   "pct": "97.42",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120006.000.png",
+   "exp": 93360,
+   "pct": "97.55",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120007.500.png",
+   "exp": 93480,
+   "pct": "97.68",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120009.000.png",
+   "exp": 93600,
+   "pct": "97.80",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120010.500.png",
+   "exp": 93720,
+   "pct": "97.93",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120012.000.png",
+   "exp": 93840,
+   "pct": "98.05",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120013.500.png",
+   "exp": 93960,
+   "pct": "98.18",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120015.000.png",
+   "exp": 94080,
+   "pct": "98.30",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120016.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120018.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120019.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120021.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120022.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120024.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120025.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120027.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120028.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120030.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120031.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120033.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120034.500.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120036.000.png",
+   "exp": 94200,
+   "pct": "98.43",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120037.500.png",
+   "exp": 94350,
+   "pct": "98.58",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120039.000.png",
+   "exp": 94550,
+   "pct": "98.79",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120040.500.png",
+   "exp": 94750,
+   "pct": "99.00",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120042.000.png",
+   "exp": 94950,
+   "pct": "99.21",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120043.500.png",
+   "exp": 95150,
+   "pct": "99.42",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120045.000.png",
+   "exp": 95350,
+   "pct": "99.63",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120046.500.png",
+   "exp": null,
+   "pct": null,
+   "level": null
+  },
+  {
+   "file": "frame-20260101-120048.000.png",
+   "exp": 95600,
+   "pct": "99.89",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120049.500.png",
+   "exp": 200,
+   "pct": "0.18",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120051.000.png",
+   "exp": 320,
+   "pct": "0.29",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120052.500.png",
+   "exp": 420,
+   "pct": "0.38",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120054.000.png",
+   "exp": 520,
+   "pct": "0.47",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120055.500.png",
+   "exp": 620,
+   "pct": "0.57",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120057.000.png",
+   "exp": 720,
+   "pct": "0.66",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120058.500.png",
+   "exp": 820,
+   "pct": "0.75",
+   "level": 31
+  },
+  {
+   "file": "frame-20260101-120100.000.png",
+   "exp": 920,
+   "pct": "0.84",
+   "level": 31
+  }
+ ]
+}

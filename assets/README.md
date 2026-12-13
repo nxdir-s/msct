@@ -1,0 +1,43 @@
+# assets
+
+Files msct reads at run time, embedded by `embed.go` as `assets.FS`. The licence notices
+that cover them are in [NOTICE.md](NOTICE.md). Nothing here is parsed in this package:
+`core/entity` gets a `Parse…([]byte)` constructor per file as the phases of `docs/plan.md`
+need them.
+
+| File | What it is | Read by (phase) |
+|---|---|---|
+| `exp_font.json` | The game's EXP bar font: 15 glyphs (digits, comma, brackets, `%`, `.`) at digit height 7 design pixels, the bracket colour, the "EXP." label and scale data | `entity.ExpFont` (2) |
+| `fonts_v2/badge.json` | The level badge's digit font (10 glyphs on a tile) | `entity.BadgeFont` (5) |
+| `fonts_v2/mesos.json` | The inventory mesos box font: fill, outline, 11 glyphs (digits and comma), box layout | `entity.GlyphFont` (6) |
+| `fonts_v2/potion_count.json` | The potion bar's count font: fill, outline, 10 glyphs, two styles | `entity.GlyphFont` (8) |
+| `party_shapes.json` | The party list's HP bar frame as a drawing, row pitch 17 design pixels, panel edges | `entity.PartyShape` (8) |
+| `potion_table.json` | 97 items that can sit on the potion bar (51 consumables, 43 skills, 3 others to ignore) with icon fingerprints. **Every `price` is 0**: the NPC prices are not redistributed (NOTICE.md) | `entity.PotionItem` (8) |
+| `filter_bar.bar.png` | The status bar with the game's filter off, at design size: 820 x 46, 8-bit grey. The filter check compares a crop of the screen with it | `domain.FilterWatch` (5) |
+| `filter_bar.npz` | The original array of the picture above. Kept as the source of the PNG, **not embedded** | nothing |
+| `fonts/*.ttf`, `fonts/OFL.txt` | Manrope, the overlay's typeface, and its licence | `internal/overlay` (4) |
+| `NOTICE.md` | Licences and credits, embedded with the rest | |
+
+## filter_bar.npz
+
+One array:
+
+| Array | dtype | Shape (rows, columns) | PNG |
+|---|---|---|---|
+| `bar` | uint8 | (46, 820) | `filter_bar.bar.png`, 820 x 46 grey |
+
+The PNG was made once with:
+
+```
+GOOS=darwin go run ./tools/npz2png assets/filter_bar.npz
+```
+
+`tools/npz2png`'s tests check that the PNG's pixels equal the array's bytes.
+
+## Not here
+
+- `maps.txt` (the list of map names) is not shipped; see NOTICE.md. To try it locally, make
+  one yourself from NiaDB's map list. It is a tab-separated list, `name<TAB>0|1` (423 lines,
+  the flag marks towns), and must not be committed until NiaDB has agreed.
+- Template files for the older template readers (`digits.npz`, `mesos_box.npz`,
+  `mesos_digits.npz`) are out of scope.

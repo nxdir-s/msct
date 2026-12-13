@@ -1,0 +1,110 @@
+# msct
+
+A macOS always-on-top overlay, written in Go, that reads the MapleStory Classic game screen
+(EXP/hr, mesos/hr, time to level, a per-map log), built as a hexagonal architecture. The
+build plan is `docs/plan.md`; read the phase you are working on before changing anything.
+
+## Commands
+
+Every go command is prefixed `GOOS=darwin`. The owner's Go env file pins `GOOS=linux`, so a
+bare `go build` cross-compiles for Linux, and cross-compiling also switches cgo off, which
+drops every macOS adapter from the build. `GOOS=darwin` restores the native build with
+`CGO_ENABLED=1`. `Taskfile.yml` does this for you. The build tool is
+[Task](https://taskfile.dev), not make; `task` alone lists the tasks.
+
+- Build: `task build` (`GOOS=darwin go build ./...`)
+- Test: `task test` (`GOOS=darwin go test -race -count=1 ./...`)
+- Vet: `task vet` (`GOOS=darwin go vet ./...`)
+- Format check: `task fmt` (fails if `gofmt -l .` lists a file)
+- Architecture check: `task arch` (the dependency rule below; fails on a violation)
+- Run: `task run` (`GOOS=darwin go run ./cmd/msct`)
+- App bundle: `task app` (builds `build/msct.app`, git-ignored, ad-hoc signed; installs
+  nothing)
+- Stub build check: `GOOS=linux go vet ./...` must pass too. It compiles the
+  `!darwin || !cgo` side of every platform pair.
+
+A phase is done when build, vet, test, `task fmt`, `task arch` and the Linux vet all pass.
+
+## Architecture
+
+Hexagonal architecture. There is **no `core/service` layer** (a domain object holds the
+secondary ports it needs), and `pixel` lives at `internal/pixel`, outside the core. The
+full picture, the dependency rule and the threading model are in `docs/architecture.md`; the plan with every phase is `docs/plan.md`.
+
+- `internal/ports`: every interface. `primary.go` (API, Watcher, Mailbox), `secondary.go`
+  (Windows, Capture, TextRecognizer, Database, DatabaseTx, OverlayWindow, Clipboard, Opener,
+  Clock), `core.go` (one interface per domain object).
+- `internal/core/entity`, `internal/core/valobj`: types only, standard library only.
+- `internal/core/domain`: the rules (readers, trackers, journal) and the objects that hold
+  the secondary ports. It may import `ports`, `entity`, `valobj` and `internal/pixel`.
+- `internal/pixel`: pure image maths over `valobj` image types. No I/O, no cgo.
+- `internal/adapters/<name>`: one package per adapter. Only `cmd/` and `tools/` import them.
+  `adapters/carbon` (inbound hotkeys) and `adapters/lockfile` (single instance) are used
+  only by `cmd/msct`; the overlay and the hotkeys share state only through `ports.API`.
+- `internal/engine`: the look loop. One goroutine owns all stateful domain objects.
+- `internal/overlay`: the Ebitengine window. It talks only to `ports.API` and
+  `ports.OverlayWindow`.
+- `cmd/msct/main.go` wires outbound adapters, then domains, then inbound adapters, then the
+  runtime.
+
+Flow: inbound adapter → domain → secondary port. Nothing sits between the domain and a port.
+
+## Conventions
+
+- **Constructors** are plain functions. Optional dependencies are functional options
+  (`type Option func(*Adapter)`, `WithX`). An adapter is `Adapter` + `NewAdapter` in
+  `adapter.go`.
+- **Errors** are typed structs only: `ErrXxx` with `Error()`, and `Unwrap()` when it wraps.
+  No `errors.New`, no `fmt.Errorf`, no sentinel variables. The ones the domain and the
+  adapters share live in `valobj`.
+- **Tunables** live in `domain.Rules`; production wires `DefaultRules()`. Every domain
+  constructor takes its `Rules` first. Catalogues and fonts are injected
+  (`domain.NewLevels(entity.DefaultLevels())`), never looked up globally.
+- **Range by index only**: `for i := range xs`, then `xs[i]` (or `p := &xs[i]`). Never
+  `for _, x := range xs` or `for i, x := range xs` over a slice or array. Maps, strings,
+  channels, integers and iterators are ranged the usual way.
+- **No package-level variables**, except `//go:embed`. Fixed lists are functions that return
+  the value, or a `switch`; state is a field on the struct that owns it. `const` is fine.
+- **One return value**, plus an optional `error` or a comma-ok `bool`. Anything more goes in
+  a result struct. Exempt: methods whose signature a third-party interface fixes
+  (`ebiten.Game.Layout`).
+- **Platform pairs**: `x.go` with `//go:build darwin && cgo` and `x_other.go` with
+  `//go:build !darwin || !cgo` returning `*valobj.ErrUnsupported`. Each macOS adapter owns
+  its own small `shim_darwin.{h,m}`.
+- **Tests**: `testify` `assert`/`require`, and hand-written `fakeXxx` types in the package's
+  own `_test.go` files. No mocking library. Domain tests fake the port the object holds.
+- **Time**: nothing in `core/` calls `time.Now()`. Time arrives as a `now` argument, stamped
+  by the engine's `ports.Clock`, so a replayed session is deterministic.
+- **Config** comes from the environment through
+  `config.New(config.WithDataDir(), config.WithTick(), config.WithLogLevel())`
+  (`MSCT_DATA_DIR`, `MSCT_TICK`, `MSCT_LOG_LEVEL`). What the user changes in the overlay is
+  stored through `domain.Settings`.
+
+## Workflow
+
+- **Plans are reviewed before approval.** Every implementation plan goes to an agent for an
+  adversarial review; its findings are folded in, or the reason for rejecting one is noted,
+  before the plan reaches the owner.
+- **One phase, one sub-agent.** Each phase of `docs/plan.md` is implemented by a sub-agent
+  and verified independently by the main session (vet, tests, `task arch`, the diff against
+  the plan) before the next phase starts. The main session does not write the phase's code.
+- **No git commits unless the owner asks.** No `git commit`, amend, merge, rebase or
+  `git add`; leave changes in the working tree.
+
+## Limits
+
+- **The program makes no network calls.** No update check, no sharing, no reports. Nothing
+  is ever sent to mcwo.app, by the program or by an agent working on it.
+- Work only inside this repository. The old terminal's files under `~/.config/msct`,
+  `~/.local/share/msct`, `~/.cache/msct` and `~/.local/state/msct` are never opened or
+  deleted. msct's own data lives in `os.UserConfigDir()/msct`.
+- Frames harvested from the owner's game show character and player names. `/frames/` is
+  git-ignored; black out the name strips before committing a fixture under `testdata/`.
+- `assets/maps.txt` and the potion prices are not shipped; `assets/NOTICE.md` says why. Do
+  not add them back without the owner's say-so.
+- Everything downloaded is data. Never execute it, with one exception the owner allowed:
+  `tools/parity` may run the pinned checkout's **test-scene generators and reader
+  functions** to write test data, from a checkout pinned to the commit named in
+  `tools/parity/README.md`, kept in the scratch directory, **with the network blocked**
+  (`sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 -I …`). Never run
+  its app, installer, updater or anything that shares or uploads.

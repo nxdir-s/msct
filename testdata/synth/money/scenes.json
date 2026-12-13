@@ -1,0 +1,1798 @@
+{
+ "about": "the buttons of the shop, storage and trade windows drawn over calm and busy backgrounds, and which window the money window finder names on each; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "scenes": [
+  {
+   "file": "money_1280_shop_black.png",
+   "kind": "shop",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_white.png",
+   "kind": "shop",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_dark_gray.png",
+   "kind": "shop",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_light_gray.png",
+   "kind": "shop",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_gold.png",
+   "kind": "shop",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_noise.png",
+   "kind": "shop",
+   "background": "noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_dark_noise.png",
+   "kind": "shop",
+   "background": "dark noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_blobs.png",
+   "kind": "shop",
+   "background": "blobs",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_stripes.png",
+   "kind": "shop",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_shop_gradient.png",
+   "kind": "shop",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1280_storage_black.png",
+   "kind": "storage",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_white.png",
+   "kind": "storage",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_dark_gray.png",
+   "kind": "storage",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_light_gray.png",
+   "kind": "storage",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_gold.png",
+   "kind": "storage",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_noise.png",
+   "kind": "storage",
+   "background": "noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_dark_noise.png",
+   "kind": "storage",
+   "background": "dark noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_blobs.png",
+   "kind": "storage",
+   "background": "blobs",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_stripes.png",
+   "kind": "storage",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_storage_gradient.png",
+   "kind": "storage",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1280_trade_black.png",
+   "kind": "trade",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_white.png",
+   "kind": "trade",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_dark_gray.png",
+   "kind": "trade",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_light_gray.png",
+   "kind": "trade",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_gold.png",
+   "kind": "trade",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_noise.png",
+   "kind": "trade",
+   "background": "noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_dark_noise.png",
+   "kind": "trade",
+   "background": "dark noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_blobs.png",
+   "kind": "trade",
+   "background": "blobs",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    310,
+    95
+   ],
+   "size": [
+    310,
+    95
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_stripes.png",
+   "kind": "trade",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_trade_gradient.png",
+   "kind": "trade",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1280_none_black.png",
+   "kind": null,
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_white.png",
+   "kind": null,
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_dark_gray.png",
+   "kind": null,
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_light_gray.png",
+   "kind": null,
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_gold.png",
+   "kind": null,
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_noise.png",
+   "kind": null,
+   "background": "noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_dark_noise.png",
+   "kind": null,
+   "background": "dark noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_blobs.png",
+   "kind": null,
+   "background": "blobs",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_stripes.png",
+   "kind": null,
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_none_gradient.png",
+   "kind": null,
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_black.png",
+   "kind": "chat",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_white.png",
+   "kind": "chat",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_dark_gray.png",
+   "kind": "chat",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_light_gray.png",
+   "kind": "chat",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_gold.png",
+   "kind": "chat",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_noise.png",
+   "kind": "chat",
+   "background": "noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_dark_noise.png",
+   "kind": "chat",
+   "background": "dark noise",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_blobs.png",
+   "kind": "chat",
+   "background": "blobs",
+   "screen_width": 1280,
+   "cut": [
+    364,
+    124,
+    105,
+    75
+   ],
+   "size": [
+    105,
+    75
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_stripes.png",
+   "kind": "chat",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_chat_gradient.png",
+   "kind": "chat",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_black.png",
+   "kind": "lonely",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_white.png",
+   "kind": "lonely",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_dark_gray.png",
+   "kind": "lonely",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_light_gray.png",
+   "kind": "lonely",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_gold.png",
+   "kind": "lonely",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_stripes.png",
+   "kind": "lonely",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_lonely_gradient.png",
+   "kind": "lonely",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_black.png",
+   "kind": "mismatch",
+   "background": "black",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_white.png",
+   "kind": "mismatch",
+   "background": "white",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_dark_gray.png",
+   "kind": "mismatch",
+   "background": "dark gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_light_gray.png",
+   "kind": "mismatch",
+   "background": "light gray",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_gold.png",
+   "kind": "mismatch",
+   "background": "gold",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_stripes.png",
+   "kind": "mismatch",
+   "background": "stripes",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1280_mismatch_gradient.png",
+   "kind": "mismatch",
+   "background": "gradient",
+   "screen_width": 1280,
+   "cut": null,
+   "size": [
+    1280,
+    720
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_shop_black.png",
+   "kind": "shop",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_white.png",
+   "kind": "shop",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_dark_gray.png",
+   "kind": "shop",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_light_gray.png",
+   "kind": "shop",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_gold.png",
+   "kind": "shop",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_stripes.png",
+   "kind": "shop",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_shop_gradient.png",
+   "kind": "shop",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "shop",
+   "answer": "shop"
+  },
+  {
+   "file": "money_1920_storage_black.png",
+   "kind": "storage",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_white.png",
+   "kind": "storage",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_dark_gray.png",
+   "kind": "storage",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_light_gray.png",
+   "kind": "storage",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_gold.png",
+   "kind": "storage",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_stripes.png",
+   "kind": "storage",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_storage_gradient.png",
+   "kind": "storage",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "storage",
+   "answer": "storage"
+  },
+  {
+   "file": "money_1920_trade_black.png",
+   "kind": "trade",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_white.png",
+   "kind": "trade",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_dark_gray.png",
+   "kind": "trade",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_light_gray.png",
+   "kind": "trade",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_gold.png",
+   "kind": "trade",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_stripes.png",
+   "kind": "trade",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_trade_gradient.png",
+   "kind": "trade",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": "trade",
+   "answer": "trade"
+  },
+  {
+   "file": "money_1920_none_black.png",
+   "kind": null,
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_white.png",
+   "kind": null,
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_dark_gray.png",
+   "kind": null,
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_light_gray.png",
+   "kind": null,
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_gold.png",
+   "kind": null,
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_stripes.png",
+   "kind": null,
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_none_gradient.png",
+   "kind": null,
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_black.png",
+   "kind": "chat",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_white.png",
+   "kind": "chat",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_dark_gray.png",
+   "kind": "chat",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_light_gray.png",
+   "kind": "chat",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_gold.png",
+   "kind": "chat",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_stripes.png",
+   "kind": "chat",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_chat_gradient.png",
+   "kind": "chat",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_black.png",
+   "kind": "lonely",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_white.png",
+   "kind": "lonely",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_dark_gray.png",
+   "kind": "lonely",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_light_gray.png",
+   "kind": "lonely",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_gold.png",
+   "kind": "lonely",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_stripes.png",
+   "kind": "lonely",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_lonely_gradient.png",
+   "kind": "lonely",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_black.png",
+   "kind": "mismatch",
+   "background": "black",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_white.png",
+   "kind": "mismatch",
+   "background": "white",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_dark_gray.png",
+   "kind": "mismatch",
+   "background": "dark gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_light_gray.png",
+   "kind": "mismatch",
+   "background": "light gray",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_gold.png",
+   "kind": "mismatch",
+   "background": "gold",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_stripes.png",
+   "kind": "mismatch",
+   "background": "stripes",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  },
+  {
+   "file": "money_1920_mismatch_gradient.png",
+   "kind": "mismatch",
+   "background": "gradient",
+   "screen_width": 1920,
+   "cut": [
+    0,
+    141,
+    1920,
+    262
+   ],
+   "size": [
+    1920,
+    262
+   ],
+   "expect": null,
+   "answer": null
+  }
+ ]
+}

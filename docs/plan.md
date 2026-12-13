@@ -1,0 +1,1325 @@
+# msct → MapleStory Classic EXP tracker overlay (Go, macOS first, hexagonal)
+
+## Context
+
+msct is being repurposed. Today the repo holds an uncommitted Go/Bubble Tea terminal for
+Free Market prices. It will be removed, and `msct` becomes a standalone always-on-top
+overlay that reads the game screen and shows EXP/hr, mesos/hr, time to level and a per-map
+farming log.
+
+The code is organised as a **hexagonal architecture**: one `internal/ports` package, a core
+split into `entity / valobj / domain`, one package per adapter, and a `main.go` that wires
+outbound adapters → domains → inbound adapters. **There is no `core/service` layer**.
+Domain objects hold the secondary ports themselves.
+
+Decisions already made with the owner:
+
+| Topic | Decision |
+|---|---|
+| Existing code | Delete `cmd/ internal/ docs/ go.mod go.sum` with **no copy** (it is untracked, so this is permanent) |
+| Architecture | Hexagonal, without `core/service` (its work lives in the domain) |
+| Display | Native overlay window only, no TUI |
+| Platform | macOS first; a Windows backend later is new adapters, nothing else |
+| GUI toolkit | Ebitengine |
+| Text OCR (map name, class) | Apple Vision |
+| Readers | EXP (number and %-only bars with the level badge), mesos, map name + per-map log, party size, potions |
+
+Out of scope, each with what the user loses:
+
+- Every network feature (run sharing, health reports, update check, bug-report upload).
+  msct sends nothing anywhere.
+- 15-minute "runs", which exist only to be shared with a website. The 5-minute log lines
+  stay.
+- Shadow mode (two readers compared side by side) and the legacy template readers for EXP
+  digits and mesos (`digits.npz`, learned mesos digits). Effect: no second opinion when the
+  font-drawing reader is unsure; it waits instead.
+- Tesseract, and a Windows backend.
+
+## Facts the plan rests on
+
+- **This machine:** macOS 26.7.3, SDK 26.5, Command Line Tools clang 21. ScreenCaptureKit,
+  Vision, AppKit and Carbon are present. Go 1.27; the Go env file sets `GOOS=linux`, which
+  also turns cgo off. `GOOS=darwin` restores `CGO_ENABLED=1`. **Every go command here is
+  prefixed `GOOS=darwin`**.
+- **The game window has not been inspected yet.** Only Nexon's `MapleStory Launcher.app` and
+  its bundled Wine processes have been seen running. The first rule to try matches the
+  window by owner or title containing "maplestory" minus a deny-list, and expects Nexon's
+  client to sit above the menu bar's window layer. Phase 1 confirms or replaces that rule on
+  this machine.
+- **Capture:** the simple call is `CGWindowListCreateImage`, which the SDK marks obsoleted
+  in macOS 15, so cgo cannot call it. The symbol is still exported, so it stays available as
+  a `dlsym` fallback. The plan's main path is ScreenCaptureKit.
+- **The readers are pure functions over a picture.** The game draws its UI on a 1024×768
+  design area in bitmap fonts and scales it bilinearly; numbers are read by
+  rendering the game's own font at the window's scale and correlating with the pixels. That
+  is domain logic with no I/O and needs no OpenCV. Only map name and class are free text.
+- **Only the EXP digit reader fits its own scale.** Mesos, party, badge and potion readers
+  take the UI scale from the *client area's height* (`max(1, h/768)`), so a title bar or
+  window shadow in the picture breaks them. The picture must be exact client-area pixels.
+- **The real test frames mostly prove the legacy readers.** `inventory_gh*.png` suits the
+  legacy mesos reader, the `party_row_*` cut-outs make the party reader answer "unclear"
+  by design, and `status_gh*.png` tests the class name, not the level badge. The newer
+  readers are proven on synthetic scenes made by test-scene generators.
+- **Ebitengine v2.10.7:** `SetWindowFloating`, `SetWindowDecorated`,
+  `SetWindowMousePassthrough`, `SetWindowPosition/Size`, `SetRunnableOnUnfocused`,
+  `RunOnMainThread`, `RunGameOptions{ScreenTransparent, InitUnfocused}`. One window only.
+  On macOS it sets a regular activation policy, its window can become key (a click
+  activates msct), `SetWindowFloating` always resets the level to 3, `SkipTaskbar` is
+  Windows-only, and `Update`/`Draw` run off the main thread. Pixels cannot be read back
+  without a running game loop.
+- **Licences:** this repo is AGPL-3.0. MIT-licensed material carries the MIT notice;
+  Manrope is OFL. The EXP table is public game information; `maps.txt` and the potion
+  prices come from meowdb. Outcome (see "Decisions and corrections since approval"): the
+  EXP table is included; `maps.txt` and the potion prices are not shipped.
+
+## Architecture
+
+### The hexagon
+
+```
+        DRIVING (primary)                       CORE                       DRIVEN (secondary)
+
+ internal/overlay ─► ports.API ─────► adapters/api ──┐ commands
+ adapters/carbon  ─► ports.API (hotkeys)             ▼
+                                              internal/engine  (one goroutine owns all core state)
+                                                     │ ports.Watcher
+                                              adapters/watcher
+                                                     ▼
+                                               core/domain ──────────► ports.Windows        ──► adapters/quartz
+                                               (readers, trackers,     ports.Capture        ──► adapters/screencapturekit
+                                                journal, game window,  ports.TextRecognizer ──► adapters/vision
+                                                text reader, logbook,  ports.Database       ──► adapters/sqlite
+                                                settings, desktop)     ports.Clipboard/Opener ► adapters/appkit
+ internal/overlay ─► ports.OverlayWindow ────────────────────────────────────────────────────► adapters/appkit
+                                                                       (Windows+Capture)    ──► adapters/replay (PNG folder)
+```
+
+Flow: inbound adapter → domain → secondary port. Nothing sits between the domain and a port.
+
+Dependency rule, checked every phase:
+
+- `core/entity` and `core/valobj` import only the standard library.
+- `internal/pixel` is a pure helper library outside the core. It imports only the standard
+  library and `core/valobj` (the image types it operates on), and has no cgo.
+- `core/domain` imports only the standard library, `ports`, `entity`, `valobj` and
+  `internal/pixel`, the one sibling package the core may use. No cgo anywhere in core.
+- Adapters import `ports`, `core/entity` and `core/valobj` (and `internal/pixel` if they need
+  image maths). Nothing imports an adapter except `cmd/` and `tools/`.
+
+### Threading model
+
+- **The engine goroutine is the only owner of the stateful domain objects**: `Screen`,
+  `GameWindow`, `TextReader`, `Session` and `Journal`. No mutexes in the core, and no lock
+  is ever held across a port call.
+- **Three domain objects are stateless** (they hold only a port) and are therefore safe to
+  call from the UI thread: `Logbook` (read log rows), `Settings` (typed get/save) and
+  `Desktop` (list windows, copy text, open the data folder).
+- The UI never touches a domain object. Writes are `valobj.Command` values submitted to the
+  engine's mailbox (`Start`, `Pause`, `Reset`, `SetLevel`, `SelectArea`, `RenameMap`,
+  `SetNote`, `DeleteEntry`, `ApplySettings`). The engine runs them between looks, stamped
+  with its own clock, so they take effect within one frame, not one look.
+- Reads are immutable copies the engine publishes after every look and command through an
+  atomic pointer (`Board`): the `Snapshot` and the last capture view. Log rows are read from
+  SQLite through `Logbook`.
+- Ebitengine owns the main thread. AppKit calls (window level, activation policy,
+  pasteboard) run through `ebiten.RunOnMainThread`. ScreenCaptureKit and Vision completion
+  handlers are bridged with a semaphore and a timeout on the engine goroutine.
+- SQLite: WAL, `busy_timeout`, one write connection. The engine writes log rows; the UI
+  thread writes settings.
+- **Shutdown:** `Update` returns `ebiten.Termination` when the context is cancelled or the
+  window closes → cancel the context → wait for the engine → the engine flushes the open
+  log stretch through `Watcher.ProcessStop` → close the database.
+- **Containment:** each reader part runs under a `recover` that turns a panic into
+  `*valobj.ErrPartFailed{Part}` and pauses that part; the engine also recovers around a
+  whole look and retries after 5 s.
+
+### Project layout
+
+```
+cmd/msct/main.go                    composition root: the overlay app (-headless prints instead of drawing)
+internal/
+  ports/
+    core.go                         domain interfaces
+    primary.go                      API, Watcher, Mailbox
+    secondary.go                    Windows, Capture, TextRecognizer, Database, DatabaseTx, OverlayWindow, Clipboard, Opener, Clock
+  core/
+    entity/                         things with identity or catalogue data
+    valobj/                         value objects (incl. raw image types), commands, results, typed errors
+    domain/                         the rules: readers, trackers, journal, and the objects that hold the secondary ports
+  pixel/                            pure image maths over valobj image types (used by the domain; no I/O, no cgo)
+  adapters/
+    api/adapter.go                  inbound: ports.API (commands to the mailbox, reads from the board)
+    watcher/adapter.go              inbound: ports.Watcher (look, command, stop)
+    carbon/                         inbound: global hotkeys calling ports.API (Phase 9)
+    quartz/                         outbound: window list, frontmost app, Screen Recording permission
+    screencapturekit/               outbound: window-alone capture
+    vision/                         outbound: text recognition
+    appkit/                         outbound: overlay window level and activation, pasteboard, open folder
+    sqlite/                         outbound: log and settings; migrations/*.sql
+    replay/                         outbound: Windows + Capture served from a folder of PNGs
+  engine/                           look loop + mailbox; drives ports.Watcher; owns the clock
+  overlay/                          Ebitengine delivery: views + kit/ (widgets); uses ports.API and ports.OverlayWindow
+  config/                           config.New(config.WithX()...) from env, typed errors
+  logs/                             slog handler
+assets/                             embed.go + game font JSON, maps.txt, potion table, party shapes, filter bar, Manrope, NOTICE.md
+tools/{doctor,capture,readframe,replay,npz2png}/main.go     Go dev tools
+tools/parity/                       dev-only Python: writes goldens and test scenes (not part of the build)
+docs/                               architecture.md, reading.md, rules.md
+testdata/{frames,synth,golden}/     test frames, generated scenes, recorded answers
+```
+
+### What goes where
+
+| Package | Contents |
+|---|---|
+| `core/entity` | `Window`, `Entry` (log line), `Settings`, `Level` table (`DefaultLevels()`), `GameMap`, `Job` (`DefaultJobs()`), `PotionItem`, `ExpFont`, `GlyphFont`, `BadgeFont`, `PartyShape`, each with a `Parse…([]byte)` constructor |
+| `core/valobj` | Images: `Frame` (**client-area game pixels, sRGB, BGRA**, with capture scale), `Gray`, `Plane`. `Rect`, `Layout`, `ExpReading`, `MesosLook`, `PartyLook`, `BarLook`, `PotionLook`, `FilterState`, `Reading` (one look), `Snapshot`, `CaptureView`, `Command`, `ObserveResult`. Errors: `ErrNoWindow`, `ErrMinimized`, `ErrNoPermission`, `ErrBarNotFound`, `ErrUnclear`, `ErrPartFailed`, `ErrNoSetting`, `ErrUnsupported` |
+| `internal/pixel` | HSV/value; 8-connected components with stats; bilinear sample/remap; area and cubic resize; Gaussian blur; integral image; unit-row correlation |
+| `core/domain` | **Readers:** `ExpFinder`, `ExpDigits`, `LevelBadge`, `MesosBox`, `GlyphRun`, `MapName`, `JobName`, `PartyBars`, `PotionBar`, `FilterWatch`, `UILayout`, `Screen` (one look: spots, cadence, part guards). **Tracking:** `ExpTracker`, `MesoTracker`, `PotionTracker`, `Session`, `Journal`, `Levels`, `Maps`. **Composition:** `Watch` (screen → session → journal → board), `Board`, `Rules` + `DefaultRules()` for every threshold |
+| `core/domain` (port holders) | `GameWindow` over `Windows` + `Capture`: find the window, **one capture per look**, crop title bar and shadow to the client area, normalise units, cache permission state. `TextReader` over `TextRecognizer`: batch images, timeout, 60 s pause after a failure. `Journal` over `Database`: writes entries, with transactions for rename/merge. `Logbook` over `Database`: reads entries. `Settings` over `Database`: typed key/value. `Desktop` over `Windows`, `Clipboard`, `Opener` |
+| `adapters/api` | `Start`, `Pause`, `Reset`, `SetNoReset`, `SetLogRun`, `SetLevel`, `SelectArea`, `PickWindow`, `RenameMap`, `SetNote`, `DeleteEntry` → mailbox. `Snapshot`, `LastCapture` → `Board`. `Entries` → `Logbook`. `Settings`, `SaveSettings` → `Settings`. `Windows`, `CopyEntry`, `OpenDataFolder` → `Desktop` |
+| `adapters/watcher` | `ProcessLook`, `ProcessCommand`, `ProcessStop` over `ports.Watch` |
+| `adapters/quartz` | `CGWindowListCopyWindowInfo` (list, match, frontmost), `CGPreflight/RequestScreenCaptureAccess` |
+| `adapters/screencapturekit` | `SCContentFilter(desktopIndependentWindow)` + `SCScreenshotManager`, configured `showsCursor=NO`, `ignoreShadowsSingleWindow=YES`, `colorSpaceName=sRGB`, BGRA, explicit `captureResolution` |
+| `adapters/vision` | `VNRecognizeTextRequest` (accurate, no language correction) |
+| `adapters/appkit` | `NSWindow` level and collection behaviour, activation policy, `NSPasteboard`, open folder |
+| `adapters/sqlite` | `modernc.org/sqlite`; `entries`, `kv`; `PRAGMA user_version` migrations; `Backup(ctx)` with directory and keep-7 as adapter options |
+| `engine` | `NewLookEngine(watcher, logger, WithTick(1500ms), WithClock(c))`; `Run(ctx)`; implements `ports.Mailbox` |
+| `overlay` | `NewOverlay(api, window, logger, opts...)`; views full/square/wide/bar, log panel, settings, capture viewer |
+
+### Ports (first cut; each phase lists the ones it makes real)
+
+```go
+// primary.go
+type API interface {            // adapters/api; called by internal/overlay and adapters/carbon
+    Start(ctx context.Context) error
+    Pause(ctx context.Context) error
+    Reset(ctx context.Context) error
+    Snapshot(ctx context.Context) (*valobj.Snapshot, error)
+    Entries(ctx context.Context) ([]entity.Entry, error)
+    // … the rest of the table above
+}
+type Watcher interface {        // adapters/watcher; called only by internal/engine
+    ProcessLook(ctx context.Context, now time.Time) error
+    ProcessCommand(ctx context.Context, cmd valobj.Command, now time.Time) error
+    ProcessStop(ctx context.Context, now time.Time) error
+}
+type Mailbox interface {        // internal/engine; used by adapters/api
+    Submit(ctx context.Context, cmd valobj.Command) error
+}
+
+// secondary.go
+type Windows interface {
+    List(ctx context.Context) ([]entity.Window, error)
+    Find(ctx context.Context, match valobj.WindowMatch) (*entity.Window, error)   // *valobj.ErrNoWindow
+    Frontmost(ctx context.Context) (*entity.Window, error)
+    ScreenAccess(ctx context.Context, request bool) (bool, error)
+}
+type Capture interface {
+    Window(ctx context.Context, id uint32) (*valobj.Frame, error)
+}
+type TextRecognizer interface {
+    ReadLines(ctx context.Context, images []valobj.Gray) ([]string, error)
+}
+type OverlayWindow interface {  // main thread only; called by the overlay shell
+    Raise(aboveLayer int) error
+    SetActivation(accessory bool) error
+}
+type Database interface {
+    NewTransactionAdapter(ctx context.Context) (DatabaseTx, error)
+    Entries(ctx context.Context) ([]entity.Entry, error)
+    SaveEntry(ctx context.Context, e *entity.Entry) error
+    DeleteEntry(ctx context.Context, id int64) error
+    GetSetting(ctx context.Context, key string) (string, error)   // *valobj.ErrNoSetting
+    SetSetting(ctx context.Context, key, value string) error
+    Backup(ctx context.Context) error
+    Close() error
+}
+type Clock interface { Now() time.Time }   // injected into the engine only
+
+// core.go: one interface per domain object, e.g.
+type ExpReader interface {
+    Find(frame *valobj.Frame, hint valobj.Rect) (valobj.Layout, bool)
+    Read(frame *valobj.Frame, lay valobj.Layout) (valobj.ExpReading, bool)
+}
+type GameWindow interface { Frame(ctx context.Context) (*valobj.Frame, error); Pick(match valobj.WindowMatch) }
+type TextReader interface { ReadLines(ctx context.Context, images []valobj.Gray, now time.Time) ([]string, error) }
+type Logbook    interface { Entries(ctx context.Context) ([]entity.Entry, error) }
+type Settings   interface { Load(ctx context.Context) (*entity.Settings, error); Save(ctx context.Context, s *entity.Settings) error }
+type Desktop    interface { Windows(ctx context.Context) ([]entity.Window, error); Copy(ctx context.Context, text string) error; OpenDataFolder(ctx context.Context) error }
+type Screen  interface { Look(ctx context.Context, now time.Time) (*valobj.Reading, error) }
+type Session interface { Observe(r *valobj.Reading, now time.Time) valobj.ObserveResult; Start(now time.Time); Pause(now time.Time); Reset(); Snapshot(now time.Time) valobj.Snapshot }
+type Journal interface { Tick(ctx context.Context, s valobj.Snapshot, now time.Time) error; Flush(ctx context.Context, now time.Time) error }
+type Board   interface { Publish(s *valobj.Snapshot, c *valobj.CaptureView); Snapshot() *valobj.Snapshot; Capture() *valobj.CaptureView }
+type Watch   interface { HandleLook(ctx context.Context, now time.Time) error; HandleCommand(ctx context.Context, cmd valobj.Command, now time.Time) error; HandleStop(ctx context.Context, now time.Time) error }
+```
+
+The core takes time only as `now` arguments; nothing in `core/` calls `time.Now()`, so
+replay is deterministic.
+
+### Composition root (`cmd/msct/main.go`: outbound adapters, domains, inbound adapters, runtime + delivery)
+
+```go
+// outbound adapters
+var windows ports.Windows          // quartz.NewAdapter(logger)
+var capture ports.Capture          // screencapturekit.NewAdapter(logger)
+var text ports.TextRecognizer      // vision.NewAdapter(logger)
+var database ports.Database        // sqlite.NewAdapter(ctx, logger, sqlite.WithPath(…), sqlite.WithBackups(dir, 7))
+appkitAdapter := appkit.NewAdapter(logger)   // ports.OverlayWindow, ports.Clipboard, ports.Opener
+
+// domains
+rules := domain.DefaultRules()
+levels := domain.NewLevels(entity.DefaultLevels())
+gameWindow := domain.NewGameWindow(rules, windows, capture)
+textReader := domain.NewTextReader(rules, text)
+exp := domain.NewExpReader(rules, expFont)                 // fonts parsed from assets.FS, injected
+mapName := domain.NewMapName(rules, textReader, domain.NewMaps(maps))
+screen := domain.NewScreen(rules, gameWindow, exp, mapName /* level, mesos, party, potions, filter */)
+session := domain.NewSession(rules, levels)
+journal := domain.NewJournal(rules, database)
+board := domain.NewBoard()
+watch := domain.NewWatch(screen, session, journal, board)
+logbook := domain.NewLogbook(database)
+settings := domain.NewSettings(database)
+desktop := domain.NewDesktop(windows, appkitAdapter, appkitAdapter, cfg.DataDir)
+
+// inbound adapters
+var watcher ports.Watcher = watcherad.NewAdapter(logger, watcherad.WithWatch(watch))
+ngin := engine.NewLookEngine(watcher, logger, engine.WithTick(cfg.Tick))
+var api ports.API = apiad.NewAdapter(logger, apiad.WithMailbox(ngin), apiad.WithBoard(board), apiad.WithLogbook(logbook), apiad.WithSettings(settings), apiad.WithDesktop(desktop))
+
+// runtime + delivery
+done := make(chan struct{}); go func() { defer close(done); ngin.Run(ctx) }()
+err := overlay.NewOverlay(api, appkitAdapter, logger).Run(ctx)   // Ebitengine owns the main thread
+cancel(); <-done; database.Close()
+```
+
+### Conventions
+
+- Constructors are plain functions; optional dependencies are functional options
+  (`type Option func(*Adapter)`, `WithX`). Adapters are `Adapter` + `NewAdapter` in `adapter.go`.
+- Every error is a typed struct (`ErrXxx` with `Error()` and `Unwrap()`); no `errors.New`,
+  `fmt.Errorf` or sentinel variables. Domain-visible ones live in `valobj`.
+- Tunables live in `domain.Rules`; production wires `DefaultRules()`. Catalogues and fonts
+  are injected (`domain.NewLevels(entity.DefaultLevels())`), never looked up globally.
+- Go style: range by index (`for i := range xs`); no package-level variables except
+  `//go:embed`; one return value plus an optional `error` or comma-ok `bool`, anything more
+  in a result struct. Exempt: methods whose signature a third-party interface fixes
+  (`ebiten.Game.Layout`).
+- Platform pairs: `x.go` with `//go:build darwin && cgo` and `x_other.go` with
+  `//go:build !darwin || !cgo` returning `*valobj.ErrUnsupported`. Each macOS adapter owns
+  its own small `shim_darwin.{h,m}`.
+- Tests: `testify` `assert`/`require`; hand-written `fakeXxx` types in the package's own
+  `_test.go` files.
+- Config comes from env through `config.New(config.WithDataDir(), config.WithTick(), …)`
+  (`MSCT_DATA_DIR`, `MSCT_TICK`, `MSCT_LOG_LEVEL`). User settings are stored through
+  `domain.Settings`.
+- There is no `core/service`: a domain object takes the secondary ports it
+  needs in its constructor (`domain.NewJournal(rules, database)`), and tests fake the port.
+- No commits are made unless the owner asks.
+
+Data lives in `os.UserConfigDir()/msct/` (`~/Library/Application Support/msct/`):
+`overlay.db`, `overlay.log`, `frames/`, `backups/`. Window position, shape, opacity,
+settings and remembered reader spots persist across launches; session numbers start from
+zero each launch. The old terminal's files under `~/.config/msct` and
+`~/.local/share/msct` are never opened or deleted.
+
+### Proving the readers: parity (mandatory from Phase 2)
+
+The thresholds only mean something if the Go maths matches OpenCV's, and the real test
+frames do not exercise the newer readers. So a dev-only script, `tools/parity/` (Python,
+run from a throwaway virtualenv against a pinned checkout; never part of the Go build or
+CI), writes three kinds of committed test data:
+
+1. `testdata/golden/pixel/`: inputs and OpenCV outputs for every `pixel` operation
+   (`INTER_AREA`, `INTER_LINEAR` remap, cubic resize, HSV, Gaussian blur, connected components).
+2. `testdata/synth/`: scenes from the pinned test-scene generators (the mesos box, the
+   party list, the potion slot, the level badge, the bar with only a percentage) as PNG
+   plus the recorded answer. These are the acceptance suite for the mesos, party, badge and
+   potion readers, and they are not drawn by msct's own renderer.
+3. `testdata/golden/readers.json`: the recorded answer of each pinned reader on each real
+   fixture in `testdata/frames/`, used as the expected value (including "unclear").
+
+Go tests then run hermetically from the committed files.
+
+---
+
+## How the plan is executed: one sub-agent per phase
+
+The owner asked for each phase to be implemented by a sub-agent. The main session
+orchestrates and verifies; it does not write the phase's code itself.
+
+- **One phase, one sub-agent, in order.** Phases build on each other, so they run
+  sequentially, never in parallel. The next one starts only after the current phase's exit
+  criteria have been checked.
+- **The brief** each sub-agent gets is self-contained: the plan file path and the phase to
+  build, the phase's exit criteria, the architecture sections that bind it (dependency
+  rule, threading model, conventions), the `GOOS=darwin` rule, and the limits: work only
+  inside this repo, no commits, no network calls from the built program, nothing sent
+  anywhere, no changes to files outside the repo.
+- **The sub-agent reports** the files it changed, the commands it ran with their output,
+  each exit criterion as met / not met / needs the owner, and anything it deviated from or
+  could not verify.
+- **The main session then verifies independently**: reruns `vet`, the tests and `task arch`,
+  reads the diff against the plan, and sends defects back to the same sub-agent before moving on.
+- **Gates that need the owner** stop the run with a short report, because no agent can do
+  them: granting Screen Recording permission, having the game open for `tools/doctor`,
+  harvesting and hand-labelling frames, the live sessions in the Phase 1, 3, 4 and 6–9
+  exits, and any Phase 1 stop condition or fallback decision.
+- **Phase 0's deletion** is already confirmed by the owner (delete with no copy). It is the
+  only destructive step in the plan. Phase 0 also copies this plan to `docs/plan.md` so
+  every later sub-agent reads it from the repo.
+- Running `tools/parity` needs a Python virtualenv with the pinned checkout's
+  requirements. The Phase 2 sub-agent sets it up in the session scratch directory, not in
+  the repo.
+
+## Decisions and corrections since approval
+
+This section wins over any older wording elsewhere in the plan.
+
+**Phase 0 is done** (verified by the main session: build, vet, tests, fmt, arch, Linux vet).
+
+Owner decisions:
+
+- **The EXP table is included** as `entity.DefaultLevels()`. It is public game information
+  and carries no meowdb credit.
+- **`assets/maps.txt` is not shipped** and **potion prices are zeroed** in
+  `assets/potion_table.json`, because meowdb's reuse policy asks for permission before a
+  whole catalogue is republished. Consequences for later phases:
+  - Phase 7: `Maps` works with an empty list (names are used as read; an unlisted name is
+    accepted only when every image variant agrees; towns are unknown). Its tests use a
+    small list written in the test, not `maps.txt`.
+  - Phase 8: table default prices are 0; the user types prices in through settings.
+
+Corrections found while building Phase 0:
+
+- **`entity` and `valobj` cannot import each other** (both are standard-library only).
+  `entity.Window` carries its bounds as plain numbers; `valobj.Command` carries no entity.
+  `CommandApplySettings` has no payload: it tells the engine to re-read settings through
+  `domain.Settings`.
+- **Commands:** the full set is the union of the threading-model list and the API table
+  (12 kinds, in `valobj/command.go`). `ports/core.go` cannot execute most of them yet;
+  each phase adds the methods its commands need (`Session.SetLevel`, `Screen.SelectArea`,
+  the `Journal` rename/note/delete/log-run methods).
+- **API signatures in `ports/primary.go` beyond the plan's sketch are first guesses**
+  (`RenameMap`, `SetNote`, `CopyEntry`, `PickWindow`, …), as are `DatabaseTx`,
+  `Clipboard.SetText` and `Opener.Open`. The phase that makes one real may change it.
+- **`ports.Capture.Window` returns the whole captured window** as a `valobj.Frame`. Only
+  `domain.GameWindow.Frame` promises client-area pixels: it crops what the adapter returns.
+  Phase 1 measures the inset and records it; Phase 3 builds the crop.
+- **`TextRecognizer.ReadLines` returns one string per image**, in order, empty when nothing
+  was read.
+- **`task arch` detects cgo as `runtime/cgo`**, since `go list -deps` never prints `C`.
+- **Dependencies are added by the phase that first imports them**: Ebitengine in Phase 1,
+  `modernc.org/sqlite` in Phase 4.
+- `exp_win-1024x768.png` and `exp_win-1280x720.png` are byte-identical.
+
+**Phase 1 is built** (verified by the main session: all checks, plus `doctor` on the live
+game). What it measured on the owner's machine, which later phases must build on:
+
+- **The game window:** owner `MapleStory Classic World`, title `MapleStory`, **layer 26**,
+  a normal 28 pt macOS title bar. The match rule finds it;
+  `maplestory launcher` was added to the deny-list. The overlay is raised to layer 27.
+- **The client draws at backing pixels.** On the 2x display a 1366x768 pt client area is
+  captured as **2732x1536 px** under a 56 px title bar, with `SCCaptureResolutionBest` and
+  an exact 2.0 ratio (nothing resampled). So wherever this plan says "the cropped height
+  equals the game's configured resolution", read **configured resolution × backing scale**:
+  the UI scale from height is 2.0 here and EXP digits are about 14 px tall.
+- **Edges for the Phase 3 crop:** the leftmost pixel column is the black window border, the
+  first three client rows under the title bar are darkened, and the rounded bottom corners
+  are transparent (12 px on the last row). The EXP bar is clear of all of them.
+- **Capture cost:** median about 18 ms, worst about 20 ms; no cached `SCStream` needed. It
+  works from a plain CLI process, and Screen Recording did not need a terminal restart.
+- **`Windows.List` includes off-screen windows**; `Find` prefers on-screen matches and falls
+  back to the largest off-screen one, so the domain can tell hidden from missing. Capture
+  works while the game is not on screen.
+- **Vision:** class names read at 36, 48 and 60 px. A map name read correctly from a 15 px
+  line at all three sizes; from a 30 px line (2x capture) only the 36 px upscale kept a
+  trailing `<3>`. Phase 7's variants should include the smaller upscales and the half-size
+  picture. About 70 ms per image.
+- **New shared types:** `valobj.ErrTimeout`, `valobj.ErrPlatform`,
+  `valobj.DefaultWindowMatch()` (the full rule: whole-name deny-list, layer limits, minimum
+  size). `overlay.NewOverlay(window, logger, opts...)` takes no `api` until
+  Phase 4. The capture adapter has `Close`, to be called at shutdown.
+- **Idle overlay CPU is 3.6% of one core**, above the ~3% target: Ebitengine ticks at 60 Hz
+  even when nothing is drawn. Accepted for now; Phase 9's performance pass revisits it
+  (the deprecated event-driven mode is the known lever, and needs a drag test).
+- **Ebitengine:** the window is not yet visible at the first `Update`, so `Raise` must not
+  filter on visibility.
+
+Still open from Phase 1, owner at the screen: the overlay visibly above the game in each
+display mode, what a click on the overlay does to the game's focus, and whether the game
+window leaves the screen when another app is in front. None of these affects Phase 2 or 3.
+
+**Phase 2 is built** (verified by the main session: all checks, the six real fixtures, a
+live frame checked by eye against the reader's answer). What later phases must know:
+
+- **Results:** all six `exp_*` fixtures read 68601 [71.68%] at blur 0; `filtered_exp`
+  already reads 14503 [6.03%]; 192 shrunk/enlarged/blurred/noised variants gave 116 right,
+  76 declined, **0 wrong**. All the thresholds are unchanged in `DefaultRules()`.
+- **Live frames:** 30 of 30 read to their label at blur 0, but they all show one value
+  (nobody was playing). **Still open: frames with distinct EXP values from the owner.**
+- **Thin margin on the owner's game:** the live line score is 0.889 against the 0.85
+  threshold. The game shows its interface block-doubled at UI scale 2.0, while the reader
+  draws the font bilinearly; drawn block-doubled bars score 0.895 to
+  0.910, bilinear ones 0.987 or more. Nothing was tuned. **Added to Phase 5:** a
+  block-doubled (nearest-neighbour) drawing of the font, tried when the fitted scale is
+  within 0.5% of a whole number of 2 or more, proven on its own drawn scenes and on live
+  frames, with every threshold kept.
+- **Interfaces:** `ExpReader.Find(frame, area)` searches only `area` (empty = whole frame)
+  and answers in frame pixels; the search policy (strip, remembered box, whole window,
+  re-search after misses) is Phase 3's `Screen`. `UILayout.SearchStrip(w, h)` gives the
+  bottom 22%. `ports.Levels` exists. `ExpReading` carries `Digits`, `DigitScore`, `Lead`,
+  `LabelScore`, `Blur`, `Scale`. `domain.NewLevels(rules, table)` takes `Rules` first.
+- **`ExpReading.Scale` lies on a 1.005^k grid** (2.0002 for a true 2.0), so the Phase 3
+  scale cross-check needs a tolerance of at least 0.5%.
+- **Cost:** a look on 2732x1536 is about 16 ms, nearly all of it the strip search; a
+  remembered box makes a look under 1 ms. An `ExpReader` belongs to one goroutine.
+- **Test data as built:** `testdata/golden/pixel/` (OpenCV outputs from msct's own script)
+  and `testdata/synth/exp/` (msct's own OpenCV-drawn bars). `testdata/golden/readers.json`
+  was not produced; expected values come from the pinned checkout's test source. Wherever
+  this plan says parity runs the pinned generators or that `testdata/synth` is generated by
+  them, that holds from Phase 5 on: the owner has allowed the generators to be run with the
+  network blocked (see below).
+- `task test` takes about 75 s (domain 33 s under the race detector; `tools/readframe`
+  40 s when `./frames/` holds labelled captures).
+
+**Phase 3 is built** (verified by the main session: all checks, both committed replays, a
+replay of the live captures). What later phases must know:
+
+- **Results:** the tracker covers twelve EXP outlier/dying checks and a random misread
+  check; over 36,000 randomised looks the gain equals the truth two clean
+  reads after any misread. `testdata/replay/session-1x` replays to its hand-worked total
+  (3,470 EXP, one level-up, an idle pause); the 30 live captures replay to
+  32813 [3.02%] with the crop measured at 56 rows.
+- **Still open, owner with the game running:** a live `msct -headless` run, and the hand
+  calculation from two screenshots with a real gain (the game was closed when Phase 3 ended).
+- **The scale cross-check cannot catch a missed crop on the owner's machine**: an
+  uncropped 2732x1592 frame still reads the bar at 2.0, a valid whole step. It only catches
+  non-integer scales. Crop correctness rests on `domain.ClientArea.Measure` and its tests.
+  A geometry problem is reported in `Reading.FrameErr` and `Snapshot.Detail`; it does not
+  stop EXP tracking, and **every reader from Phase 5 on must skip when `FrameErr` is set**.
+- **Engine:** `engine.NewLookEngine(watcher, logger, WithTick, WithClock, …)`, `Run(ctx)
+  error` on its own goroutine; it is the `ports.Mailbox`; `Submit` returns
+  `*engine.ErrStopped` after shutdown. Commands left in the mailbox run before the single
+  `ProcessStop`. The session does not start by itself except with `-headless`.
+- **Commands:** `Watch.HandleCommand` handles Start, Pause, Reset and PickWindow; every
+  other kind returns `*valobj.ErrBadCommand` until its phase adds it.
+- **Board:** `Snapshot()` and `Capture()` are nil before the first publish; a command
+  publishes too.
+- **Snapshot:** read `ExpRead`, `ExpPerHourKnown`, `ExpPerHourRecentKnown` before showing
+  numbers; `ToLevel == 0` means unknown; `Detail` may hold a second line after `\n`.
+- **Signatures as built:** `domain.NewLevels(rules, table)`; `NewScreen` also takes
+  `levels`; part errors live in the `Reading` (`ExpErr`, `FrameErr`), and `Screen.Look`
+  returns an error only when there is no frame; `Session.Observe(nil, now)` runs the idle
+  rule. `domain.NewNoJournal()` is wired until Phase 7.
+- **New package `internal/headless`:** a `ports.Watcher` decorator that prints one line per
+  look, shared by `cmd/msct -headless` and `tools/replay`.
+- **Phase 5 seam:** `Session.Observe` does not feed a %-only reading yet; `ExpTracker`'s
+  doc marks where `ObservePercent` goes.
+- The overlay's layer still comes from `gameLayer()` in `main.go` asking `ports.Windows`
+  directly; Phase 4 moves it behind `ports.API`/`Desktop`.
+- `task test` takes about 2.5 minutes.
+
+**Phase 4 is built** (verified by the main session: all checks, and the `tools/shot`
+pictures of the full card, wide shape, settings and game-missing state looked at). What
+later phases must know:
+
+- **Built:** `adapters/sqlite` (pure Go, WAL, `user_version` migrations, `Backup` keep-7),
+  `adapters/api`, `domain.Settings`, `domain.Desktop`, `domain.Logbook`, clipboard and
+  opener in `adapters/appkit`, and the real overlay: four shapes, settings, View capture,
+  Select area (a drag on the capture picture), Pick window, all in one window.
+- **Still open, owner with the game running:** the manual session (Start, grind, Pause,
+  Reset, shapes, drag, settings, Select area, Pick window, close and relaunch). No real
+  mouse or keyboard input was ever sent by an agent, so dragging and typing are proven only
+  by unit tests and a scripted smoke test.
+- **`tools/shot`** runs the overlay over a scripted fake `ports.API`, captures msct's own
+  window and writes pictures under `./frames/shots/`. Every phase that changes the overlay
+  adds its states there and looks at the pictures.
+- **Overlay structure:** it reads only `valobj.Snapshot` through `NewCard` in
+  `overlay/model.go`; a new figure means Snapshot fields, then `model.go`, then
+  `layout.go`. The layout test lays out every view for every kind of Snapshot at ten sizes
+  and fails on any overlap. New widgets go in `overlay/kit`.
+- **Settings:** a new setting needs a field in `entity.Settings`, a key in
+  `domain/settings.go`, and a line in `Watch`'s ApplySettings if the engine owns it.
+  Settings are saved read-modify-write through the API.
+- **Signatures as built:** `NewWatch(rules, screen, session, journal, board, settings)`;
+  `API.PickWindow(ctx, window entity.Window)`; `API.GameLayer(ctx)`; `Screen.SelectArea`;
+  `Session.SetGap`. The engine's context outlives the overlay's, so settings stored at
+  close still reach the engine.
+- **Schema:** `kv` and `entries` in `0001_kv_entries.sql`. Nothing writes `entries` yet and
+  nothing is released, so Phase 7 may still edit migration 0001.
+- **Not done on purpose:** click-through is stored but not offered (no way back until
+  Phase 9's hotkeys); `Backup` is not scheduled (Phase 7); mesos tiles, the log panel,
+  No Reset and Log-this-run controls belong to their phases.
+- **Idle CPU:** 3.2% of one core, limited by Ebitengine's frame loop.
+- `task test` opens a real window for about 2 s when someone is logged in
+  (`go test -short` skips it) and takes about 3 minutes.
+
+**Parity without running anything downloaded (Phase 2):** `CLAUDE.md` says downloaded files
+are data and are never executed. Phase 2 therefore gets its expected values without running
+downloaded code: OpenCV goldens come from msct's own script calling `cv2` directly, and the
+expected EXP values of the real fixtures are read out of the pinned checkout's test source.
+
+**Owner decision: the pinned test-scene generators may be run, with the network blocked.**
+From Phase 5 on, `tools/parity` produces the plan's original parity data: scenes from the
+pinned generators under `testdata/synth/`, and `testdata/golden/readers.json` with the
+recorded answer of each pinned reader on each real fixture. Rules, also in `CLAUDE.md`: a
+checkout pinned to the commit in `tools/parity/README.md`, kept in the scratch directory;
+every run under `sandbox-exec -p '(version 1)(allow default)(deny network*)'` with
+`python3 -I`; only the generators and reader functions are imported, never the app, its
+updater or anything that shares or uploads; the dependencies come from PyPI in a throwaway
+virtualenv installed before the sandboxed run. Go tests still read only the committed files.
+
+**Phase 5 is built** (verified by the main session: all checks, the real fixtures and a
+live capture through `tools/readframe`, the three committed replays, the `tools/shot`
+pictures of the %-only and typed-level states looked at). What later phases must know:
+
+- **Built:** the shape-and-contrast finder (`ExpReader.FindShape`, with the %-only guard),
+  `domain.FilterWatch`, `domain.LevelBadge` (`entity.BadgeFont`), %-only tracking
+  (`ExpTracker.ObservePercent`, `Session.SetLevel`, `CommandSetLevel`), character-change
+  detection from a picture of the name row, and block-for-block font drawing in `ExpDigits`.
+- **Results:** 153 generated badge scenes: 147 right, 6 declined (the six that must be),
+  0 wrong, 0 different from the recorded answers. `readers.json` agrees with the Go readers on all
+  21 real fixtures. Phase 2 suites unchanged (192 variants and 76 hostile, 0 wrong). The
+  replay `testdata/replay/percent-1x` gives gained ≈1933, 1 level, 272,894/h, as worked by
+  hand. On the owner's 30 captures the badge reads 58 and the lowest line score went from
+  0.889 to 0.988 with every threshold unchanged.
+- **The owner's game is drawn block for block.** At UI scale 2 the interface is every
+  pixel doubled, not a smooth enlargement. Anything that draws glyphs to compare (Phase 6's
+  `GlyphRun`, Phase 8's counts) must draw them the same way at whole scales: follow
+  `ExpDigits` (`expPen`, `ExpReading.Block`) and `pixel.DrawScaledPart`.
+- **Two additions** (the owner may reject either):
+  - `FilterWatch.Blocky`: a status bar drawn block for block at a whole scale never votes
+    "filter on". Without it the rule says "on" on all 30 of the owner's
+    captures (bright share 0.123 against the 0.088 split). One `if` in `Feed`, two fields
+    in `Rules.Filter`.
+  - `Screen.RecheckLevel` keeps the level candidate. Clearing it at every "percentage
+    wrapped" note would stop the new level being seen twice until the 40-read wrap wait
+    runs out.
+- **Still open, owner with the game running:** no live frame of a %-only bar exists, so
+  %-only reading and the level-up are proven only on drawn and generated pictures; the real
+  `status_gh*` fixtures hold no complete badge (the recorded answers decline them too);
+  the filter has never been seen "on", or smoothly "off", on live pixels; switching
+  character; the Level field and the `≈` marks in the real overlay.
+- **Typed level:** a Level field on the card, under the message, shown only when the level
+  is needed (not a Settings entry). A refused level is said in the status line
+  (`*valobj.ErrBadLevel`).
+- **Estimate flags on `Snapshot`:** `PercentOnly` (current EXP), `ExpEstimated` (sums and
+  rates), `LevelEstimated` (the level), `LevelNeeded`, `LevelSource`. The headless printer
+  marks estimates `~`. A meso figure needs none of them.
+- **`Screen` parts** run through `runPart`: each has its own `recover`, a 60 s rest after
+  a failure, and an entry in `Reading.PartErrs`. New readers are added the same way and get
+  the filter flag from the screen's `filtered()`. The shape finder is skipped when the
+  colour finder's number already fits the EXP table.
+- **The name row** is compared as pixels in memory only. `valobj.NamePrint` prints as a
+  fixed phrase under every `fmt` verb, in JSON and as text, so it cannot reach a log.
+- **Signatures as built:** `ExpReader.FindShape(frame, area, filtered)` and
+  `Spots(width, height)`; `ports.LevelBadge` (`Read`, `NamePrint`); `ports.FilterWatch`
+  (`Look`, `Filtered`, `Reset`); `Screen.ForgetLevel()`, `RecheckLevel()`;
+  `Session.SetLevel(level, now) error`. New `Rules` groups `Shape`, `Badge`, `Name`,
+  `Filter` in `rules_readers.go`. No schema change, no new API method.
+- **How the pinned generators were run:** `tools/parity` (see its README), under the
+  sandbox command above, from a checkout of the pinned commit in the scratch directory. The
+  module that holds the finders is imported whole (definitions only; its `main` is behind
+  `__main__`); a stub takes tkinter's place so no window can open; the data folder points
+  at an empty scratch folder. The test files are not imported. `mss` and `pillow` were
+  added to the virtualenv because that module imports them.
+- **`readers.json` already holds** the recorded mesos answers for the three
+  `inventory_gh*` fixtures (only `inventory_gh7` reads: 18047; `gh11` is "unclear", `gh28`
+  "not_found") and party answers for the seven `party_row_*` fixtures.
+- **Test time:** `task test` takes about 3.5 minutes; the domain package alone about 200 s
+  under `-race` (Go's limit is 10 minutes). Add live checks as another `liveCheck` in
+  `TestOnTheOwnersGame`, not as a new loop over the captures, and mark heavy tests
+  `t.Parallel()`.
+- **Look time** on a 2732x1536 frame with every part wired: first look 9 to 18 ms, steady
+  look about 1.3 ms; with no bar anywhere 123 ms first, 26 ms average.
+
+**Phase 6 is built** (verified by the main session: all checks, the mesos replay, the
+inventory fixtures and the owner's six inventory-open captures through
+`tools/readframe`, the `tools/shot` mesos pictures looked at). What later phases must know:
+
+- **Built:** `entity.GlyphFont`, `domain.GlyphRun`, `domain.MesosBox` (with the
+  shop/storage/trade test in `moneywindow.go`),
+  `domain.MesoTracker`, the mesos part of `Screen` (option `WithMesos`) and `Session`,
+  mesos per hour in all four overlay shapes, the "Open your inventory" hint, the mesos
+  picture in View capture, mesos fields at the end of each headless line.
+- **Results:** 87 generated mesos scenes: 67 read, 20 declined, 0 wrong, 0 different from
+  the recorded answers. 68 glyph-run slots: 57 read, 11 declined, 0 wrong. 113 of 113
+  money-window scenes as recorded. `inventory_gh*` as `readers.json` records (gh7 18047, gh11
+  unclear, gh28 not found). Replay `testdata/replay/mesos-1x`: mesos gained 900, 98,182/h,
+  the shop visit left out, the misread not counted, as worked by hand.
+- **Live:** the owner's real total, 281,653, is read on the four inventory-open captures
+  where the number is in view and declined on the two where another window covers it. No
+  mesos number is read on any of the 30 inventory-closed captures.
+- **The owner's full-screen game is a third kind of picture.** Those captures are 3600x2336:
+  154 pure-black rows above and below a 3600x2028 picture, in which the game smooths its
+  interface to 2028/768 = 2.64 and every pixel is then repeated twice by the display. The
+  windowed game (2732x1592, title bar 56 rows) is the interface 1:1 with every pixel
+  repeated twice, the blocks starting one pixel in.
+  - `ClientArea.Bands` cuts the black bands (pure black, top and bottom only; side bands
+    are not handled). `tools/readframe -bands` does the same.
+  - `MesosBox` thins a picture whose pixels are repeated 2 or 3 times (`pixel.Repeated`,
+    `pixel.Thin`) and reads it at its own size. Only `MesosBox` does this. On full-screen
+    frames the EXP line still reads (line score 0.898) but **the level badge declines**.
+  - **To do first in Phase 7:** thin a repeated frame once per look, in `Screen`, before any
+    reader sees it, so every reader works on the game's own pixels. Then check whether the
+    per-reader block handling (`ExpDigits`' block drawing, `FilterWatch.Blocky`,
+    `MesosBox`'s own thinning) is still needed.
+- **Additions:** repeated-pixel reading as above; the comma takes 3 design pixels in the
+  owner's game against 4 in the font description, so both are tried, 4 first
+  (`Rules.Mesos.CommaRooms`); the letterbox bands. No threshold was changed.
+- **Cost of a mesos search:** a whole-frame search (money windows plus box) takes about 80
+  to 120 ms on the owner's captures and is due every 2 s without a box, every 4 s with one,
+  every 1 s at a shop; a look between searches adds under 1 ms. That is inside the plan's
+  150 ms per look and about 3 to 5% of one core. Thinning once per look should cut it;
+  Phase 9's performance pass owns the rest.
+- **Test time is near Go's limit.** `task test` takes about 8 minutes and the domain
+  package about 470 s under `-race` on a busy machine, against the 10-minute limit per
+  package. Phase 7 must bring it down before adding tests.
+- **Not built yet:** the tracker's misread count, the window at a moment, the resets and
+  the meso epoch (the settle side of the journal) belong to Phase 7. `Session.Pause(stale,
+  bankInventory)` treats every pause as pressed where the player farms until the map is
+  known. The legacy template mesos reader is not built, as planned.
+- **Still open, owner with the game running:** a shop, a storage and a trade window (only
+  the generated buttons were tested); mesos in the windowed game with the inventory
+  open; `tools/shot` in window-capture mode (its new `-offscreen` flag has the overlay paint
+  each view itself, used because no window was visible behind the full-screen game).
+- **Signatures as built:** `ports.GlyphReader{Read(frame, spot) GlyphRun}`;
+  `ports.MesosReader{Read(frame, area, scales, last, filtered) MesosLook; Window(frame)
+  MoneyWindow}`; `Rules` groups `Glyph`, `Mesos`, `Money`, `Meso`; `Snapshot` fields
+  `Mesos`, `MesosKnown`, `MesosGained`, `MesosPerHour`, `MesosPerHourRecent`, `MesosLeftIn`,
+  `MesosLeftOut`, `Window`. `GlyphRun` is ready for Phase 8's potion counts. The Bar shape
+  is 820 wide (was 720). No schema change, no new API method.
+- **How the pinned generators were run:** `tools/parity` (see its README) under the sandbox
+  command, sets `mesos`, `glyphs`, `money`, `mesos_session`. The generators live in the
+  pinned checkout's test files; their source is taken out of those files and compiled
+  alone, so no test file is imported. No network was used in this phase.
+
+**Owner decision (during Phase 7): sub-agents run on Opus 5.5 and may start at most one
+sub-agent of their own.** This holds for Phases 8 and 9.
+
+**Phase 7 is built** (verified by the main session: all checks, the three earlier replays
+and the new two-map replay, the owner's captures through `tools/readframe` with real
+Vision, the map and class crops and the log-panel pictures looked at). What later phases
+must know:
+
+- **Built:** one thinning per look; `domain.TextReader`, `MapName`, `JobName`, `Maps`,
+  `Journal` (replacing `nojournal` in production), the log side of `Logbook`; the
+  session's map rules and the meso tracker's settle side; sqlite entry queries, aliases and
+  the daily backup; the log commands end to end; the overlay's EXP log panel (note, rename,
+  copy, delete with a question), map and class on the card, the No Reset and Log-this-run
+  switches; `adapters/textfile` (recorded text answers, so replays need no Vision).
+- **One thinning per look.** `ClientArea`/`Screen` find a frame whose pixels are repeated
+  (`Rules.Window.Repeats`) and hand every reader the thinned frame; `Reading.Repeat` says
+  what was done. The owner's windowed captures become 1365x768 at scale 1.0, the
+  full-screen ones 1800x1014 at scale 1.32. The level badge now reads 58 on the full-screen
+  captures, where it declined, and their line score rose from 0.898 to 0.968.
+  - On the thinned windowed captures the filter state is "no effect" (the interface is 1:1
+    at 768 rows), no longer "off".
+  - The per-reader handling (`ExpDigits`' block drawing, `FilterWatch.Blocky`, `MesosBox`'s
+    own thinning) is no longer used on any of the owner's 36 captures. It stays, because
+    committed suites exercise it and an interface drawn at a whole step over an un-repeated
+    world would still need it.
+  - Thinning did not make a steady look faster (about 20 to 24 ms on the owner's captures
+    either way). It bought correctness.
+  - A synthetic frame with flat colour and a 2x block-drawn bar is taken for a repeated
+    capture; tests that mean an un-repeated frame build it through the `ownPixels` helper.
+- **Test time:** `task test` takes about 3 minutes, the domain package about 175 s under
+  `-race`.
+- **Live, through real Vision:** map and class are read on the owner's windowed and
+  full-screen captures (class on 35 of 36; one full-screen capture declines rather than
+  guess). Vision takes about 210 ms per map read and 150 ms per class read; a map is read
+  on change, the class every 60 s. The `status_gh*` fixtures read "Bandit"/"Rogue".
+- **Additions:** `JobName` looks for the HP bar alone once more at `Rules.Job.BarWhite`
+  0.2, because the full-screen game's bar outline is too faint for the first rule (covered
+  by a synthetic test and the owner's captures only); `TextReader` rests after any failure,
+  not only a timeout; an open stretch of at least 60 s is flushed on stop, not dropped; a
+  failed log write keeps the stretch and retries after 30 s; the backup also runs before
+  rename, note and delete.
+- **Without the map list** (`entity.DefaultMaps()` is empty; `assets/maps.txt` is not
+  shipped): no spelling correction, a name is taken only when all six versions of its
+  picture agree, and no map is known to be a town.
+- **A map name is logged as read, channel suffix included** (for example a market room
+  with its number). Whether to strip the suffix is the owner's call.
+- **Schema:** migration `0002_aliases.sql` adds the `aliases` table and
+  `entries.estimated`; `0001` is unchanged. The next migration is `0003`.
+- **Signatures as built:** `Database`/`DatabaseTx` gained `Aliases`, `SetAlias`; new ports
+  `Maps`, `MapName`, `JobName`; `Screen.RequestMap`; `Session.SetNoReset`, `SetLogRun`,
+  `RenameMaps`; `Journal.ResetClock`, `Canonical`, `Rename`, `SetNote`,
+  `Delete(ctx, id, now)`, `State`; `Rules` groups `Text`, `Maps`, `Map`, `Job`, `Journal`.
+  Headless lines end with `map="…" job="…"`.
+- **For Phase 8:** `LogFeed.Party` and `Entry.Party` are always 0 until the party is read;
+  the journal already starts a new stretch when the party size changes. `logWhere` says
+  "Solo" for 0 while the log table shows blank; settle that. A rename-merge already sums
+  `PotionCost`, `PotionSeconds` and `Potions`. The log has no Net/hr column yet (it needs
+  the potion prices). New parts of a look follow `lookAtMap`/`lookAtJob`: their own guard
+  through `runPart`, skipped on `FrameErr`.
+- **Replay text:** any change to the text variants or to the `maps-1x` pictures
+  invalidates `testdata/replay/maps-1x/text.json`; delete it and run
+  `GOOS=darwin go run ./tools/replay testdata/replay/maps-1x -record-text`.
+- **`tools/shot` pictures** for this phase were written with `-offscreen` to the scratch
+  directory, not `./frames/shots/`.
+- **Still open, owner with the game running:** a live two-map session (Start on map A,
+  hunt just over 5 minutes, walk to map B, 5 more minutes, quit; expect one log line each);
+  No Reset, Log this run, rename, note, copy and delete in the real panel; the real
+  clipboard; `backups/` after the first change of the next day.
+- **The pinned generators were not run in this phase.**
+
+**Phase 8 is built** (verified by the main session: all checks, the five replays, the
+owner's captures through `tools/readframe`, the quick-slot crops and the overlay pictures
+looked at; one defect, five functions returning three values, sent back and fixed). What
+Phase 9 must know:
+
+- **Built:** `entity.PartyShape`, `entity.PotionTable`/`PotionItem`; `domain.PartyBars`
+  (with a colour count as the weak-scale fallback), `domain.PotionBar` (counts through
+  `GlyphRun`), `domain.PotionTracker`; the party and potion parts of `Screen` and `Session`;
+  party size in the log key; net mesos per hour; the overlay's party label, potion rows in
+  Details, Net/hr tile and log column, and the price editor in Settings.
+- **Results:** 234 generated party scenes: 0 wrong, 0 different from the recorded answers.
+  52 weak-scale scenes (1.04 to 1.32): the colour count equals the recorded one on every
+  one.
+  92 potion-bar scenes: 0 answers differ, slot fingerprints within 1e-3. The seven
+  `party_row_*` cut-outs as `readers.json` records. Replay
+  `testdata/replay/party-potions-1x` (run with `-potion-table
+  testdata/synth/potions/table.json`): a party of 3 then alone, two log lines, potion cost
+  177 at the test's made-up prices, as worked by hand.
+- **`party_row_*`:** the recorded answers say 1 on two of the cut-outs, so "4 or unclear,
+  never another number" became "4, 1 or unclear", to match them.
+- **Live:** the party reads 1 on all 36 of the owner's captures (through the weak-scale
+  fallback on the full-screen ones, UI scale 1.32). No capture shows a real party. In the
+  quick slots a few items are identified and their counts match the numbers in the crops;
+  most visible items are declined (slot background check, or the match is "not clearly the
+  item's"). **Whether the identified items are the right ones is not verified**: the owner
+  must confirm, and the pinned readers could not be run on the owner's frames (the
+  permission to copy them to the scratch directory for it was denied, and was not worked
+  around).
+- **Prices:** every shipped price is 0. Net mesos per hour is shown only when a used potion
+  has a price the user typed. A log line's net is empty when its potion cost is 0.
+- **An unread party (0) counts as alone in the log**; `Snapshot.Party` 0 means "not read
+  yet". The earlier replays' entries now say party 1.
+- **No schema change:** the potion columns were already there. The next migration is still
+  `0003`.
+- **Signatures as built:** `ports.PartyReader` (`Read`, `Weak`, `ColourCount`),
+  `ports.PotionReader` (`GrabBox`, `Read`, `BarFromLook`), `Session.SetPotions(on, prices)`,
+  `API.PotionItems`. Headless lines end with `party= potion_cost= potions= net_hr=`.
+  `tools/replay` gained `-price ITEM=MESOS` and `-potion-table FILE`.
+- **Cost:** the party read adds about 3 ms to a steady look on the owner's capture and
+  about 18 ms on a busy 2732x1536 drawn picture; `topRuns` in `partybars.go` is the hot
+  spot. `task test` takes about 3.5 minutes (domain 190 s, overlay 113 s under `-race`).
+- **How the pinned generators were run:** `tools/parity` sets `party`, `potions`,
+  `party_session` under the sandbox command; generators taken out of the test files by name
+  and compiled alone; network proof inside the sandbox.
+- **Sub-agents:** the Phase 8 sub-agent ran on Opus and used one sub-agent of its own, for
+  the overlay work.
+- **Still open, owner with the game running:** captures in a real party and while drinking
+  potions; confirming the identified quick-slot items; typing a price and checking the
+  card, Details and the log's Net/hr.
+
+**Owner decision (after Phase 9): the build tool is Task, not make.** `Taskfile.yml` has the
+same targets (`task build`, `test`, `vet`, `fmt`, `run`, `arch`, `app`); the architecture
+check moved to `tools/arch.sh`, because Task reads `{{...}}` as its own template and
+`go list -f` needs those braces. The Makefile is gone, and every `make X` in this document
+was renamed `task X`. Where older text below still says "Makefile", read `Taskfile.yml`.
+
+**Phase 9 is built** (verified by the main session: all checks, the return-value scanner,
+the five replays, the owner's captures through `tools/readframe`, `task app` with
+`codesign --verify` and a headless start of the bundle's binary, the settings, hotkeys and
+click-through pictures looked at). Every phase of the plan is now built; what remains is
+the owner's live session.
+
+- **Built:** `adapters/carbon` (global hotkeys, registered only while the game or the
+  overlay is in front, checked every 250 ms), `adapters/lockfile` (single instance, `flock`
+  on `<datadir>/msct.lock`), the click-through switch with its mark on the card, the
+  complete Settings panel and a Hotkeys panel (rebind, turn off, "taken" marker),
+  `task app` (`build/msct.app`, git-ignored, ad-hoc signed, bundle id
+  `io.github.nxdir-s.msct`, version 0.9.0, macOS 14.0 or later), the README for users,
+  `docs/rules.md`, the Windows-backend section of `docs/architecture.md`.
+- **Hotkeys:** Shift+1 start/pause, Shift+2 reset, Shift+3 "don't log this run", Shift+4
+  compact shape; Shift+5 click-through; No Reset has no key by default. Click-through can
+  only be on while hotkeys are on and its key is free, and at launch it is turned off unless
+  its hotkey is there.
+- **Performance:** steady look on a drawn 2732x1536 frame 57.8 → 48.4 ms (397 → 224
+  allocations); worst look on the owner's captures 57 → 41 ms windowed and 103 → 63 ms full
+  screen; the mesos search 37 → 23 ms. One synthetic case, the first look with no bar
+  anywhere, is 159 ms, a little over the 150 ms target (the whole-frame shape search, left
+  alone because reordering its sums could change answers). Idle overlay CPU 2.08% → 0.46%
+  of one core (1.21% with the cursor resting on the window): the shell drops to
+  `FPSModeVsyncOffMinimum` after 1 s without use. No reader's answer changed.
+- **Test time:** `task test` about 3 minutes (domain about 180 s, overlay about 45 s under
+  `-race`). Two GUI smoke tests (`TestOverlayOpensAndCloses`, doctor's `TestCaptureSmoke`)
+  can fail when the display is asleep.
+- **Signatures as built:** `ports.API` gained `SettingsVersion`, `Hotkeys`, `ReportHotkeys`,
+  `HoldHotkeys`; `valobj.Hotkey`, `HotkeyStatus`; `entity.Settings.Hotkeys`; settings key
+  `hotkeys`. No schema or headless-output change. The tick stays an environment setting
+  (`MSCT_TICK`), not in the panel.
+- **The window rule changed (found in verification):** with the game closed, the old
+  rule took a notes app's window for the game because its title contained
+  "maplestory", and captured it. A deny-list of app names cannot be complete. Now only a
+  window whose **owner** is named like the game is picked automatically
+  (`DefaultWindowMatch` sets `TitleMaxLayer: valobj.TitleOff`); a title-only window is
+  listed in Pick window and reported by `tools/doctor` as "seen, not taken", never captured
+  on its own. A picked window is still used whatever its owner, which is how a game running
+  under another application name is chosen. The hotkey gate follows the same rule.
+- **Not built, on purpose:** update check, sharing, bug report, "what's new" (network).
+- **Never done by an agent, so still open for the owner:** pressing the hotkeys for real in
+  the game and typing `!@#$%` in another app; the second-instance alert; click-through on
+  and off; whether the ad-hoc signed bundle keeps its Screen Recording grant after a
+  rebuild (the README documents a stable self-signed identity if it does not); relaunch
+  restoring every setting; the one-hour session with every reader on.
+- **Sub-agents:** the Phase 9 sub-agent ran on Opus and used one sub-agent of its own, for
+  the look-path performance work.
+
+**Owner decision (after Phase 9): the overlay is docked on the game (design E, "Tracker +
+log drawer").** The first card (the full, Square, Wide and Bar shapes, dragged anywhere),
+a quick placeholder, is replaced by msct's own design, drawn in Claude Design (boards
+`DirectionE` and `TrackerE`):
+
+- The tracker docks in the free strip at the **bottom right of the game's picture**, right
+  of the status bar and the quick slots, and is placed over the game's window
+  **automatically**. It **hides while the game's window moves or resizes**, and docks again
+  once the window has been still for 300 ms. Minimised or on another Space, it hides; with
+  no game it shrinks to a pill with Pick window and Quit.
+- A **log drawer** opens above the card with today's maps.
+- **`Shape`, `CompactShape`, `Details` and `Topmost` are removed** from the settings (Topmost
+  is always on; the old kv rows are ignored). The compact hotkey becomes **the log
+  hotkey**: `HotkeyCompact` is renamed `HotkeyLog` in Go but keeps its stored value
+  `"compact"`, so a key the user chose survives.
+- On the card, time to level reads as in design D (the time bold in `Eta`, then "to LV 59"
+  in `Dim`), and mesos per hour are white (`Text`).
+- Two phases build it: Phase 10 the geometry and the docking (no change to the look),
+  Phase 11 the docked overlay. The plan was reviewed adversarially; every finding was folded
+  in.
+
+## Phase 0: Clean slate and hexagonal skeleton
+
+1. Delete `cmd/`, `internal/`, `docs/`, `go.mod`, `go.sum`. Keep `LICENSE` and `.git`.
+   Touch nothing outside the repo.
+2. `go mod init github.com/nxdir-s/msct` (Go 1.27); add `ebiten/v2`, `modernc.org/sqlite`, `testify`.
+3. Create the layout above. `ports/{core,primary,secondary}.go` hold the first-cut
+   interfaces, and `entity`/`valobj` declare the **type shells those interfaces name**, so
+   the module builds. `domain` gets doc comments only. `cmd/msct/main.go`
+   builds a logger and config and exits.
+4. `assets/` with `embed.go`, the game's JSON assets, Manrope + `OFL.txt` and `NOTICE.md`
+   (the MIT text; meowdb credit for the EXP table, map names and potion prices). Check meowdb's terms first; if redistribution is not
+   allowed, ship without `maps.txt` and prices (names are then used as read, prices typed in).
+   `tools/npz2png` converts `filter_bar.npz` once (uint8, lossless).
+5. `testdata/frames/`: the test frames (`*.png`) and `screen_parts.json`.
+6. `Makefile` (`build`, `test`, `vet`, `run`, `arch`, all with `GOOS=darwin`; tests with
+   `-race`), `.gitignore`, `README.md` stub, `CLAUDE.md` with the commands and conventions
+   above, `docs/architecture.md` with the hexagon, the dependency rule and the threading model.
+
+**Exit:** `GOOS=darwin go build ./... && GOOS=darwin go vet ./...` pass; `task arch` passes;
+`GOOS=linux go vet` passes for every package except `internal/overlay` (and for it too if
+Ebitengine's linux build proves cgo-free).
+
+## Phase 1: Outbound platform adapters (the risky parts first)
+
+Ports made real: `Windows`, `Capture`, `TextRecognizer`, `OverlayWindow`.
+
+- `adapters/quartz`: list windows with owner, title, layer and bounds; `Find` with a
+  `valobj.WindowMatch` (default: owner or title with "maplestory" minus a deny-list,
+  "largest wins"); frontmost app;
+  Screen Recording preflight and request.
+- `adapters/screencapturekit`: window-alone capture with the options listed in the table;
+  semaphore and timeout around the async call.
+- `adapters/vision`: `ReadLines` on grey images.
+- `adapters/appkit`: `Raise` and `SetActivation`, called through `ebiten.RunOnMainThread`
+  on the first `Update` and again after every `SetWindowFloating`.
+- `tools/doctor`: permission state, every candidate window, which one is picked, one
+  capture with size and timing saved as PNG. `tools/capture -o DIR -every 1.5s -n N`.
+- Scratch overlay window: floating, undecorated, transparent, draggable, `InitUnfocused`.
+
+**Gate before anything else in this phase:** `doctor`'s dump of the real game window
+(owner, title, layer, bounds, title bar or not). If the default rule does not match it,
+change the default and keep the matcher configurable.
+
+**Exit criteria (numbers go in the README):**
+- The capture shows the game *without* the overlay that sits on top of it, without the
+  cursor and without a shadow margin.
+- **Pixel fidelity:** the title-bar inset is measured and cropped, and for a windowed game
+  the cropped height equals the game's configured resolution. It is recorded whether Wine
+  renders at points or backing pixels, and `captureResolution` is fixed accordingly so the
+  frame is never resampled a second time.
+- One capture ≤ ~100 ms. If not, or if the recording indicator or prompts are intolerable
+  at a 1.5 s cadence, switch the adapter to a cached `SCStream` that keeps the latest frame.
+- `doctor` and `-headless` work as plain CLI processes; if `SCShareableContent` never calls
+  back without an `NSApplication`, the tools start one.
+- The idle overlay ≤ ~3% of one core.
+- The overlay sits above the game window. **Stop condition:** if no window can sit above
+  the game in fullscreen, msct supports windowed and borderless play only, and says so.
+- Clicking the overlay: record whether the game loses focus, minimises or drops out of
+  fullscreen, and whether an accessory activation policy avoids it.
+- Vision returns a hand-cropped map name **and** a class name from at least the largest
+  upscale (36/48/60 px).
+- Fallbacks: `CGWindowListCreateImage` via `dlsym` inside the same adapter; screen-rect
+  capture with the overlay blacked out; lower draw rate via `SetVsyncEnabled(false)` + `SetTPS`.
+- Each adapter has an `_other.go` stub and a darwin-only smoke test skipped without permission.
+
+## Phase 2: `pixel` and the EXP reader domain (offline)
+
+Domain added: `UILayout`, `ExpFinder`, `ExpDigits`, `Levels`. Entities: `ExpFont`, `Level`.
+
+- `tools/parity` first: pixel goldens, synthetic scenes, recorded answers.
+- `internal/pixel`, tested against the OpenCV goldens within a stated tolerance.
+- `domain.UILayout`: design area, Default/Ideal scale candidates, expected digit height.
+- `domain.ExpFinder` (colour finder): green brackets and white digits in HSV, pair `[`…`]`
+  on one line, walk left for the number, `%`-only bars via the "EXP." label dot, lowest line wins.
+- `domain.ExpDigits`: render the font at pixel centres; fit scale (0.5% steps), dx, dy
+  (quarter pixel) by coordinate descent over a digit bank held on the struct; accept only
+  with per-digit score ≥ 0.80 and lead ≥ 0.025, line ≥ 0.85, label ≥ 0.80 (`[` ≥ 0.70 on
+  %-only bars); retry with blur 0.7 and 1.2. All thresholds are `Rules` fields.
+- `domain.Levels`: `ForReading(exp, pct)` and `Fits(exp, pct)` against the EXP table.
+- `tools/readframe FILE... [-debug OUT.png]`: wires only the domain, prints JSON, draws boxes.
+
+**Exit:** every `exp_full-*` and `exp_win-*` frame reads to its recorded value;
+number-cut variants read as %-only; shrunk, blurred and noised variants read correctly or
+return not-ok, never a wrong number; at least 20 hand-labelled frames harvested in Phase 1
+read to their labels **at blur 0 with line score ≥ 0.85** (a blur fallback there means the
+capture is resampling and Phase 1 is not done).
+
+## Phase 3: Tracking core, game window, watcher, engine (headless end to end)
+
+Ports made real: `Watcher`, `Mailbox`, `Clock`. Domain added: `ExpTracker`, `Session`,
+`GameWindow`, `Screen`, `Watch`, `Board`. Adapters: `watcher`, `replay`.
+
+- `domain.ExpTracker`: requirement learning (table lock-in after two clean reads, weighted
+  agreement otherwise), consistency check, death and death-undone, big-jump confirmation,
+  level-up (2 reads with the table, 5 without), session and 300 s rolling rates.
+- `domain.Session` (EXP part): Start/Pause/Reset, idle pause after `Rules.GapSeconds` (15)
+  rewinding to the last gain, resume on the next gain; time to level.
+- `domain.GameWindow` over `Windows` + `Capture`: one capture per look, client-area crop.
+- `domain.Screen` (EXP part): search the bottom 22% strip, remember the spot, re-search
+  after 3 misses, whole-window search at most every 10 s, forget on resize; typed errors
+  for no window, minimised, no permission, bar not found; **scale cross-check**: with UI
+  size Default the fitted EXP scale × 768 must match the frame height, otherwise the look
+  reports a frame-geometry problem instead of feeding the other readers.
+- `domain.Watch`, `domain.Board`, `adapters/watcher`, `engine.LookEngine` with the mailbox,
+  per-look `recover`, and stop/flush ordering.
+- `adapters/replay`: serves timestamped PNGs as `Windows` + `Capture`; `tools/replay DIR`.
+- `cmd/msct -headless`: prints one line per look.
+
+**Exit:** table-driven tracker tests covering the recorded tracker scenarios; a randomised
+test injecting digit misreads into a true EXP sequence, asserting that **after K clean reads
+the gain equals the truth** and that any transient excess stays within the consistency
+tolerance (a correct tracker briefly counts a slightly-high misread and takes it back);
+`GameWindow` tested with fake `Windows`/`Capture` ports (title-bar crop, one capture per
+look, permission errors); `Watch` tested with fake `Screen`/`Session`/`Journal`; engine
+tests for command ordering, panic recovery and flush on stop, under `-race`; a replayed
+folder gives a recorded total; a live headless run matches a hand calculation from two
+screenshots. The live checks in Phases 3 and 4 need a character whose bar still shows the
+EXP number; on a %-only character they move to the end of Phase 5.
+
+## Phase 4: API adapter, SQLite adapter, overlay v1
+
+Ports made real: `API`, `Database`, `Clipboard`, `Opener`. Domain added: `Settings`, `Desktop`.
+
+- `adapters/sqlite`: migration `0001` (`kv`, `entries`), WAL, `busy_timeout`, one write
+  connection, `NewTransactionAdapter`, `Backup`. Integration tests against a temp file,
+  including two goroutines writing at once.
+- `domain.Settings` and `domain.Desktop` over their ports.
+- `adapters/api`: commands to the mailbox, reads from `Board`, `Settings` and `Desktop`;
+  returns `*ErrNilDomain` when a dependency is not wired.
+- `internal/overlay`: Ebitengine shell (floating, undecorated, optional transparency, drag
+  to move, `SetRunnableOnUnfocused(true)`, termination on context cancel); `kit/` widgets:
+  label, button, toggle, progress bar, panel, scroll list and **a text field** (typed
+  level, notes, rename and prices all need one). Views: full card (EXP/hr session and last
+  5 min, time to level, level and % bar, status line, Start/Pause, Reset), Square, Wide,
+  Bar; "View capture" panel with the last crop and boxes; "Select area" as a drag over that
+  picture; "Pick window" list for when the game is not found.
+- Window position, shape and opacity saved through `API.SaveSettings`.
+
+**Exit:** `api` tests with fake mailbox, board and domains; `Settings` round-trip against
+a fake `Database`; view-model tests (Snapshot →
+strings) and layout tests (view → rectangles) with no window; one display-gated smoke test
+that opens the overlay against a fake `ports.API` and is skipped without a GUI session;
+manual session: start the game, start msct, Start, grind, pause, reset, switch shapes,
+close the window mid-session (no error, settings saved), relaunch, settings restored.
+
+## Phase 5: Reader hardening and %-only bars
+
+Domain added: `ExpFinder` shape finder, `FilterWatch`, `LevelBadge`. Entity: `BadgeFont`.
+
+- Shape-and-contrast finder (brightness only, `%` glyph match, bracket "feet" test) with
+  expected-spot hints tried first; colour finder as backup.
+- **A %-only answer counts only when the colour finder also sees no number**: a finder that
+  merely lost the leading number must not flip the tracker into estimating.
+- `FilterWatch` for "Default Ratio (Filter Applied)" (3 agreeing probes, 30 s vote age) and
+  sharpened glyph variants.
+- `LevelBadge`; `ExpTracker.ObservePercent` with level-up confirmation and the wrap wait;
+  typed-in level through `API.SetLevel` after 3 failed badge reads; estimates marked `≈`.
+- Character change detection from an in-memory picture of the name row (never read as text).
+
+**Exit:** generated badge scenes at every UI scale read to their level;
+`filtered_exp-1920x1080.png` reads to its recorded value; a normal bar with its first digit
+covered stays in exact mode; a replayed %-only session through a level-up; a harvested
+frame of the owner's own status bar reads the right level.
+
+## Phase 6: Mesos
+
+Domain added: `GlyphRun`, `MesosBox`, `MesoTracker`. Entity: `GlyphFont`.
+
+- `GlyphRun`: coarse locate, sub-pixel descent, cell-by-cell decode, "nothing after the
+  last character" check; pre-drawn cell bank capped in size.
+- `MesosBox`: frames at design scale, ink picture, right-to-left decode with commas, one
+  box or no answer; shop/storage/trade detection pauses counting.
+- `MesoTracker`: confirmation counts, jump and digit-change rules, the 120 s gap rule,
+  per-hour and per-5-minute rates up to the last look.
+- Overlay: mesos/hr line, "open inventory" hint, mesos crop in View capture.
+
+**Exit:** every generated mesos box scene reads to its value, and the covered and noisy
+ones return not-ok; `inventory_gh*.png` give **the recorded answer** on them (recorded by
+parity; these frames were made for the legacy reader);
+tracker tests for shop visits and one-off misreads; a **windowed** live harvest with the
+inventory open reads the real total, which also proves the client-area scale.
+
+## Phase 7: Map name, class and the log
+
+Ports used for the first time by the domain: `TextRecognizer`, `DatabaseTx`. Domain added:
+`TextReader`, `MapName`, `JobName`, `Maps`, `Journal`, `Logbook`.
+
+- `domain.TextReader` over `TextRecognizer`: batching, timeout, 60 s pause after a failure.
+- `MapName`: info box by colour, name line from white-text blobs, six image variants, vote,
+  snap with `Maps` (edit distance 1, or 2 for long names; an unlisted name only if every
+  variant agrees). `JobName` against `entity.DefaultJobs()`.
+- `Session` map logic: pause on leaving the map, fresh numbers on a new map, No Reset,
+  blind-map pause after 45 s.
+- `Journal`: 5-minute stretches into entries keyed by day/map/level/class/party; "Log this
+  run"; rename, note and delete as commands, written straight to `Database` (rename/merge
+  in a transaction); flush on stop. `Logbook` reads the rows for the log panel.
+- `adapters/sqlite`: entry queries; daily backup, keep 7.
+- Overlay: log panel (grouped rows, note editor, rename, copy line); map and class on the card.
+
+**Exit:** `TextReader` tested with a fake `TextRecognizer` (batching, pause after a
+failure); `MapName` and `JobName` tested with a fake `TextReader`; the `status_gh*` frames
+give "Bandit"/"Rogue" through real Vision in a darwin-only test; `Maps` tests from
+`maps.txt` (roman numerals, near-duplicates); `Journal` tests with injected time and a fake
+`Database` (stretch discarded on idle, split on map or party change, No Reset joins
+"A/B", open stretch flushed on stop); a live two-map session produces two correct log lines.
+
+## Phase 8: Party size and potions
+
+Domain added: `PartyBars`, `PotionBar`, `PotionTracker`. Entities: `PartyShape`, `PotionItem`.
+
+- `PartyBars`: dark-over-light run prefilter, exact frame match at sub-pixel positions
+  (≥ 95% of trusted pixels, correlation ≥ 0.85), one column at 17 design px pitch, panel
+  edge checks, hold for 5 looks.
+- **Weak-scale fallback:** at UI scales 1.01–1.35 the frame is too thin for the shape
+  reader, so an older colour count is used there instead. This covers a fullscreen game
+  900–1024 px tall, which a 13–14" MacBook is.
+- `PotionBar`: keyboard and controller layouts, slot rects from the UI scale, icon
+  fingerprints against the potion table, counts through `GlyphRun`.
+- `PotionTracker` and prices (table defaults + custom via `domain.Settings`); net mesos/hr;
+  price editor in settings; party size in the journal key.
+
+**Exit:** generated party scenes give the right counts across scales, covers and greyed
+rows; the `party_row_*` cut-outs give "4 or unclear, never another number"; weak-scale
+scenes are counted by the fallback; generated potion slot scenes read their counts; frames
+harvested from the owner's game (name strips blacked out) give the right party size and
+identify the slotted potions; tracker tests for drink-rate limits and refills.
+
+## Phase 9: Polish and packaging
+
+Adapter added: `adapters/carbon` (inbound, drives `ports.API`).
+
+- Hotkeys, default Shift+1…4, **registered only while the game or the overlay is the
+  frontmost window** (checked every 250 ms through `Windows.Frontmost`) and unregistered
+  otherwise. A Carbon hotkey is system-wide, so without this
+  `!@#$` could not be typed anywhere while msct runs.
+- Click-through toggle; single-instance lock in the data dir; complete settings panel;
+  "Open data folder".
+- `task app`: `.app` bundle with `Info.plist`. Check whether an ad-hoc signature keeps the
+  Screen Recording grant across a rebuild; if a rebuild voids it, sign with a stable
+  self-signed identity instead.
+- README (install, permissions, troubleshooting, accuracy, attribution) and `docs/rules.md`
+  describing the tracking rules as built.
+- Performance pass: allocation-free look path, look ≤ ~150 ms.
+- `docs/architecture.md`: the ports a Windows backend must implement (`Windows`, `Capture`,
+  `TextRecognizer`, `OverlayWindow`, `Clipboard`, `Opener`, plus a hotkey adapter) and nothing else.
+
+**Exit:** a one-hour real session with every reader on; relaunch restores settings;
+hotkeys work while the game has focus and `!@#$` type normally in another app.
+
+## Phase 10: Game geometry and docking (core, ports, adapters; no UI change)
+
+Ports changed: `Windows.Bounds`; `GameWindow.Geometry` and `Screen.Geometry`;
+`Desktop.Dock` in the place of `Desktop.GameLayer`; `API.Dock` in the place of
+`API.GameLayer`; `OverlayWindow.Place` and `TopLeft`.
+
+- **Geometry from the engine.** New `valobj.GameGeometry`: `WindowID`; `Bands` (top and
+  bottom, in points); `PixelScale`, the **thinned** frame's pixels per point (`frame.Scale /
+  N`), the space the readers measure in; `Measured`, the UI scale the readers actually
+  matched (`checkScale`), in thinned pixels per design pixel, with the client height in
+  points it was measured at and its mode. `GameWindow` keeps the **last found ID** apart
+  from `picked`, so a blank capture from a minimised window does not lose it, and clears it
+  only on `ErrNoWindow`. `Watch.publish` puts the geometry in a new `Snapshot.Game`; the
+  last `Measured` is kept across looks that measure nothing.
+- **Live bounds.** `Windows.Bounds(ctx, id)`: frame, layer and `OnScreen`, or
+  `*valobj.ErrNoWindow` when the window is gone. quartz asks
+  `CGWindowListCreateDescriptionFromArray` over a `CFArray` of the raw `CGWindowID`
+  (`(const void *)(uintptr_t)id`, NULL callbacks), with no owner or title strings; an empty
+  answer means the window is gone. Also in `adapters/replay`, the stub, and every
+  `fakeWindows`.
+- **`Desktop.Dock(ctx, game)`** (stateless, safe from any goroutine): reads the live
+  bounds, removes the title bar with `ClientArea.Measure` on the **live** size (or the
+  bands, for a window that holds no known resolution), and works out the scale in points
+  per design pixel: `Measured.Scale / PixelScale` while the live client height matches the
+  height it was measured at; after a resize, the measured mode on the new height
+  (`IdealStep` for Ideal, `DefaultScale` for Default); with the mode unknown or nothing
+  measured, from `mainPairs` only (never the hedge steps), Default first, which is 1 at
+  1366x768. It returns `valobj.Dock` in global points from the main display's top left:
+  `Found`, `OnScreen`, `Layer`; `Window`, the raw live frame (for motion only); `Client`;
+  `Scale`; `Anchor`, the client area's bottom-right corner; `Strip`, the width right of the
+  HUD; `Lift`, the bottom-right corner on the HUD's top line; `Lifted`, a strip under
+  `StripMin`.
+- **`LayoutRules`** gains `HUDRight = 400` and `HUDTop = 172.6`, bottom-centre offsets in
+  design pixels in `PotionRules`' convention (the keyboard's edge is +394, the controller's
+  +398.4), `StripMin` (80 points: below it the card docks at `Lift`, which covers 800x600)
+  and `MeasuredSlack` (1.5 points).
+- **`API.Dock(ctx)`** reads the Board's `Snapshot.Game` and calls `Desktop.Dock`, with **no
+  settings load**. `Dock.Layer` replaces the five-second `GameLayer` SQLite read; the shell
+  raises itself above it. Every `ports.API` fake follows (`tools/shot/fake.go`, carbon's
+  `fakes_test.go`, `overlay/overlay_test.go`).
+- **`OverlayWindow.Place(topLeft)` and `TopLeft()`**, in **global** points, y flipped against
+  `NSScreen.screens[0]`; main thread only.
+- **Spike first:** a darwin smoke test (`adapters/appkit`, `TestOverlayVisibilitySpike`, its
+  child run with `MSCT_OVERLAY_SMOKE=1`) checks that `ebiten.SetWindowVisible(false)` keeps
+  `Update` running (also idle, woken by `ScheduleFrame`) and `Raise` holding, and that the
+  window stays unfocused when shown again. It passed, so the shell hides with
+  `SetWindowVisible` and the planned `OverlayWindow.SetShown` (alpha only) was dropped.
+- **Docs:** `docs/architecture.md` (the port methods, docking, the Desktop entry of the
+  threading model, the settings line) and this plan (Phases 10 and 11, the decision above).
+
+**Exit:** build, vet, test, `task fmt`, `task arch` and the Linux vet pass; `Dock` table
+tests over `Rules.Window.Resolutions` x thinned scale {1, 2} x mode {Default, Ideal, Unknown,
+none} x bands {none, top and bottom} x measured height {matches, resized}, with 1366x768
+Retina giving about a 283 point strip and 1024x768 about 112; the `HUDRight`/`HUDTop`
+check on pictures; `Bounds` tests (darwin and stub); the API `Dock` test, which loads no
+settings; the minimised window (`Found` stays true, `OnScreen` false); the spike's result.
+
+## Phase 11: The docked overlay (internal/overlay, settings, hotkeys, tools/shot)
+
+- **Shell docking.** `start()` hides the window before the first frame; it is shown only
+  after the first `Place`. A poller goroutine calls `API.Dock` every 100 ms, keeps the
+  result in an `atomic.Pointer`, and calls `ebiten.ScheduleFrame()` when it changes **and on
+  every tick while a settle is pending**, so settling takes about 300 ms, not up to 550 ms
+  with the 250 ms idle wake. A pure state machine, `overlay/dock.go`, takes
+  `Step(now, dock)` and returns `{hide, show, place, view}`: a change in `Dock.Window` hides
+  the overlay, and after 300 ms without one it places and shows it again; a change in
+  `Anchor`, `Lift` or `Strip` alone re-places it without hiding; `!OnScreen` hides it;
+  `!Found` switches to the pill. **The pill-or-card choice comes from the dock alone**, not
+  `Snapshot.GameMissing`; after a change of view the window shows only once it has been
+  placed. Placement keeps the bottom-right corner fixed (the top left is the corner less
+  the scene's size) and is redone after every `fit()`; it raises above `Dock.Layer` after
+  showing. `drag` and `follow` remain for the pill only, whose spot is
+  `Settings.X/Y/Placed` in **global** points (read through `OverlayWindow.TopLeft()`),
+  stored **only while the pill shows**, also in `close()`; by default the main display's
+  top right, inset 40 points.
+- **Views.** `layout.go` is rewritten and `full`, `square`, `wide` and `bar` are deleted;
+  the views follow `TrackerE`:
+  - **Card:** top row, a status dot, the map name (`Card.Map`, "Paused · Map" when paused,
+    elided), play/pause, reset and settings (kit icons Play, Pause, Reset, Gear); middle
+    row, `Rate` big in `Accent` with "EXP/h" in `Dim`, and on the right **`ToLevel` bold in
+    `Eta` with a new `Card.ToLevelCaption`** ("to LV 59" or "to next level") in `Dim`; a
+    `Fraction` bar; bottom line "LV 58 · 20.29%" in `Dim` · **"412K mesos/h" in `Text`** ·
+    "net 368K" in `Good` (`Bad` when `NetLoss`), or `textInventoryShort` when `MesosAsk`; a
+    "Log · N maps" tab above the card, N today's entries of the loaded journal.
+  - **Width class and Size:** the class comes from `strip ÷ k`, with `k` (UIScale/100)
+    clamped so `strip ÷ k` never falls below the narrow minimum; the card is laid out at
+    `strip ÷ k`, then `scene.scaled(k)`. **Narrow** (< 170 points): dot, map name and a "⋯"
+    button that opens settings, the time to level under the rate, no tab and no drawer.
+    **Wide** (≥ 400 points): a mesos column in the drawer.
+  - **Drawer** (new `Settings.LogOpen`): today's maps, newest first, in columns Map, Time
+    and EXP/h (and Meso/h when wide), from `logmodel.go`'s `logRow`; the current map
+    highlighted; "Open full log" opens `ViewLog`.
+  - **Click-through on:** no buttons; the card shows the click-through hotkey.
+  - **Pill** (no game, or no permission): dot, `Card.Status`, Pick window (opens `ViewPick`
+    beside the pill) and Quit.
+  - **Other views** (Settings, Capture, Pick, Log, Prices, Hotkeys) keep their layouts and
+    dock at `Lift`, right-aligned, their top **clamped to `Dock.Client`'s top**: a panel
+    taller than the room above the HUD slides down over it rather than off screen.
+    Settings loses Shape, Details and Topmost.
+- **Settings and hotkeys.** `Shape`, `CompactShape`, `Details` and `Topmost` are removed
+  from `entity.Settings`, `domain/settings.go`, `ui.go`, `panels.go`, `carbon/actions.go`,
+  `tools/shot` and the tests (`api/adapter_test.go` too); `LogOpen` is added.
+  `HotkeyCompact` becomes `HotkeyLog` and keeps its stored value `"compact"`; carbon's
+  action toggles `LogOpen` through `API.SaveSettings`, and in a narrow strip opens the full
+  log instead.
+- **tools/shot and the smoke test.** Scenes: regular (263), narrow (92), wide (540), paused,
+  click-through, the drawer, the pill, settings lifted (also at 1280x720 with Size 200%) and
+  the log lifted. The smoke test's steps follow.
+- **Docs.** The overlay's package comment (the card is msct's own design),
+  `docs/architecture.md`'s overlay section (no dragged card, no shapes), and
+  `assets/NOTICE.md` only if it mentions the card.
+
+**Exit:** build, vet, test, `task fmt`, `task arch` and the Linux vet pass; `dock.go` tests
+on fake dock sequences (still, moving, settled within 300 ms of ticks, a geometry-only
+change, off screen, missing, pill and card with no show before place); layout tests
+(`checkScene`) at 92, 263, 352 and 540 points x Size {60, 100, 200}, plus the drawer,
+click-through, the pill, and lifted panels at client heights 768, 720 and 600; model tests
+for `ToLevelCaption`; a carbon test of the log hotkey with the `"compact"` key surviving;
+`tools/shot` pictures held against the `TrackerE` board; the owner's live session:
+docking at 1366x768, 1024x768 and 1920x1080 and inside the picture in full screen; hiding
+while the window is dragged and docking about 300 ms after; minimise and Spaces hide it
+without the pill; quitting the game shows the pill; a second display; Shift+5 and Shift+4;
+panels above the HUD and never off screen; the game's own notices not covered; live bounds
+keeping up with a drag (raise the settle time if they lag).
+
+---
+
+## Risks and how the plan handles them
+
+| Risk | Handling |
+|---|---|
+| The picture is not the game's exact pixels (title bar, shadow, cursor, colour space, double resample) | Capture options fixed in the adapter; Phase 1 fidelity exit; Phase 2 "blur 0" exit; Phase 3 scale cross-check |
+| Go image maths differs from OpenCV, so the thresholds misfire | OpenCV golden vectors for `pixel`; recorded answers as expected values |
+| The real test frames do not prove the newer readers | Generated synthetic scenes are the acceptance suite; harvested frames confirm on the real game |
+| The game window is not matched on this machine | Phase 1 gate on `doctor`'s dump; configurable matcher; "Pick window" in the overlay |
+| ScreenCaptureKit cost, prompts, or no callback in a CLI | Measured in Phase 1; cached `SCStream`, `NSApplication` in tools, and `dlsym` capture as fallbacks |
+| Overlay under the game, or a click deactivates the game | `OverlayWindow.Raise` on the main thread, re-applied after floating; activation policy tested; stop condition for fullscreen; hotkeys and click-through |
+| Data races between the look loop and the UI | Single-owner engine goroutine, commands and published copies; `-race` on engine tests |
+| A reader panics on an odd window size, or the app closes mid-write | Per-part and per-look `recover`; ordered shutdown with a journal flush |
+| Ebitengine redraw cost next to a game | Measured in Phase 1; low TPS, no clear-every-frame, redraw only when the Snapshot changes |
+| Ports drawn too early and wrong | First cut in Phase 0; each phase lists the ports it makes real; interfaces change freely until a second implementation exists |
+| The mesos box reader had only ever run as a second opinion | Strict "one clear answer" rules plus `MesoTracker` confirmations; synthetic suite and a windowed live check gate Phase 6 |
+| Vision misreads small names | Upscale, vote, snap to the map list; rename in the log as the manual escape |
+| Harvested frames contain character and player names | `frames/` is git-ignored; name strips are blacked out before a fixture is committed (the readers never read them) |
+
+## Verification (end to end)
+
+- Per phase: `GOOS=darwin go vet ./... && GOOS=darwin go test -race -count=1 ./...`, plus `gofmt -l .`.
+- `task arch`: `GOOS=darwin go list -deps ./internal/core/...` contains no
+  `internal/adapters`, `internal/overlay`, `internal/engine`, `ebiten` or `C`, and its only
+  sibling package is `internal/pixel`; `core/entity` and `core/valobj` list no
+  `internal/ports`; `internal/pixel` lists no msct package other than `core/valobj`.
+- Offline: `GOOS=darwin go run ./tools/readframe testdata/frames/exp_full-1920x1080.png -debug /tmp/out.png`.
+- Deterministic session: `GOOS=darwin go run ./tools/replay DIR`, compared with a recorded expectation.
+- Live: `GOOS=darwin go run ./tools/doctor`, then `go run ./cmd/msct -headless`, then the
+  overlay next to the running game, checking EXP/hr against two manual screenshots.
+
+## Adversarial review (applied)
+
+A separate agent reviewed the previous draft against the pinned checkout's source, the
+Apple SDK headers and Ebitengine's source. Verdict: **Revise**. I spot-checked its
+key evidence and folded in all 18 findings:
+
+- **Blocker:** Phase 5/6/8 exits named fixtures the readers cannot pass or were never run
+  on → mandatory parity goldens and generated synthetic suites.
+- **Major:** client area vs window frame; capture options; two dropped safety nets
+  (weak-scale party fallback, the %-only guard); no way to call the window-raise from the
+  wiring and wrong Ebitengine assumptions; `Screen` shared across goroutines; no shutdown
+  order or panic containment; system-wide hotkeys; an image type that broke the dependency rule.
+- **Minor:** three-value returns, Phase 0 not building, a false invariant in the randomised
+  test, image goldens Ebitengine cannot produce, missing text field/clipboard/opener, two
+  time sources, SQLite pragmas and backup signature, hard-coded window match, names in fixtures.
+
+After the review the owner removed the `core/service` layer: its responsibilities (one
+capture per look and the client-area crop, OCR batching and pause, log transactions,
+settings) moved into domain objects that hold the secondary ports directly. This also
+settles the reviewer's note that the services duplicated their ports' signatures.
+
+Not adopted: editing `init.sql` in place with no migration files (the reviewer also set it
+aside; a desktop app's database outlives upgrades, so versioned migrations
+stay). Still open until Phase 1 measures them: everything listed under that phase's exit
+criteria. meowdb's terms were checked in Phase 0; the outcome is under "Decisions and
+corrections since approval".

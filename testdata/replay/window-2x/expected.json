@@ -1,0 +1,78 @@
+{
+ "about": "a drawn session in a 1366 x 768 point window captured at 2x; written by tools/parity/replay_scenes.py",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  1366,
+  796
+ ],
+ "title_bar_points": 28,
+ "scale": 2,
+ "pixels": [
+  2732,
+  1592
+ ],
+ "seconds_between": 1.5,
+ "expect": {
+  "looks": 8,
+  "gained": 445,
+  "levels_gained": 0,
+  "deaths": 0,
+  "elapsed_seconds": 10.5,
+  "exp_per_hour": 152571.43,
+  "exp": 48295,
+  "pct": "50.46",
+  "level": 30
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": 47850,
+   "pct": "50.00",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120001.500.png",
+   "exp": 47850,
+   "pct": "50.00",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120003.000.png",
+   "exp": 47970,
+   "pct": "50.12",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120004.500.png",
+   "exp": 47970,
+   "pct": "50.12",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120006.000.png",
+   "exp": 48200,
+   "pct": "50.36",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120007.500.png",
+   "exp": 48295,
+   "pct": "50.46",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120009.000.png",
+   "exp": 48295,
+   "pct": "50.46",
+   "level": 30
+  },
+  {
+   "file": "frame-20260101-120010.500.png",
+   "exp": 48295,
+   "pct": "50.46",
+   "level": 30
+  }
+ ]
+}

@@ -1,0 +1,1925 @@
+{
+ "about": "a drawn session in a 1024 x 768 game window with a title bar, a picture every 10 s: a party of three forms and leaves, red and blue potions are drunk from the keyboard bar and reds bought. The list and the bar are drawn as in testdata/synth/party and testdata/synth/potions, with its made-up icons (their table is testdata/synth/potions/table.json), the EXP line by tools/parity/exp_scenes.py; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  1024,
+  796
+ ],
+ "title_bar_points": 28,
+ "scale": 1,
+ "pixels": [
+  1024,
+  796
+ ],
+ "seconds_between": 10.0,
+ "expect": {
+  "looks": 60,
+  "gained": 5700,
+  "levels_gained": 0,
+  "deaths": 0,
+  "elapsed_seconds": 570.0,
+  "exp_per_hour": 36000.0,
+  "exp": 65800,
+  "pct": "68.75",
+  "level": 30,
+  "party": 1,
+  "prices": {
+   "Red Potion": 7,
+   "Blue Potion": 20
+  },
+  "potions_used": {
+   "Red Potion": 11,
+   "Blue Potion": 5
+  },
+  "potion_cost": 177,
+  "entries": [
+   {
+    "date": "2026-01-01",
+    "map": "Unknown map",
+    "level": 30,
+    "party": 3,
+    "exp": 3000,
+    "seconds": 300.0,
+    "potion_cost": 142,
+    "potions": {
+     "Red Potion": 6,
+     "Blue Potion": 5
+    },
+    "potion_seconds": 300.0
+   },
+   {
+    "date": "2026-01-01",
+    "map": "Unknown map",
+    "level": 30,
+    "party": 1,
+    "exp": 800,
+    "seconds": 80.0,
+    "potion_cost": 14,
+    "potions": {
+     "Red Potion": 2
+    },
+    "potion_seconds": 80.0
+   }
+  ]
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": 60000,
+   "pct": "62.69",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 60,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      60
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120010.000.png",
+   "exp": 60000,
+   "pct": "62.69",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 60,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      60
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120020.000.png",
+   "exp": 60100,
+   "pct": "62.80",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 60,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      60
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120030.000.png",
+   "exp": 60200,
+   "pct": "62.90",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 60,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      60
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120040.000.png",
+   "exp": 60300,
+   "pct": "63.00",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 60,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      60
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120050.000.png",
+   "exp": 60400,
+   "pct": "63.11",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120100.000.png",
+   "exp": 60500,
+   "pct": "63.21",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120110.000.png",
+   "exp": 60600,
+   "pct": "63.32",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120120.000.png",
+   "exp": 60700,
+   "pct": "63.42",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120130.000.png",
+   "exp": 60800,
+   "pct": "63.53",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120140.000.png",
+   "exp": 60900,
+   "pct": "63.63",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120150.000.png",
+   "exp": 61000,
+   "pct": "63.74",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 59,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      59
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120200.000.png",
+   "exp": 61100,
+   "pct": "63.84",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 58,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      58
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120210.000.png",
+   "exp": 61200,
+   "pct": "63.94",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 58,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      58
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120220.000.png",
+   "exp": 61300,
+   "pct": "64.05",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 58,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      58
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120230.000.png",
+   "exp": 61400,
+   "pct": "64.15",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 57,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      57
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120240.000.png",
+   "exp": 61500,
+   "pct": "64.26",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 57,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      57
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120250.000.png",
+   "exp": 61600,
+   "pct": "64.36",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 57,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      57
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120300.000.png",
+   "exp": 61700,
+   "pct": "64.47",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 57,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      57
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120310.000.png",
+   "exp": 61800,
+   "pct": "64.57",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 57,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      57
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120320.000.png",
+   "exp": 61900,
+   "pct": "64.68",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 56,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      56
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120330.000.png",
+   "exp": 62000,
+   "pct": "64.78",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 56,
+   "blue": 25,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      56
+     ],
+     "5": [
+      "Blue Potion",
+      25
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120340.000.png",
+   "exp": 62100,
+   "pct": "64.89",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 56,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      56
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120350.000.png",
+   "exp": 62200,
+   "pct": "64.99",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 56,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      56
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120400.000.png",
+   "exp": 62300,
+   "pct": "65.09",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 56,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      56
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120410.000.png",
+   "exp": 62400,
+   "pct": "65.20",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 55,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      55
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120420.000.png",
+   "exp": 62500,
+   "pct": "65.30",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 55,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      55
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120430.000.png",
+   "exp": 62600,
+   "pct": "65.41",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 55,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      55
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120440.000.png",
+   "exp": 62700,
+   "pct": "65.51",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 105,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      105
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120450.000.png",
+   "exp": 62800,
+   "pct": "65.62",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 105,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      105
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120500.000.png",
+   "exp": 62900,
+   "pct": "65.72",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 104,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      104
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120510.000.png",
+   "exp": 63000,
+   "pct": "65.83",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 104,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      104
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120520.000.png",
+   "exp": 63100,
+   "pct": "65.93",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 104,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      104
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120530.000.png",
+   "exp": 63200,
+   "pct": "66.03",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 104,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      104
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120540.000.png",
+   "exp": 63300,
+   "pct": "66.14",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 104,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      104
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120550.000.png",
+   "exp": 63400,
+   "pct": "66.24",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 103,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      103
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120600.000.png",
+   "exp": 63500,
+   "pct": "66.35",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 103,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      103
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120610.000.png",
+   "exp": 63600,
+   "pct": "66.45",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 103,
+   "blue": 23,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      103
+     ],
+     "5": [
+      "Blue Potion",
+      23
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120620.000.png",
+   "exp": 63700,
+   "pct": "66.56",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 103,
+   "blue": 21,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      103
+     ],
+     "5": [
+      "Blue Potion",
+      21
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120630.000.png",
+   "exp": 63800,
+   "pct": "66.66",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 103,
+   "blue": 21,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      103
+     ],
+     "5": [
+      "Blue Potion",
+      21
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120640.000.png",
+   "exp": 63900,
+   "pct": "66.77",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 102,
+   "blue": 21,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      21
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120650.000.png",
+   "exp": 64000,
+   "pct": "66.87",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 102,
+   "blue": 21,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      21
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120700.000.png",
+   "exp": 64100,
+   "pct": "66.98",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 102,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120710.000.png",
+   "exp": 64200,
+   "pct": "67.08",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 102,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120720.000.png",
+   "exp": 64300,
+   "pct": "67.18",
+   "level": 30,
+   "party_drawn": 3,
+   "red": 102,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "ok",
+     "scale": 1.0,
+     "box": [
+      0,
+      125,
+      190,
+      55
+     ],
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120730.000.png",
+   "exp": 64400,
+   "pct": "67.29",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 102,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "held",
+     "scale": 1.0,
+     "box": null,
+     "gone": 1
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      102
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120740.000.png",
+   "exp": 64500,
+   "pct": "67.39",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "held",
+     "scale": 1.0,
+     "box": null,
+     "gone": 2
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120750.000.png",
+   "exp": 64600,
+   "pct": "67.50",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "held",
+     "scale": 1.0,
+     "box": null,
+     "gone": 3
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120800.000.png",
+   "exp": 64700,
+   "pct": "67.60",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 3,
+     "why": "held",
+     "scale": 1.0,
+     "box": null,
+     "gone": 4
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120810.000.png",
+   "exp": 64800,
+   "pct": "67.71",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120820.000.png",
+   "exp": 64900,
+   "pct": "67.81",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120830.000.png",
+   "exp": 65000,
+   "pct": "67.92",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120840.000.png",
+   "exp": 65100,
+   "pct": "68.02",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120850.000.png",
+   "exp": 65200,
+   "pct": "68.12",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120900.000.png",
+   "exp": 65300,
+   "pct": "68.23",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 101,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      101
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120910.000.png",
+   "exp": 65400,
+   "pct": "68.33",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 99,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      99
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120920.000.png",
+   "exp": 65500,
+   "pct": "68.44",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 99,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      99
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120930.000.png",
+   "exp": 65600,
+   "pct": "68.54",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 99,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      99
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120940.000.png",
+   "exp": 65700,
+   "pct": "68.65",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 99,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      99
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  },
+  {
+   "file": "frame-20260101-120950.000.png",
+   "exp": 65800,
+   "pct": "68.75",
+   "level": 30,
+   "party_drawn": 0,
+   "red": 99,
+   "blue": 20,
+   "answer": {
+    "party": {
+     "count": 1,
+     "why": "ok",
+     "scale": null,
+     "box": null,
+     "gone": 0
+    },
+    "potions": {
+     "4": [
+      "Red Potion",
+      99
+     ],
+     "5": [
+      "Blue Potion",
+      20
+     ]
+    }
+   }
+  }
+ ]
+}

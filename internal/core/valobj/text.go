@@ -1,0 +1,130 @@
+package valobj
+
+import "time"
+
+// TextLook is what a look at a line of free text (the minimap's map name,
+// the status bar's class) gave. The line was shown to the text recognizer
+// in several versions; the answers are counted as votes.
+type TextLook struct {
+	// Text is the answer, empty when there is none.
+	Text string
+	// Votes is how many versions gave the answer and Tries how many gave
+	// any text at all.
+	Votes int
+	Tries int
+	// Line is the part of the picture looked at that holds the text, in
+	// that picture's pixels. It is empty when no line was found.
+	Line Rect
+	// Why says, in a few words, why there is no answer. It is empty when
+	// there is one.
+	Why string
+}
+
+// MapPrint is a rough picture of the text in the minimap's info box, kept
+// only to notice that the text changed: another map.
+type MapPrint struct {
+	Width  int
+	Height int
+	// Pix is one byte per pixel, row by row: 1 where the box shows text.
+	Pix []uint8
+}
+
+// LogMesos is the meso tracker's numbers as the log takes them.
+type LogMesos struct {
+	// Known is false until the mesos box has been read: there is no look
+	// then, and Gained and SeenAt mean nothing.
+	Known bool
+	// Gained is the mesos earned so far and SeenAt when the box was last
+	// read with certainty, however long ago.
+	Gained int64
+	SeenAt time.Time
+	// WindowAt is when a shop, storage or trade window was last seen open,
+	// zero for never.
+	WindowAt time.Time
+	// Misreads are the stretches of time whose counts were later proven
+	// wrong: from the look before the wrong count to the look that set it
+	// right.
+	Misreads []Span
+	// Epoch counts the tracker's resets: looks from different epochs
+	// cannot be subtracted from each other.
+	Epoch int
+}
+
+// Span is a stretch of time.
+type Span struct {
+	From time.Time
+	To   time.Time
+}
+
+// LogFeed is what the farming log takes from one look: the session's side
+// of what the log gains and how it moves on. The Journal reads it from the
+// Snapshot the session makes after every look.
+type LogFeed struct {
+	// Running is true while EXP is being counted. Skip is true while "Log
+	// this run" is switched off. Town is true in one of the game's towns,
+	// where nothing is logged.
+	Running bool
+	Skip    bool
+	Town    bool
+	// Gain is the EXP the last look counted while running and not
+	// skipped: what changed, which is negative when a misread is taken
+	// back.
+	Gain int64
+	// Map is the map the character is on, as the log names it, and
+	// MapRead the name as it was read. Both are empty while no name was
+	// read. Hidden is true while the minimap's name has been out of sight
+	// for a few seconds: the map may have changed, so nothing is saved.
+	Map     string
+	MapRead string
+	Hidden  bool
+	// NumbersMap is the map the session's numbers are for, which is not
+	// Map while the character is somewhere else for a moment.
+	NumbersMap string
+	// Level, Job and Party key the line. Party is zero while unknown,
+	// which the log takes as alone.
+	Level int
+	Job   string
+	Party int
+	// Estimated is true while the EXP coming in is estimated from a
+	// percentage alone.
+	Estimated bool
+	// GapSeconds without EXP end a stretch. NoReset is true while the
+	// numbers carry on across maps: a stretch then covers every map it
+	// saw.
+	GapSeconds float64
+	NoReset    bool
+	Mesos      LogMesos
+	// Potions is the potion tracker's running totals as the log takes
+	// them.
+	Potions LogPotions
+}
+
+// LogPotions is the potions used since the session's start and what they
+// cost, as the log takes them: a stretch's own are the difference between
+// its last look and its first.
+type LogPotions struct {
+	// Counted is false while potions are not counted (switched off): a
+	// stretch then has no potion cost, which is not a cost of zero.
+	Counted bool
+	// Used holds the counts by item, and Cost their price in all.
+	Used []PotionUse
+	Cost int64
+}
+
+// LogState is the farming log as the overlay shows it under the log's
+// title: what the Journal says about the stretch going on.
+type LogState struct {
+	// Open is true while a stretch is being timed, and Left how much of it
+	// is still to go.
+	Open bool
+	Left time.Duration
+	// JustLogged is true for a few seconds after a line was written.
+	JustLogged bool
+	// Version changes whenever the log's lines changed, so a reader knows
+	// when to read them again.
+	Version uint64
+	// Problem says, in a sentence, that the log could not be written. It
+	// is empty while writing works. The stretch is kept and written when
+	// it works again.
+	Problem string
+}

@@ -1,0 +1,303 @@
+{
+ "about": "the filter's status bar probe: assets/filter_bar.npz enlarged to each probe box, plain and filtered, and the match, brightness and vote measured on each; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "boxes": [
+  {
+   "window": [
+    800,
+    600
+   ],
+   "box": [
+    -32,
+    554,
+    820,
+    46
+   ],
+   "scale": 1.0
+  },
+  {
+   "window": [
+    1024,
+    768
+   ],
+   "box": [
+    80,
+    722,
+    820,
+    46
+   ],
+   "scale": 1.0
+  },
+  {
+   "window": [
+    1280,
+    720
+   ],
+   "box": [
+    208,
+    674,
+    820,
+    46
+   ],
+   "scale": 1.0
+  },
+  {
+   "window": [
+    1366,
+    768
+   ],
+   "box": [
+    251,
+    722,
+    820,
+    46
+   ],
+   "scale": 1.0
+  },
+  {
+   "window": [
+    1920,
+    1080
+   ],
+   "box": [
+    352,
+    1015,
+    1154,
+    65
+   ],
+   "scale": 1.40625
+  },
+  {
+   "window": [
+    1920,
+    1200
+   ],
+   "box": [
+    285,
+    1128,
+    1281,
+    72
+   ],
+   "scale": 1.5625
+  },
+  {
+   "window": [
+    2560,
+    1440
+   ],
+   "box": [
+    470,
+    1354,
+    1538,
+    86
+   ],
+   "scale": 1.875
+  },
+  {
+   "window": [
+    2560,
+    1600
+   ],
+   "box": [
+    380,
+    1504,
+    1708,
+    96
+   ],
+   "scale": 2.0833333333333335
+  },
+  {
+   "window": [
+    2732,
+    1536
+   ],
+   "box": [
+    502,
+    1444,
+    1640,
+    92
+   ],
+   "scale": 2.0
+  },
+  {
+   "window": [
+    3840,
+    2160
+   ],
+   "box": [
+    705,
+    2031,
+    2306,
+    129
+   ],
+   "scale": 2.8125
+  },
+  {
+   "window": [
+    5120,
+    2880
+   ],
+   "box": [
+    940,
+    2708,
+    3075,
+    172
+   ],
+   "scale": 3.75
+  },
+  {
+   "window": [
+    1600,
+    900
+   ],
+   "box": [
+    294,
+    846,
+    961,
+    54
+   ],
+   "scale": 1.171875
+  }
+ ],
+ "scenes": [
+  {
+   "file": "probe_1920x1080_default.png",
+   "window": [
+    1920,
+    1080
+   ],
+   "box": [
+    352,
+    1015,
+    1154,
+    65
+   ],
+   "filtered": false,
+   "match": 0.99553,
+   "bright": 0.04831,
+   "vote": "off"
+  },
+  {
+   "file": "probe_1920x1080_filtered.png",
+   "window": [
+    1920,
+    1080
+   ],
+   "box": [
+    352,
+    1015,
+    1154,
+    65
+   ],
+   "filtered": true,
+   "match": 0.9893,
+   "bright": 0.11501,
+   "vote": "on"
+  },
+  {
+   "file": "probe_2560x1440_default.png",
+   "window": [
+    2560,
+    1440
+   ],
+   "box": [
+    470,
+    1354,
+    1538,
+    86
+   ],
+   "filtered": false,
+   "match": 0.99644,
+   "bright": 0.05079,
+   "vote": "off"
+  },
+  {
+   "file": "probe_2560x1440_filtered.png",
+   "window": [
+    2560,
+    1440
+   ],
+   "box": [
+    470,
+    1354,
+    1538,
+    86
+   ],
+   "filtered": true,
+   "match": 0.9888,
+   "bright": 0.115,
+   "vote": "on"
+  },
+  {
+   "file": "probe_2732x1536_default.png",
+   "window": [
+    2732,
+    1536
+   ],
+   "box": [
+    502,
+    1444,
+    1640,
+    92
+   ],
+   "filtered": false,
+   "match": 0.99837,
+   "bright": 0.04881,
+   "vote": "off"
+  },
+  {
+   "file": "probe_2732x1536_filtered.png",
+   "window": [
+    2732,
+    1536
+   ],
+   "box": [
+    502,
+    1444,
+    1640,
+    92
+   ],
+   "filtered": true,
+   "match": 0.99091,
+   "bright": 0.11501,
+   "vote": "on"
+  },
+  {
+   "file": "probe_1600x900_default.png",
+   "window": [
+    1600,
+    900
+   ],
+   "box": [
+    294,
+    846,
+    961,
+    54
+   ],
+   "filtered": false,
+   "match": 0.99388,
+   "bright": 0.04719,
+   "vote": "off"
+  },
+  {
+   "file": "probe_1600x900_filtered.png",
+   "window": [
+    1600,
+    900
+   ],
+   "box": [
+    294,
+    846,
+    961,
+    54
+   ],
+   "filtered": true,
+   "match": 0.98809,
+   "bright": 0.11502,
+   "vote": "on"
+  }
+ ]
+}

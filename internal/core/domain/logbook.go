@@ -1,0 +1,299 @@
+package domain
+
+import (
+	"context"
+	"math"
+	"sort"
+	"strconv"
+	"time"
+
+	"github.com/nxdir-s/msct/internal/core/entity"
+	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/ports"
+)
+
+// Logbook reads the farming log for the overlay: the rows of the log panel,
+// and one row as a line of text for the clipboard. It holds only
+// ports.Database and no state, so it may be called from any goroutine. It
+// implements ports.Logbook.
+//
+// The Journal writes the entries. How the rows are grouped in the log panel
+// is the overlay's.
+type Logbook struct {
+	database ports.Database
+}
+
+// NewLogbook builds the logbook over the database. rules is taken for the
+// convention that every domain constructor has it first; nothing of it is
+// used yet.
+func NewLogbook(_ Rules, database ports.Database) *Logbook {
+	return &Logbook{database: database}
+}
+
+// Entries returns every entry of the log, the one written last first; of two
+// written at the same moment the one of the later day, then the one added
+// later.
+func (l *Logbook) Entries(ctx context.Context) ([]entity.Entry, error) {
+	entries, err := l.database.Entries(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	sort.SliceStable(entries, func(i, j int) bool {
+		a, b := &entries[i], &entries[j]
+
+		switch {
+		case !a.Updated.Equal(b.Updated):
+			return a.Updated.After(b.Updated)
+		case a.Date != b.Date:
+			return a.Date > b.Date
+		default:
+			return a.ID > b.ID
+		}
+	})
+
+	return entries, nil
+}
+
+// logWhere is what the log would file this moment under: the map, the level,
+// the class and the party.
+func logWhere(s *valobj.Snapshot) string {
+	where := s.Map
+	if len(where) == 0 {
+		where = "Map not read yet"
+	}
+
+	if s.Level > 0 {
+		where += " · Lv " + strconv.Itoa(s.Level)
+	} else {
+		where += " · Lv ?"
+	}
+
+	if len(s.Job) != 0 {
+		where += " · " + s.Job
+	}
+
+	return where + " · " + partyLabel(s.Party)
+}
+
+// logStatus is the sentence under it: whether the log is running, and how
+// long until the next line.
+func logStatus(s *valobj.Snapshot) string {
+	switch {
+	case !s.LogRun:
+		return "Not logging this run."
+	case !s.Started:
+		return "Press Start to log EXP/hr here."
+	case !s.Log.Running:
+		// Started, and standing still by itself.
+		return "Paused. Logging carries on at your next EXP gain."
+	case s.Town:
+		return "In a town: nothing is logged here."
+	}
+
+	text := "Waiting for EXP gain..."
+
+	if s.Journal.Open {
+		left := int(s.Journal.Left.Seconds())
+		seconds := strconv.Itoa(left % 60)
+
+		if len(seconds) < 2 {
+			seconds = "0" + seconds
+		}
+
+		text = "Next log in " + strconv.Itoa(left/60) + ":" + seconds + " of non-stop EXP gain"
+	}
+
+	if s.Journal.JustLogged {
+		text += "  (just logged)"
+	}
+
+	return text
+}
+
+// Line is log entry id as one line of text, or *valobj.ErrNoEntry.
+func (l *Logbook) Line(ctx context.Context, id int64) (string, error) {
+	entries, err := l.database.Entries(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	for i := range entries {
+		if entries[i].ID == id {
+			return EntryLine(&entries[i]), nil
+		}
+	}
+
+	return "", &valobj.ErrNoEntry{ID: id}
+}
+
+// EntryLine is one log entry as the line that is copied to the clipboard,
+// such as
+//
+//	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - 3,210mesos/hr - 25 min
+//
+// A line whose potions were counted and cost something carries its net
+// mesos/hr too, after the mesos/hr ("26,790net/hr", EntryNet), and then its
+// net mesos in all ("1,234,567net", EntryNetTotal).
+func EntryLine(e *entity.Entry) string {
+	line := entryDate(e.Date) + " - " + e.Map + " - Lv "
+
+	if e.Level > 0 {
+		line += strconv.Itoa(e.Level)
+	} else {
+		line += "?"
+	}
+
+	if len(e.Job) != 0 {
+		line += " - " + e.Job
+	}
+
+	line += " - " + partyLabel(e.Party)
+
+	perHour := 0.0
+	if e.Seconds > 0 {
+		perHour = float64(e.Exp) / e.Seconds * 3600
+	}
+
+	line += " - "
+	if e.Estimated {
+		// Some of it was estimated from a percentage alone (APPROX).
+		line += "≈"
+	}
+
+	line += groupDigits(int64(math.RoundToEven(perHour))) + "exp/hr"
+
+	if e.MesosSeconds > 0 {
+		line += " - " + groupDigits(int64(math.RoundToEven(float64(e.Mesos)/e.MesosSeconds*3600))) + "mesos/hr"
+	} else {
+		line += " - ?mesos/hr"
+	}
+
+	if net := EntryNet(e); len(net) != 0 {
+		line += " - " + net + "net/hr"
+	}
+
+	if net := EntryNetTotal(e); len(net) != 0 {
+		line += " - " + net + "net"
+	}
+
+	return line + " - " + loggedFor(e.Seconds)
+}
+
+// EntryNet is a log line's net mesos/hr as text: its mesos/hr less what its
+// potions cost per hour; "?" when its mesos were not read; empty when no
+// potion cost was counted, or the potions it counted cost nothing (no price
+// was set for them): only a priced cost makes a net, so a cost of 0 does not
+// show a net equal to the mesos/hr.
+func EntryNet(e *entity.Entry) string {
+	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
+		return ""
+	}
+
+	if e.MesosSeconds <= 0 {
+		return "?"
+	}
+
+	net := float64(e.Mesos)/e.MesosSeconds*3600 - float64(e.PotionCost)/e.PotionSeconds*3600
+
+	return groupDigits(int64(math.RoundToEven(net)))
+}
+
+// EntryNetTotal is a log line's net mesos in all as text: its mesos less
+// what its potions cost, the cost taken over the time its mesos were counted
+// (PotionCost × MesosSeconds / PotionSeconds), which makes it EntryNet times
+// the hours of mesos counted. Its potions run over the whole stretch while
+// its mesos may cover a few minutes of it, so the cost is scaled rather than
+// taken in full. It is "?" and empty when EntryNet is.
+func EntryNetTotal(e *entity.Entry) string {
+	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
+		return ""
+	}
+
+	if e.MesosSeconds <= 0 {
+		return "?"
+	}
+
+	net := float64(e.Mesos) - float64(e.PotionCost)*e.MesosSeconds/e.PotionSeconds
+
+	return groupDigits(int64(math.RoundToEven(net)))
+}
+
+// entryDate is an entry's day as "Oct 8th, 2026"; a date that does not
+// parse is shown as it is stored.
+func entryDate(date string) string {
+	day, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return date
+	}
+
+	return day.Format("Jan ") + ordinal(day.Day()) + ", " + strconv.Itoa(day.Year())
+}
+
+// ordinal is n with its ending: 1st, 2nd, 3rd, 4th, 11th.
+func ordinal(n int) string {
+	suffix := "th"
+
+	if n%100 < 10 || n%100 > 20 {
+		switch n % 10 {
+		case 1:
+			suffix = "st"
+		case 2:
+			suffix = "nd"
+		case 3:
+			suffix = "rd"
+		}
+	}
+
+	return strconv.Itoa(n) + suffix
+}
+
+// partyLabel is the party size as the log says it.
+func partyLabel(n int) string {
+	if n <= 1 {
+		return "Solo"
+	}
+
+	return strconv.Itoa(n) + "ppl party"
+}
+
+// loggedFor is how long a log line was measured over: "25 min" or
+// "1 h 05 min".
+func loggedFor(seconds float64) string {
+	minutes := int(math.RoundToEven(seconds / 60))
+	hours := minutes / 60
+	minutes %= 60
+
+	if hours == 0 {
+		return strconv.Itoa(minutes) + " min"
+	}
+
+	pad := ""
+	if minutes < 10 {
+		pad = "0"
+	}
+
+	return strconv.Itoa(hours) + " h " + pad + strconv.Itoa(minutes) + " min"
+}
+
+// groupDigits is n with a comma between every three digits.
+func groupDigits(n int64) string {
+	digits := strconv.FormatInt(n, 10)
+	sign := ""
+
+	if n < 0 {
+		sign, digits = "-", digits[1:]
+	}
+
+	out := make([]byte, 0, len(digits)+len(digits)/3)
+
+	for i := range len(digits) {
+		if i != 0 && (len(digits)-i)%3 == 0 {
+			out = append(out, ',')
+		}
+
+		out = append(out, digits[i])
+	}
+
+	return sign + string(out)
+}

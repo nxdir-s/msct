@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  The Info.plist of msct.app. `task app` copies it into the bundle with
+  @VERSION@ replaced by the task's VERSION (`task app VERSION=1.2.3`).
+
+  There is no usage-description key for Screen Recording: macOS asks for
+  that grant on its own, the first time msct takes a picture of the game's
+  window. LSUIElement is left out on purpose: msct is a regular application
+  with a Dock icon and a menu, so that Quit is always there (the overlay
+  can be set to let clicks pass through it). Run the binary with -accessory
+  to have neither.
+
+  LSMinimumSystemVersion is 14.0, the first macOS with ScreenCaptureKit's
+  SCScreenshotManager, which the capture adapter uses.
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>msct</string>
+	<key>CFBundleExecutable</key>
+	<string>msct</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.nxdir-s.msct</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>msct</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@VERSION@</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>msct, AGPL-3.0. Includes MIT-licensed material; see NOTICE.md.</string>
+</dict>
+</plist>

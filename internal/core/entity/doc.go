@@ -1,0 +1,16 @@
+// Package entity holds the core's things with identity or catalogue data. It
+// imports only the standard library.
+//
+// Phase 0 declared the three the ports name: Window, Entry and Settings.
+// Phase 2 added the first catalogue and font: Level with DefaultLevels, and
+// ExpFont with ParseExpFont over the bytes of assets/exp_font.json. Phase 4
+// filled Settings in: what the overlay stores, with DefaultSettings, the
+// shapes, the sizes on offer and the bounds a stored value must keep. Later
+// phases of docs/plan.md add the rest the same way, each with a Parse
+// constructor over the bytes of its file in assets/ and injected into the
+// domain, never looked up globally: BadgeFont (Phase 5), GlyphFont
+// (Phase 6), PartyShape and PotionItem (Phase 8). Phase 7 added GameMap
+// with DefaultMaps (empty: the game's list of maps is not shipped, see
+// assets/NOTICE.md) and DefaultJobs, the class names the status bar can
+// show, and the Estimated mark of an Entry.
+package entity

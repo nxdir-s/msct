@@ -1,0 +1,496 @@
+{
+ "about": "a drawn session with the mesos box in a 1024 x 768 game window with a title bar: the inventory opens, drops are picked up, one look shows a wrong number, potions are bought at a shop, the inventory closes. The mesos box and the shop's buttons are drawn as in testdata/synth/mesos and testdata/synth/money, the EXP line by tools/parity/exp_scenes.py; written by tools/parity/ref_scenes.py",
+ "commit": "97049b7709f5c4d8f8805ff07b4432eb51d35428",
+ "opencv": "4.12.0",
+ "numpy": "2.5.5",
+ "python": "3.14.6",
+ "window_points": [
+  1024,
+  796
+ ],
+ "title_bar_points": 28,
+ "scale": 1,
+ "pixels": [
+  1024,
+  796
+ ],
+ "seconds_between": 1.5,
+ "expect": {
+  "looks": 32,
+  "gained": 3000,
+  "levels_gained": 0,
+  "deaths": 0,
+  "elapsed_seconds": 46.5,
+  "exp_per_hour": 232258.06,
+  "exp": 43000,
+  "pct": "44.93",
+  "level": 30,
+  "mesos": 49900,
+  "mesos_gained": 900,
+  "mesos_per_hour": 98181.82,
+  "mesos_per_hour_recent": null,
+  "mesos_left_in": 0,
+  "mesos_left_out": 3000,
+  "parts": {
+   "first_count_at_seconds": 9.0,
+   "last_read_at_seconds": 42.0,
+   "misread_shown": 58300,
+   "misread_at_look": 11,
+   "spent_at_the_shop": 3000,
+   "shop_seen_at_looks": [
+    15,
+    21
+   ]
+  }
+ },
+ "frames": [
+  {
+   "file": "frame-20260101-120000.000.png",
+   "exp": 40000,
+   "pct": "41.79",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120001.500.png",
+   "exp": 40000,
+   "pct": "41.79",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120003.000.png",
+   "exp": 40100,
+   "pct": "41.90",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120004.500.png",
+   "exp": 40200,
+   "pct": "42.00",
+   "level": 30,
+   "mesos_shown": 52000,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120006.000.png",
+   "exp": 40300,
+   "pct": "42.11",
+   "level": 30,
+   "mesos_shown": 52000,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120007.500.png",
+   "exp": 40400,
+   "pct": "42.21",
+   "level": 30,
+   "mesos_shown": 52000,
+   "shop_shown": false,
+   "says": {
+    "mesos": null,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120009.000.png",
+   "exp": 40500,
+   "pct": "42.31",
+   "level": 30,
+   "mesos_shown": 52000,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52000,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120010.500.png",
+   "exp": 40600,
+   "pct": "42.42",
+   "level": 30,
+   "mesos_shown": 52150,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52000,
+    "mesos_gained": 0,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120012.000.png",
+   "exp": 40700,
+   "pct": "42.52",
+   "level": 30,
+   "mesos_shown": 52150,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52150,
+    "mesos_gained": 150,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120013.500.png",
+   "exp": 40800,
+   "pct": "42.63",
+   "level": 30,
+   "mesos_shown": 52300,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52150,
+    "mesos_gained": 150,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120015.000.png",
+   "exp": 40900,
+   "pct": "42.73",
+   "level": 30,
+   "mesos_shown": 52300,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52300,
+    "mesos_gained": 300,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120016.500.png",
+   "exp": 41000,
+   "pct": "42.84",
+   "level": 30,
+   "mesos_shown": 58300,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52300,
+    "mesos_gained": 300,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120018.000.png",
+   "exp": 41100,
+   "pct": "42.94",
+   "level": 30,
+   "mesos_shown": 52300,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52300,
+    "mesos_gained": 300,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120019.500.png",
+   "exp": 41200,
+   "pct": "43.05",
+   "level": 30,
+   "mesos_shown": 52450,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52300,
+    "mesos_gained": 300,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120021.000.png",
+   "exp": 41300,
+   "pct": "43.15",
+   "level": 30,
+   "mesos_shown": 52450,
+   "shop_shown": false,
+   "says": {
+    "mesos": 52450,
+    "mesos_gained": 450,
+    "window": null,
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120022.500.png",
+   "exp": 41400,
+   "pct": "43.26",
+   "level": 30,
+   "mesos_shown": 52450,
+   "shop_shown": true,
+   "says": {
+    "mesos": 52450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120024.000.png",
+   "exp": 41500,
+   "pct": "43.36",
+   "level": 30,
+   "mesos_shown": 52450,
+   "shop_shown": true,
+   "says": {
+    "mesos": 52450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120025.500.png",
+   "exp": 41600,
+   "pct": "43.46",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": true,
+   "says": {
+    "mesos": 52450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 0
+   }
+  },
+  {
+   "file": "frame-20260101-120027.000.png",
+   "exp": 41700,
+   "pct": "43.57",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": true,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120028.500.png",
+   "exp": 41800,
+   "pct": "43.67",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": true,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120030.000.png",
+   "exp": 41900,
+   "pct": "43.78",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120031.500.png",
+   "exp": 42000,
+   "pct": "43.88",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": "shop",
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120033.000.png",
+   "exp": 42100,
+   "pct": "43.99",
+   "level": 30,
+   "mesos_shown": 49450,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120034.500.png",
+   "exp": 42200,
+   "pct": "44.09",
+   "level": 30,
+   "mesos_shown": 49600,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49450,
+    "mesos_gained": 450,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120036.000.png",
+   "exp": 42300,
+   "pct": "44.20",
+   "level": 30,
+   "mesos_shown": 49600,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49600,
+    "mesos_gained": 600,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120037.500.png",
+   "exp": 42400,
+   "pct": "44.30",
+   "level": 30,
+   "mesos_shown": 49750,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49600,
+    "mesos_gained": 600,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120039.000.png",
+   "exp": 42500,
+   "pct": "44.40",
+   "level": 30,
+   "mesos_shown": 49750,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49750,
+    "mesos_gained": 750,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120040.500.png",
+   "exp": 42600,
+   "pct": "44.51",
+   "level": 30,
+   "mesos_shown": 49900,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49750,
+    "mesos_gained": 750,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120042.000.png",
+   "exp": 42700,
+   "pct": "44.61",
+   "level": 30,
+   "mesos_shown": 49900,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49900,
+    "mesos_gained": 900,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120043.500.png",
+   "exp": 42800,
+   "pct": "44.72",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49900,
+    "mesos_gained": 900,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120045.000.png",
+   "exp": 42900,
+   "pct": "44.82",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49900,
+    "mesos_gained": 900,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  },
+  {
+   "file": "frame-20260101-120046.500.png",
+   "exp": 43000,
+   "pct": "44.93",
+   "level": 30,
+   "mesos_shown": null,
+   "shop_shown": false,
+   "says": {
+    "mesos": 49900,
+    "mesos_gained": 900,
+    "window": null,
+    "mesos_left_out": 3000
+   }
+  }
+ ]
+}
