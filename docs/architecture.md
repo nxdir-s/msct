@@ -111,7 +111,7 @@ log: `TextReader`, `MapName`, `JobName` and `Maps` in `core/domain` (with `entit
 `DefaultMaps`, which is empty, and `DefaultJobs`), the map rules of `Session`, `Journal`
 over the database in the place of `NoJournal`, the log's commands in `Watch`, the map and
 class parts of `Screen`, migration `0002` (the names a map was renamed from, and the mark
-of a line worked out from percentages), `adapters/textfile`, the log panel of the overlay,
+of a line worked out from percentages; both now in `0001`), `adapters/textfile`, the log panel of the overlay,
 and `ClientArea.Repeat` with `Screen`'s thinning of a capture whose pixels are repeated.
 Phase 8 built the party size and the potions: `PartyBars` (with `entity.PartyShape`),
 `PotionBar` (with `entity.PotionTable`), `PotionTracker` and `PotionPrices` in

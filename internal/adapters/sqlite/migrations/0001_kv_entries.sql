@@ -1,11 +1,17 @@
--- 0001: the two tables msct starts with.
+-- 0001: the tables msct starts with.
 --
 -- kv holds the settings, one row per setting, as text (domain.Settings).
 -- entries holds the farming log, one row per day, map, level, class and
--- party size (entity.Entry); Phase 7 of docs/plan.md writes it. stars and
--- star_seconds are the throwing stars thrown and the time they were counted
--- over (Phase 14); they were put here, not in a migration of their own, by
--- the owner's decision, before any database outside development held a log.
+-- party size (entity.Entry); Phase 7 of docs/plan.md writes it. estimated
+-- marks an entry some of whose EXP was estimated from a bar that showed only
+-- its percentage (entity.Entry.Estimated). stars and star_seconds are the
+-- throwing stars thrown and the time they were counted over (Phase 14).
+-- aliases holds the map names the user renamed, one row per name: the name
+-- as it was before, and the name the log shows instead.
+--
+-- Before release the owner squashed every earlier migration into this one
+-- file (docs/plan.md, owner decision of 2026-12-13). From the first release
+-- on this file is frozen: a schema change is a new migration, 0002 next.
 
 CREATE TABLE kv (
     key   TEXT NOT NULL PRIMARY KEY,
@@ -22,6 +28,7 @@ CREATE TABLE entries (
     party          INTEGER NOT NULL DEFAULT 1,
     exp            INTEGER NOT NULL DEFAULT 0,
     seconds        REAL    NOT NULL DEFAULT 0,
+    estimated      INTEGER NOT NULL DEFAULT 0,    -- 1 when some EXP came from a percentage
     mesos          INTEGER NOT NULL DEFAULT 0,
     mesos_seconds  REAL    NOT NULL DEFAULT 0,
     potion_cost    INTEGER NOT NULL DEFAULT 0,
@@ -34,3 +41,8 @@ CREATE TABLE entries (
 );
 
 CREATE INDEX entries_by_key ON entries (date, map, level, job, party);
+
+CREATE TABLE aliases (
+    name  TEXT NOT NULL PRIMARY KEY,
+    shown TEXT NOT NULL
+) WITHOUT ROWID;

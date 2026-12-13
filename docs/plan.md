@@ -183,7 +183,7 @@ testdata/{frames,synth,golden}/     test frames, generated scenes, recorded answ
 | `adapters/screencapturekit` | `SCContentFilter(desktopIndependentWindow)` + `SCScreenshotManager`, configured `showsCursor=NO`, `ignoreShadowsSingleWindow=YES`, `colorSpaceName=sRGB`, BGRA, explicit `captureResolution` |
 | `adapters/vision` | `VNRecognizeTextRequest` (accurate, no language correction) |
 | `adapters/appkit` | `NSWindow` level and collection behaviour, activation policy, `NSPasteboard`, open folder |
-| `adapters/sqlite` | `modernc.org/sqlite`; `entries`, `kv`; `PRAGMA user_version` migrations; `Backup(ctx)` with directory and keep-7 as adapter options |
+| `adapters/sqlite` | `modernc.org/sqlite`; `entries`, `aliases`, `kv`; `PRAGMA user_version` migrations; `Backup(ctx)` with directory and keep-7 as adapter options |
 | `engine` | `NewLookEngine(watcher, logger, WithTick(1500ms), WithClock(c))`; `Run(ctx)`; implements `ports.Mailbox` |
 | `overlay` | `NewOverlay(api, window, logger, opts...)`; views full/square/wide/bar, log panel, settings, capture viewer |
 
@@ -743,7 +743,8 @@ must know:
 - **A map name is logged as read, channel suffix included** (for example a market room
   with its number). Whether to strip the suffix is the owner's call.
 - **Schema:** migration `0002_aliases.sql` adds the `aliases` table and
-  `entries.estimated`; `0001` is unchanged. The next migration is `0003`.
+  `entries.estimated`; `0001` is unchanged. (Later squashed into `0001`; see the owner
+  decision of 2026-12-13 on migrations.)
 - **Signatures as built:** `Database`/`DatabaseTx` gained `Aliases`, `SetAlias`; new ports
   `Maps`, `MapName`, `JobName`; `Screen.RequestMap`; `Session.SetNoReset`, `SetLogRun`,
   `RenameMaps`; `Journal.ResetClock`, `Canonical`, `Rename`, `SetNote`,
@@ -798,8 +799,8 @@ Phase 9 must know:
   has a price the user typed. A log line's net is empty when its potion cost is 0.
 - **An unread party (0) counts as alone in the log**; `Snapshot.Party` 0 means "not read
   yet". The earlier replays' entries now say party 1.
-- **No schema change:** the potion columns were already there. The next migration is still
-  `0003`.
+- **No schema change:** the potion columns were already there. (For the next migration's
+  number, see the owner decision of 2026-12-13 on migrations.)
 - **Signatures as built:** `ports.PartyReader` (`Read`, `Weak`, `ColourCount`),
   `ports.PotionReader` (`GrabBox`, `Read`, `BarFromLook`), `Session.SetPotions(on, prices)`,
   `API.PotionItems`. Headless lines end with `party= potion_cost= potions= net_hr=`.
@@ -905,6 +906,17 @@ Throwing Stars` stays `other_ignore` in `assets/potion_table.json`).
 period this replaces "versioned migrations stay" (Adversarial review): a database made
 before the change has applied 0001 already and lacks the columns, so the owner deletes their
 development database in `os.UserConfigDir()/msct` once. No agent touches it.
+
+**Owner decision (2026-12-13): the migrations are squashed into one.** msct is still in
+development, so `0002_aliases.sql` (the `aliases` table and `entries.estimated`) is folded
+into `migrations/0001_kv_entries.sql` and deleted; a new file is at schema 1. The versioned
+runner in `adapters/sqlite` stays as it is. From the first release on `0001` is frozen and
+the next schema change is migration `0002`; that first migration must bring back an upgrade
+test like the deleted `TestMigrationFromVersionOne` (a file at the previous version, with
+rows and settings, upgrades and keeps them). The owner clears their development data once
+(`overlay.db` with its `-wal`/`-shm`, and `backups/`, in `os.UserConfigDir()/msct` and any
+other `MSCT_DATA_DIR` used): a file at schema 2 is refused as newer, and a file an older
+build left at schema 1 lacks columns this schema 1 has. No agent touches it.
 
 **Owner decision (2026-12-13, Phase 14): every throwing star is recognised.** The owner saved
 the 11 Classic throwing stars' item icons in `assets/throwingstars/` from a free-to-use public

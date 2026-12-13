@@ -41,23 +41,21 @@ func assertSameEntry(t *testing.T, want, got entity.Entry) {
 	assert.Equal(t, want, got)
 }
 
-// The two migrations, in order, and the schema a new file ends at.
-func TestSchemaIsAtVersionTwo(t *testing.T) {
+// The one migration, and the schema a new file ends at.
+func TestSchemaIsAtVersionOne(t *testing.T) {
 	ctx := context.Background()
 
 	all, err := steps()
 	require.NoError(t, err)
-	require.Len(t, all, 2)
+	require.Len(t, all, 1)
 	assert.Equal(t, "0001_kv_entries.sql", all[0].name)
 	assert.Equal(t, 1, all[0].number)
-	assert.Equal(t, "0002_aliases.sql", all[1].name)
-	assert.Equal(t, 2, all[1].number)
 
 	db := open(t, filepath.Join(t.TempDir(), "overlay.db"))
 
 	version, err := db.SchemaVersion(ctx)
 	require.NoError(t, err)
-	assert.Equal(t, 2, version)
+	assert.Equal(t, 1, version)
 
 	var tables int
 	require.NoError(t, db.read.QueryRowContext(ctx,
@@ -464,104 +462,6 @@ func TestAliases(t *testing.T) {
 	assert.Len(t, names, 2)
 }
 
-// A database an earlier build left at schema 1, with a row in it, opens at
-// schema 2 and keeps the row; the entry was counted exactly.
-func TestMigrationFromVersionOne(t *testing.T) {
-	ctx := context.Background()
-	path := filepath.Join(t.TempDir(), "overlay.db")
-
-	all, err := steps()
-	require.NoError(t, err)
-	require.GreaterOrEqual(t, len(all), 2)
-	require.Equal(t, "0001_kv_entries.sql", all[0].name)
-
-	// The file as the first migration alone leaves it.
-	raw, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path))
-	require.NoError(t, err)
-
-	_, err = raw.ExecContext(ctx, all[0].sql)
-	require.NoError(t, err)
-
-	_, err = raw.ExecContext(ctx, "INSERT INTO entries (date, map, map_read, level, job, party, exp, seconds, mesos, "+
-		"mesos_seconds, potion_cost, potions, potion_seconds, note, updated_at) "+
-		"VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-		"2026-12-10", "Rocky Road II", "Rocky Road Il", 27, "Bandit", 2, 6429, 1500.5, 1338, 1480.5, 2200,
-		`{"Red Potion":30}`, 1500.5, "from the old build", int64(1_797_000_000_123))
-	require.NoError(t, err)
-
-	_, err = raw.ExecContext(ctx, "INSERT INTO kv (key, value) VALUES ('shape', 'bar')")
-	require.NoError(t, err)
-
-	_, err = raw.ExecContext(ctx, "PRAGMA user_version = 1")
-	require.NoError(t, err)
-
-	var version, column, table int
-
-	require.NoError(t, raw.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version))
-	require.Equal(t, 1, version)
-	require.NoError(t, raw.QueryRowContext(ctx,
-		"SELECT count(*) FROM pragma_table_info('entries') WHERE name = 'estimated'").Scan(&column))
-	require.Equal(t, 0, column, "schema 1 has no estimated column")
-	require.NoError(t, raw.QueryRowContext(ctx,
-		"SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'aliases'").Scan(&table))
-	require.Equal(t, 0, table, "schema 1 has no aliases table")
-	require.NoError(t, raw.Close())
-
-	db := open(t, path)
-
-	version, err = db.SchemaVersion(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, 2, version)
-
-	got, err := db.Entries(ctx)
-	require.NoError(t, err)
-	require.Len(t, got, 1)
-
-	assertSameEntry(t, entity.Entry{
-		ID: 1, Date: "2026-12-10", Map: "Rocky Road II", MapRead: "Rocky Road Il", Level: 27, Job: "Bandit", Party: 2,
-		Exp: 6429, Seconds: 1500.5, Estimated: false, Mesos: 1338, MesosSeconds: 1480.5, PotionCost: 2200,
-		Potions: map[string]int{"Red Potion": 30}, PotionSeconds: 1500.5, Note: "from the old build",
-		Updated: time.UnixMilli(1_797_000_000_123),
-	}, got[0])
-	assert.False(t, got[0].Estimated)
-
-	shape, err := db.GetSetting(ctx, "shape")
-	require.NoError(t, err)
-	assert.Equal(t, "bar", shape)
-
-	// What the second migration added works on the upgraded file.
-	names, err := db.Aliases(ctx)
-	require.NoError(t, err)
-	assert.Empty(t, names)
-	require.NoError(t, db.SetAlias(ctx, "Rocky Road Il", "Rocky Road II"))
-
-	got[0].Estimated = true
-	require.NoError(t, db.SaveEntry(ctx, &got[0]))
-
-	next := entity.Entry{Date: "2026-12-11", Map: "Ant Tunnel"}
-	require.NoError(t, db.SaveEntry(ctx, &next))
-	assert.Equal(t, int64(2), next.ID)
-
-	// Opened again, nothing is migrated twice and nothing is lost.
-	require.NoError(t, db.Close())
-
-	again := open(t, path)
-
-	version, err = again.SchemaVersion(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, 2, version)
-
-	got, err = again.Entries(ctx)
-	require.NoError(t, err)
-	require.Len(t, got, 2)
-	assert.True(t, byID(t, got, 1).Estimated)
-	assert.False(t, byID(t, got, 2).Estimated)
-
-	names, err = again.Aliases(ctx)
-	require.NoError(t, err)
-	assert.Equal(t, map[string]string{"Rocky Road Il": "Rocky Road II"}, names)
-}
-
 // A backup holds the entries and the aliases, at the schema of the day.
 func TestBackupHoldsEntriesAndAliases(t *testing.T) {
 	ctx := context.Background()
@@ -604,7 +504,7 @@ func TestBackupHoldsEntriesAndAliases(t *testing.T) {
 	require.NoError(t, raw.QueryRowContext(ctx, "SELECT count(*) FROM entries WHERE estimated = 1").Scan(&estimated))
 	assert.Equal(t, 1, estimated)
 	require.NoError(t, raw.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version))
-	assert.Equal(t, 2, version)
+	assert.Equal(t, 1, version)
 
 	_, err = raw.ExecContext(ctx, "DELETE FROM aliases")
 	require.Error(t, err, "the copy was opened read only")

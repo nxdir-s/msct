@@ -99,8 +99,8 @@ func TestMigrationFromNothingAndFromAnEmptyFile(t *testing.T) {
 
 		var tables int
 		require.NoError(t, db.read.QueryRowContext(ctx,
-			"SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name IN ('kv', 'entries')").Scan(&tables))
-		assert.Equal(t, 2, tables)
+			"SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name IN ('kv', 'entries', 'aliases')").Scan(&tables))
+		assert.Equal(t, 3, tables)
 
 		assert.Equal(t, 1, db.write.Stats().MaxOpenConnections, "one write connection")
 
