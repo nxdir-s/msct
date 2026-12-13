@@ -893,6 +893,27 @@ a quick placeholder, is replaced by msct's own design, drawn in Claude Design (b
   Phase 11 the docked overlay. The plan was reviewed adversarially; every finding was folded
   in.
 
+**Owner decision (Phase 14): throwing stars are counted.** This corrects Phase 13's
+"stars, arrows and scrolls stay uncounted": the throwing stars thrown are now counted, from
+the counts in the inventory's Use tab (Phase 14), and shown on the log line. Arrows and
+scrolls stay uncounted, and the potion bar still ignores the stars it may hold (`Subi
+Throwing Stars` stays `other_ignore` in `assets/potion_table.json`).
+
+**Owner decision (Phase 14): no new migration while msct is in development.** The columns
+`stars` and `star_seconds` go straight into `CREATE TABLE entries` of
+`migrations/0001_kv_entries.sql`, not into a migration of their own. For the development
+period this replaces "versioned migrations stay" (Adversarial review): a database made
+before the change has applied 0001 already and lacks the columns, so the owner deletes their
+development database in `os.UserConfigDir()/msct` once. No agent touches it.
+
+**Owner decision (2026-12-13, Phase 14): every throwing star is recognised.** The owner saved
+the 11 Classic throwing stars' item icons in `assets/throwingstars/` from a free-to-use public
+archive (game art: measurement input only, git-ignored, never embedded or committed). That
+archive also gives their names and item IDs. `assets/star_table.json` lists all 11 by item ID
+(2070000 Subi … 2070010 Icicle), each with `reference` prints made from its icon (Phase 14,
+"Star table"). Nothing in it comes from NiaDB, so the NiaDB decision above is unchanged:
+`maps.txt` and the potion prices stay unshipped.
+
 ## Phase 0: Clean slate and hexagonal skeleton
 
 1. Delete `cmd/`, `internal/`, `docs/`, `go.mod`, `go.sum`. Keep `LICENSE` and `.git`.
@@ -1378,6 +1399,159 @@ without potions and with no price, `potionsUsedText` in its three cases, a party
 `checkScene` holds to no overlap or spill at every UI scale. The owner's live check: with
 Potions on, farm one stretch drinking potions, click the line in the log, and paste
 **Copy line**.
+
+---
+
+## Phase 14: Throwing stars used, in the log (domain, entity, SQLite, internal/overlay, tools)
+
+The owner asked for each EXP log line to say how many throwing stars it used. The game
+shows them only in the inventory's Use tab, as a count on each stack, so they are read
+there while the inventory is open, and a stack's count going down is stars thrown.
+
+- **Anchor.** The grid is placed from the inventory's mesos box, which the mesos part has
+  just read in the picture `Screen.Look` thinned: `MesosSpot` with `LineWidth` 144 (the
+  inventory's; a shop's 92 never anchors). The Use grid, the tab strip and the scroll bar
+  sit at fixed design offsets from the box (`domain.StarRules`, `rules_stars.go`), measured
+  on the owner's frames. The box is only good to about a design pixel, so the grid snaps,
+  up to `Snap` either way, to where the white gutters between the plates are lightest; no
+  gutters there is `LookNotFound`. The reader does not thin again.
+- **Reader `UseTab`** (`domain/usetab.go`) behind `ports.StarReader.Read(frame, box,
+  filtered) valobj.StarLook`, which reuses `LookStatus` and carries `Slots
+  []StarSlot{Index, Rect, Kind, Count}` and `Total`. It never guesses:
+  1. the Use tab must be the active one (its pink-red, `Tab`), and the scroll thumb at the
+     top (`Thumb`), or the look is `LookNotFound`;
+  2. the grid's part of the picture is copied with its colours brought to the table's (the
+     median of the gutters over `GutterWhite`: one capture was 0.93x darker all over);
+  3. each slot is told by the potion bar's icon fingerprint, refactored into `iconRules`
+     and an `iconItem` interface. `PotionBar` builds its `iconRules` from `PotionRules`
+     with today's values; `TestPotionIconsAreUnchanged` holds every recorded potion scene
+     slot to the fingerprints and matches from before the refactor
+     (`testdata/golden/potion_icons.json`). For the stars the whole plate is the icon (no
+     label cut-off), and the corner where the selection frame puts its marker is painted
+     with the plate's colour on every slot first;
+  4. three bands against `entity.StarTable`: `StarMax` close to a star and a decoy `Lead`
+     farther is a star; `StarFar` from every star (or a bare plate) is no star; in between
+     the whole look is `LookUnclear`, so an unknown star kind never drops out of the total
+     unnoticed;
+  5. each star slot's count is read with `GlyphRun` and the `potion_count` font's new
+     `"inventory"` style, with its own `CountAgree` (the selection frame covers the first
+     digit's left edge): a single "0" is fine, otherwise no leading 0, and the plate must
+     be `RimMin` darker than the lightest column of the gutter right of it (a window over
+     the slot could hide a last digit). Any unsure slot makes the look `LookUnclear`;
+  6. the total is the sum of the counts.
+- **Star table.** `entity.ParseStarTable` reads `assets/star_table.json` (embedded): name,
+  item ID, kind `star` or `decoy`, and `seen`, `seen_filtered` and `reference` fingerprints
+  of `PotionFingerprintLen` numbers (an item needs at least one, of any sort). Numbers only,
+  no game art. It lists all 11 throwing stars of the game by item ID (2070000 Subi, 2070001
+  Wolbi, 2070002 Mokbi, 2070003 Kumbi, 2070004 Tobi, 2070005 Steely Throwing Knives, 2070006
+  Ilbi, 2070007 Hwabi, 2070008 Snowball, 2070009 Wooden Top, 2070010 Icicle; names and IDs
+  from the icons' public archive, Decisions and corrections) and eleven other Use items seen beside them as
+  decoys (item ID 0).
+  - `seen` prints come from the owner's frames: four star kinds (Kumbi named from the game's
+    tooltip; Tobi, Mokbi and Wolbi named by the owner on 2026-12-13) and every decoy.
+    `TestStarTableMatchesTheFixtures` checks them against the fixtures.
+  - `reference` prints, four per star, come from the item icons the owner saved in
+    `assets/throwingstars/` (git-ignored; tests that need them skip without them;
+    `domain/usetab_reference_test.go`). Each icon is alpha-blended onto a 32 x 32 design-pixel
+    plate of `StarRules.Plate` in the gutters' `GutterWhite`, bottom edge on the plate's
+    bottom, centred across (half a pixel right), with the count "700" in the potion_count
+    font and outline over the bottom left (cell top left at design (0, 20)), then enlarged
+    bilinearly to the fixtures' UI scale (1.3203125) at four sub-pixel placements (plate
+    0 or 0.5 frame pixels right and below the slot's whole-pixel rectangle), and printed
+    with `UseTab.Print`. This placement was measured on the fixtures: the four seen kinds'
+    icons drawn so match their slots to 1.4 to 1.8 grey levels RMS above the count, and
+    their counts to within 10 (the game draws the counts on its own pixel grid). A count is
+    drawn because every real star slot has one; "700" matched the seen prints best (no
+    count, "0", "1", "70" and "1000" were tried; four digits reach the shape's right cells
+    and move a print by up to 0.3).
+  - Matching uses the reference prints beside the seen ones (an item's rows are its seen,
+    or filtered seen, prints plus its reference prints), in the same three bands; no band
+    changed. Gate, measured before the table was written: each seen kind's seen prints lie
+    0.019 to 0.090 from its nearest reference print (Wolbi 0.019–0.047, Mokbi 0.024–0.074,
+    Kumbi 0.040–0.090, Tobi 0.030–0.037; StarMax 0.30), and every non-star slot of the
+    fixtures is at least 0.870 from every reference print (White Bottle and Subi; StarFar
+    0.80): every fixture slot reads as before. One print per icon would have left some
+    placements 0.38 from their own kind (unclear); four keep every placement within 0.24.
+    Reference prints are less certain than seen ones: a kind known only by its icon (Subi,
+    Steely, Ilbi, Hwabi, Snowball, Wooden Top, Icicle) may still read unclear at an odd
+    placement, another UI scale, the filter, or a four-digit count, and Kumbi, Tobi and
+    Mokbi's prints are only 0.25 to 0.30 apart, so a star of those three is counted but its
+    kind could flicker. Harvested frames of those kinds become seen prints.
+  - `TestStarReferencesMatchTheIcons` checks the shipped reference prints against the icons
+    (skipped without them); `TestStarReferencesStandApart` holds the gate above on the
+    shipped table; `TestUseTabTellsEveryStarIcon` draws every icon with counts 0, 1, 70,
+    500 and 800 at four other placements and checks each is taken for its own kind.
+    `MSCT_WRITE_STARS=1` (`TestStarTableMatchesTheFixtures`) writes the whole table: the 11
+    stars in item ID order with their fixture and reference prints (from the icons, or kept
+    from the shipped table without them), then the decoys.
+- **Screen.** `PartStars`, `WithStars(ports.StarReader)` and its own `partGuard`. It runs
+  right after the mesos part, only when this look read the inventory's own box (`LookOK`,
+  `LineWidth` 144) and no money window is open, at most every `StarsSeconds` (1 s); it
+  writes `reading.Stars`, and `forgetMesos` brings it forward. It is always on in `Screen`;
+  the switch is honoured in the session.
+- **`StarTracker`** (`domain/startracker.go`) tracks slot by slot. A look is believed once
+  the same slots, kinds and counts were seen `ConfirmLooks` times in a row; an unclear or
+  not-found look breaks the run. The first believed look is the base; each later one adds
+  `min(the drops of the slots holding the same kind in both, the total's drop,
+  MaxPerSecond × seconds + Slack)` and becomes the base. A slot that appears, vanishes or
+  changes kind and a rise count for nothing. While the session is not running, while a
+  money window is open and across a flip of the switch nothing is counted: the next
+  believed look is a new base. `Session.resetMoney` resets it; the `Epoch` moves on at a
+  reset and at every flip; `SeenAt` is the last believed look's time.
+- **Session.** Holds the tracker and `SetStars(on)` (`Watch.applySettings` calls it next
+  to `SetPotions`); `LogFeed.Stars = valobj.LogStars{Counted, Known, Used, SeenAt, Epoch}`
+  and `Snapshot.StarsOn`. The card does not change.
+- **Journal.** `star0` is taken at the stretch's start in the mesos windows
+  (`MesoStartSeconds`, `MesoKeepSeconds`) and dropped at an epoch change or when the stars
+  stop being counted. At a write, within one epoch and a later look, `Stars = Used −
+  star0.Used` and `StarSeconds = SeenAt − star0.SeenAt`; `add` and the rename merge add
+  them up; `ResetClock` clears `star0`. Stars thrown while the inventory is closed land in
+  the stretch where it is next read, as mesos do.
+- **Entity and SQLite.** `entity.Entry` gains `Stars` and `StarSeconds` (`StarSeconds > 0`
+  means counted). The columns go into 0001 (Decisions and corrections).
+- **Settings.** `entity.Settings.StarsOn`, on by default, key `stars_on`; a "Count
+  throwing stars used" switch in a THROWING STARS section of the settings, under the
+  potions.
+- **Log panel.** `starsUsedText`: "" when not counted, else "Throwing stars used: 1,234"
+  (0 included); a party row adds up its sizes. It is a `Dim` paragraph after the potions
+  paragraph.
+- **Copied line.** `EntryLine` puts "Stars x1234" (plain digits) after the potions, and
+  nothing when the stars were not counted. The headless printer is unchanged.
+- **Tools.** `tools/replay` and `tools/readframe` wire `WithStars` (replay counts them, as
+  the default settings do); readframe prints a `stars` object. A full-screen capture needs
+  `-bands` there for the mesos box, and so for the stars, to be found. Replay's
+  `expected.json` is unchanged: no replay set shows an open Use tab. `tools/shot`: a few
+  fake lines count stars, and a new scene `36-log-line-stars` (the later scenes move up by
+  one).
+- **Fixtures.** `testdata/frames/usetab_gh1.png` … `usetab_gh4.png`: the inventory window
+  alone (no names), cut from the owner's frames 1056{43,48,53,58} at even capture
+  coordinates, with `usetab.json` (each slot's item and count, the total 7,342, and the
+  mesos box in the thinned crop, which the mesos reader cannot find in a crop this small).
+  Tests built on them: each reads its slots and total; the Use tab repainted grey and the
+  thumb painted out give `LookNotFound`; a covered star slot and a covered gutter give
+  `LookUnclear`; the meat recoloured is still no star; a table without one star kind makes
+  the look unclear; and the 2x picture places the grid and tells every slot as its thinned
+  form does (its counts do not read: the game draws them on its own pixel grid, which is
+  why the reader is given the thinned picture).
+- **For the owner to harvest** with `tools/capture`: a 1x windowed game, another tab open,
+  the grid scrolled, the cursor over a star, the filter on, and the star kinds known only by
+  their icons. Each
+  becomes a fixture once harvested; the cursor over a star makes the look unclear today.
+
+**Review notes (adversarial review of the plan, all folded in):** the inventory slot is
+darker than its gap, the reverse of the potion bar (a new edge test); the potion
+fingerprint drops the top of an icon (`iconRules` and the golden test); any unknown Use item
+would block every look (three bands); a total-only tracker counts moved stacks and misreads
+(per-slot tracking); the switch cannot reach `Screen` (switched in the session); no pause
+gate (`running`); the anchor is rough (gutter snap, `LineWidth` gate); `LookStatus` used
+throughout; a second thinning removed; `ResetClock` and the epoch on the switch added; the
+embed lists, replay, readframe and docs added.
+
+**Exit:** `build`, `vet`, `test`, `task fmt`, `task arch` and the Linux vet all pass, and
+`GOOS=darwin go run ./tools/readframe -bands frames/frame-20261212-105643.993.png` reads
+7,342 stars. The owner's live check: open the inventory on Use, farm a stretch throwing
+stars, then open it again; the line's detail says "Throwing stars used: N", N is the drop
+in the counts, and a recharge at a shop adds nothing.
 
 ---
 

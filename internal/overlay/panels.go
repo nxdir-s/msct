@@ -107,6 +107,7 @@ func (b *builder) settingsPanel() {
 
 	y += rows*settingsH + 12
 	y = b.potionsSection(y)
+	y = b.starsSection(y)
 	y = b.hotkeysSection(y)
 
 	half := (inner - 8) / 2
@@ -162,6 +163,24 @@ func (b *builder) potionsSection(y float64) float64 {
 	b.button(kit.Button{Rect: kit.Rect{X: x, Y: mid - 15, W: w, H: 30}, ID: idPrices, Text: "Prices", Font: fnt, Radius: 10})
 
 	return y + 2*settingsH + 12
+}
+
+// starsSection puts the settings' throwing stars row on the scene with its
+// heading at y, the "Throwing stars" section: the switch that counts the
+// stars thrown, read from the inventory's Use tab. It returns the y under
+// it.
+func (b *builder) starsSection(y float64) float64 {
+	head := b.label(side+2, y, "THROWING STARS", kit.Font{Weight: kit.SemiBold, Size: 9}, b.theme.Dim)
+	b.put(head)
+	y = max(y+16, head.Rect.Bottom()+3)
+
+	b.panel(kit.Rect{X: side, Y: y, W: inner, H: settingsH}, 14)
+
+	mid := b.settingRow(y, "Count throwing stars used")
+	b.scene.Toggles = append(b.scene.Toggles, kit.Toggle{Rect: kit.Rect{X: side + inner - 12 - 44, Y: mid - 12, W: 44, H: 24}, ID: idStars,
+		On: b.st.settings.StarsOn})
+
+	return y + settingsH + 12
 }
 
 // boxMesos is the mark of the mesos box on its own picture.

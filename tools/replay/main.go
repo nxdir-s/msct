@@ -318,6 +318,16 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 		return result{}, err
 	}
 
+	data, err = asset("star_table.json")
+	if err != nil {
+		return result{}, err
+	}
+
+	stars, err := entity.ParseStarTable(data)
+	if err != nil {
+		return result{}, err
+	}
+
 	rules := domain.DefaultRules()
 	rules.Window.InsetTop = opts.insetTop
 
@@ -378,6 +388,7 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 	parts := []domain.ScreenOption{
 		domain.WithLevelBadge(levelBadge), domain.WithFilterWatch(filterWatch), domain.WithMesos(mesosBox),
 		domain.WithParty(domain.NewPartyBars(rules, shape)), domain.WithPotions(domain.NewPotionBar(rules, table, countDigits)),
+		domain.WithStars(domain.NewUseTab(rules, stars, countDigits)),
 	}
 
 	if answers != nil {
@@ -393,6 +404,8 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 	screen := domain.NewScreen(rules, gameWindow, exp, levels, parts...)
 	session := domain.NewSession(rules, levels, domain.WithMaps(maps), domain.WithPotionTable(table))
 	session.SetPotions(true, opts.prices)
+	// Counted, as the program's default settings count them.
+	session.SetStars(true)
 	journal := domain.NewJournal(rules, database)
 	logbook := domain.NewLogbook(rules, database)
 	board := domain.NewBoard()

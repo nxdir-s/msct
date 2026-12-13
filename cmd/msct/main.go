@@ -80,7 +80,8 @@ const (
 	// mesosFont the one the mesos box's digits are drawn from, countFont
 	// the one the potion counts are drawn from, filterBar the status bar
 	// picture the filter probe compares with, partyShape the party list's
-	// HP bar, and potionTable the potion bar's items.
+	// HP bar, potionTable the potion bar's items, and starTable the
+	// fingerprints the inventory's throwing stars are told by.
 	expFont     string = "exp_font.json"
 	badgeFont   string = "fonts_v2/badge.json"
 	mesosFont   string = "fonts_v2/mesos.json"
@@ -88,6 +89,7 @@ const (
 	filterBar   string = "filter_bar.bar.png"
 	partyShape  string = "party_shapes.json"
 	potionTable string = "potion_table.json"
+	starTable   string = "star_table.json"
 
 	// databaseFile is the database's name in the data directory, and
 	// backupsDir the folder its backups go to, of which backupsKept are
@@ -233,6 +235,13 @@ func run() int {
 		return 1
 	}
 
+	stars, err := loadStarTable()
+	if err != nil {
+		logger.Error(err.Error())
+
+		return 1
+	}
+
 	if err := os.MkdirAll(cfg.DataDir, dataDirMode); err != nil {
 		logger.Error((&ErrDataDir{Path: cfg.DataDir, Err: err}).Error())
 
@@ -240,7 +249,7 @@ func run() int {
 	}
 
 	loaded := &assetSet{font: font, badge: badgeDigits, mesos: mesosDigits, statusBar: statusBar, shape: shape,
-		table: table, count: countDigits}
+		table: table, count: countDigits, stars: stars}
 	mode := &modes{headless: *headlessRun, accessory: *accessory}
 
 	// One copy per data directory: the lock is taken before the database
@@ -259,6 +268,7 @@ type assetSet struct {
 	shape     *entity.PartyShape
 	table     *entity.PotionTable
 	count     *entity.GlyphFont
+	stars     *entity.StarTable
 }
 
 // modes are the flags that choose how msct runs.
@@ -364,10 +374,11 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, mode *m
 	jobName := domain.NewJobName(rules, textReader, entity.DefaultJobs())
 	partyBars := domain.NewPartyBars(rules, loaded.shape)
 	potionBar := domain.NewPotionBar(rules, loaded.table, loaded.count)
+	useTab := domain.NewUseTab(rules, loaded.stars, loaded.count)
 	screen := domain.NewScreen(rules, gameWindow, exp, levels,
 		domain.WithLevelBadge(levelBadge), domain.WithFilterWatch(filterWatch), domain.WithMesos(mesosBox),
 		domain.WithMapName(mapName), domain.WithJobName(jobName),
-		domain.WithParty(partyBars), domain.WithPotions(potionBar))
+		domain.WithParty(partyBars), domain.WithPotions(potionBar), domain.WithStars(useTab))
 	session := domain.NewSession(rules, levels, domain.WithMaps(maps), domain.WithPotionTable(loaded.table))
 	journal := domain.NewJournal(rules, database)
 	board := domain.NewBoard()
@@ -557,6 +568,17 @@ func loadPotionTable() (*entity.PotionTable, error) {
 	}
 
 	return entity.ParsePotionTable(data)
+}
+
+// loadStarTable reads the throwing stars' fingerprints from the embedded
+// assets.
+func loadStarTable() (*entity.StarTable, error) {
+	data, err := assets.FS.ReadFile(starTable)
+	if err != nil {
+		return nil, &ErrAsset{Name: starTable, Err: err}
+	}
+
+	return entity.ParseStarTable(data)
 }
 
 // loadFilterBar reads the status bar picture of the filter probe from the

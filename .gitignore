@@ -14,6 +14,10 @@
 # testdata/.
 /frames/
 
+# The throwing stars' item icons the owner saved (game art): measurement input
+# only, for the star table's reference prints. Never committed or shipped.
+/assets/throwingstars/
+
 # Databases (the real one lives in the data directory, not here)
 *.db
 *.db-shm

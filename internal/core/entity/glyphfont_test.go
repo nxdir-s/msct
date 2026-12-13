@@ -57,6 +57,7 @@ func TestParseGlyphFontReadsThePotionCounts(t *testing.T) {
 	assert.Equal(t, [3]float32{255, 204, 153}, font.Fill[8], "the rows shade from white to blue")
 	assert.Equal(t, [2]float64{-0.02, -10.9}, font.Styles["keyboard"].Origin)
 	assert.Equal(t, [2]float64{-0.06, -10.59}, font.Styles["controller"].Origin)
+	assert.Equal(t, [2]float64{0.3, -12.1}, font.Styles["inventory"].Origin, "the Use tab's counts")
 }
 
 func TestParseGlyphFontRefusesABadAsset(t *testing.T) {

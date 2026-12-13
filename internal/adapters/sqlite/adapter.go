@@ -617,7 +617,7 @@ type querier interface {
 }
 
 const entryColumns string = "date, map, map_read, level, job, party, exp, seconds, mesos, mesos_seconds, " +
-	"potion_cost, potions, potion_seconds, note, updated_at, estimated"
+	"potion_cost, potions, potion_seconds, note, updated_at, estimated, stars, star_seconds"
 
 // entries reads the whole log, ordered by date and then id, both descending.
 func entries(ctx context.Context, q querier) ([]entity.Entry, error) {
@@ -638,7 +638,8 @@ func entries(ctx context.Context, q querier) ([]entity.Entry, error) {
 		)
 
 		err := rows.Scan(&e.ID, &e.Date, &e.Map, &e.MapRead, &e.Level, &e.Job, &e.Party, &e.Exp, &e.Seconds, &e.Mesos,
-			&e.MesosSeconds, &e.PotionCost, &potions, &e.PotionSeconds, &e.Note, &updated, &e.Estimated)
+			&e.MesosSeconds, &e.PotionCost, &potions, &e.PotionSeconds, &e.Note, &updated, &e.Estimated,
+			&e.Stars, &e.StarSeconds)
 		if err != nil {
 			return nil, &ErrDatabase{Op: "read entries", Err: err}
 		}
@@ -680,10 +681,10 @@ func saveEntry(ctx context.Context, q querier, e *entity.Entry) error {
 	}
 
 	args := []any{e.Date, e.Map, e.MapRead, e.Level, e.Job, e.Party, e.Exp, e.Seconds, e.Mesos, e.MesosSeconds,
-		e.PotionCost, string(counts), e.PotionSeconds, e.Note, updated, e.Estimated}
+		e.PotionCost, string(counts), e.PotionSeconds, e.Note, updated, e.Estimated, e.Stars, e.StarSeconds}
 
 	if e.ID == 0 {
-		res, err := q.ExecContext(ctx, "INSERT INTO entries ("+entryColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", args...)
+		res, err := q.ExecContext(ctx, "INSERT INTO entries ("+entryColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", args...)
 		if err != nil {
 			return &ErrDatabase{Op: "save entry", Err: err}
 		}
@@ -700,7 +701,7 @@ func saveEntry(ctx context.Context, q querier, e *entity.Entry) error {
 
 	res, err := q.ExecContext(ctx, "UPDATE entries SET date = ?, map = ?, map_read = ?, level = ?, job = ?, party = ?, exp = ?, "+
 		"seconds = ?, mesos = ?, mesos_seconds = ?, potion_cost = ?, potions = ?, potion_seconds = ?, note = ?, updated_at = ?, "+
-		"estimated = ? WHERE id = ?",
+		"estimated = ?, stars = ?, star_seconds = ? WHERE id = ?",
 		append(args, e.ID)...)
 	if err != nil {
 		return &ErrDatabase{Op: "save entry", Err: err}

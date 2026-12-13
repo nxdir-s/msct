@@ -94,10 +94,16 @@ type fakeSession struct {
 	// potions is every SetPotions call, prices the last prices set.
 	potions []bool
 	prices  map[string]int64
+	// stars is every SetStars call.
+	stars []bool
 }
 
 func (f *fakeSession) SetPotions(on bool, prices map[string]int64) {
 	f.potions, f.prices = append(f.potions, on), prices
+}
+
+func (f *fakeSession) SetStars(on bool) {
+	f.stars = append(f.stars, on)
 }
 
 func (f *fakeSession) SetNoReset(on bool, _ time.Time) {

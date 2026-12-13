@@ -136,6 +136,13 @@ strip's width, or lifted over the interface), the map log's tab and drawer, the 
 there is no game, every panel lifted onto the interface's top line, and the shell's dock
 poller with the docking machine (`overlay/dock.go`). The shapes, Details and "always on
 top" went; the compact-shape hotkey became the log hotkey.
+Phase 14 counted the throwing stars: the port `ports.StarReader` (`Read(frame, box,
+filtered) StarLook`, `valobj.StarLook`), `UseTab` (with `entity.StarTable` from
+`assets/star_table.json`, and the icon fingerprint the potion bar uses, now `iconRules` and
+`iconPrints`) and `StarTracker` in `core/domain`, the part `PartStars` of `Screen`
+(`WithStars`), `Session.SetStars` and `LogFeed.Stars`, the stars of a log line
+(`Entry.Stars`, `StarSeconds`, two columns of `entries`), the settings' Throwing stars
+switch and the log panel's "Throwing stars used".
 
 ## The overlay
 
@@ -290,12 +297,14 @@ engine ──► (headless.Printer) ──► adapters/watcher ──► domain.
               │ PartyBars.Read at the mesos' pace (2 s, 4 s with a box, 1 s at a shop); read again as if
               │   filtered while the filter is unknown; at a weak UI scale an unclear list is counted by colour
               │ PotionBar.Read on the part of the frame the bar can be in, every 3 s (9 s after no bar)
+              │ UseTab.Read beside the inventory's mesos box read at this look, no money window open, every 1 s
               ▼
             Session.Observe(reading, now) ── ExpTracker.Observe or ObservePercent ── gains, level-ups, deaths, idle pause
               │                            └ MesoTracker.SetWindowAt, Observe ── mesos gained, what a shop or a misread leaves out
               │                            └ the map: off the map the session waits, on a new one its numbers start over
               │                            └ the party size, believed at the second look that reads it
               │                            └ PotionTracker.Observe ── potions used while the clock runs, priced by PotionPrices
+              │                            └ StarTracker.Observe ── stars thrown, slot by slot, while the clock runs (switch on)
               ▼
             Board.Publish(Snapshot, CaptureView) ── Journal.Tick(Snapshot) ── Database (a line of the log every 5 minutes)
 ```
@@ -429,6 +438,24 @@ copied line (`domain.EntryLine`, through `EntryPotions`, "Red Potion x300" after
 and the log panel, which shows the selected row's counts under its buttons (every party
 size added up on a party row, by `merged`).
 
+**Throwing stars.** `Screen`'s part `PartStars` runs `ports.StarReader` (`UseTab`) right
+after the mesos part, only when that part read the inventory's own mesos box at this look
+(`LineWidth` 144, never a shop's) and no money window is open, at most every
+`StarsSeconds`. It reads the picture the look thinned and does not thin again. `UseTab`
+places the Use grid at design offsets from the box, snaps it to the white gutters, checks
+that the Use tab is the open one and the grid scrolled to the top, brings the grid's
+colours to the star table's, tells each slot's icon against `assets/star_table.json`
+(all 11 throwing stars and some decoys, each with prints seen on real slots, made from its
+item icon, or both; three bands: a star, no star, or the whole look unclear) and reads each
+star slot's count with the run reader and the potion counts' font. `StarTracker`, held by
+`Session`, believes a look seen twice in a row and counts the drops of the slots that hold
+the same kind in both, capped by the total's drop and by time; it counts nothing while the
+clock is paused, a money window is open or across a flip of the switch, which the session
+honours (`Screen` always reads). `Journal` takes a stretch's stars as it takes its mesos
+(`LogFeed.Stars`, the first and last believed looks in one epoch); the log line keeps
+`Stars` and `StarSeconds`, the log panel says "Throwing stars used: N" and the copied line
+"Stars xN". The headless line is unchanged.
+
 ## A Windows backend
 
 The core, the engine, the overlay and the API adapter are plain Go. A port of msct to
@@ -476,8 +503,8 @@ Checked by `task arch` in every phase.
 ## Threading model
 
 - **The engine goroutine is the only owner of the stateful domain objects**: `Screen`,
-  `GameWindow`, `TextReader`, `Session` (with its `ExpTracker`, `MesoTracker` and
-  `PotionTracker`), `Journal`
+  `GameWindow`, `TextReader`, `Session` (with its `ExpTracker`, `MesoTracker`,
+  `PotionTracker` and `StarTracker`), `Journal`
   and `Watch`. No
   mutexes in the core, and no lock is ever held across a port call.
 - **Three domain objects are stateless** (they hold only a port) and are therefore safe to

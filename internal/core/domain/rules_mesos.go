@@ -306,7 +306,7 @@ func defaultGlyphRules() GlyphRules {
 func defaultMesosRules() MesosRules {
 	return MesosRules{
 		InnerHeight: 14,
-		LineWidths:  []int{144, 92},
+		LineWidths:  []int{inventoryLineWidth, shopLineWidth},
 		FrameMin:    10,
 		MaxBoxes:    4,
 		PeakTries:   12,

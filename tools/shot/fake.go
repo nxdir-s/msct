@@ -358,19 +358,20 @@ func unwritten() *valobj.Snapshot {
 // two, three and four on one day, solo lines, an estimated one, a line
 // whose party size and mesos were never read, notes, a long name, and a
 // line from last year. The party sizes and the newest solo line had their
-// potions counted, with no price set.
+// potions counted, with no price set. Two party sizes and the solo line of
+// Dec 10 counted throwing stars too.
 func someEntries() []entity.Entry {
 	return []entity.Entry{
 		{ID: 21, Date: "2026-12-12", Map: "Mushroom Meadow II", Level: 27, Job: "Bandit", Party: 1, Exp: 6429, Seconds: 1500, Mesos: 18090, MesosSeconds: 1500,
 			Potions: map[string]int{"Red Potion": 48, "Blue Potion": 12}, PotionSeconds: 1500},
 		{ID: 20, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 4, Exp: 21400, Seconds: 2100, Mesos: 9100, MesosSeconds: 2100,
-			Potions: map[string]int{"Orange Potion": 64, "Blue Potion": 20, "Pizza": 6}, PotionSeconds: 2100},
+			Potions: map[string]int{"Orange Potion": 64, "Blue Potion": 20, "Pizza": 6}, PotionSeconds: 2100, Stars: 1460, StarSeconds: 2100},
 		{ID: 19, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 2, Exp: 5100, Seconds: 900, Mesos: 4800, MesosSeconds: 900,
 			Note: "Two of us on the lower floor. The top platform was taken.", Potions: map[string]int{"Orange Potion": 30}, PotionSeconds: 900},
 		{ID: 18, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 3, Exp: 7300, Seconds: 900, Mesos: 3900, MesosSeconds: 900,
-			Potions: map[string]int{"Orange Potion": 25, "Blue Potion": 9}, PotionSeconds: 900},
+			Potions: map[string]int{"Orange Potion": 25, "Blue Potion": 9}, PotionSeconds: 900, Stars: 520, StarSeconds: 900},
 		{ID: 17, Date: "2026-12-10", Map: "Old Quarry Road", Level: 25, Job: "Bandit", Party: 1, Exp: 9800, Seconds: 3900, Mesos: 22100, MesosSeconds: 3600,
-			Note: "Quiet in the morning."},
+			Note: "Quiet in the morning.", Stars: 2875, StarSeconds: 3600},
 		{ID: 16, Date: "2026-12-09", Map: "Lantern Marsh", Level: 24, Job: "Bandit", Party: 1, Exp: 4100, Seconds: 600, Estimated: true, Mesos: 2600, MesosSeconds: 600},
 		{ID: 15, Date: "2026-12-09", Map: "The Road Beyond The Far Side Of The Forgotten Forest Of Evening Mist III", Level: 24, Job: "Bandit", Party: 1,
 			Exp: 3050, Seconds: 300, Mesos: 1200, MesosSeconds: 300},

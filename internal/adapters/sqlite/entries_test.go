@@ -68,6 +68,11 @@ func TestSchemaIsAtVersionTwo(t *testing.T) {
 	require.NoError(t, db.read.QueryRowContext(ctx,
 		"SELECT count(*) FROM pragma_table_info('entries') WHERE name = 'estimated'").Scan(&column))
 	assert.Equal(t, 1, column)
+
+	// The throwing stars' columns are in 0001's entries table.
+	require.NoError(t, db.read.QueryRowContext(ctx,
+		"SELECT count(*) FROM pragma_table_info('entries') WHERE name IN ('stars', 'star_seconds') AND \"notnull\" = 1").Scan(&column))
+	assert.Equal(t, 2, column)
 }
 
 // Every field of an entry comes back as it went in, after an insert and
@@ -99,11 +104,15 @@ func TestEntryRoundTrip(t *testing.T) {
 	assert.Equal(t, "quiet channel", back.Note)
 	assert.Equal(t, "Rocky Road Il", back.MapRead)
 	assert.Equal(t, int64(1_797_000_000_123), back.Updated.UnixMilli())
+	assert.Equal(t, int64(1234), back.Stars)
+	assert.InDelta(t, 1500.5, back.StarSeconds, 0)
 
 	plain := byID(t, got, bare.ID)
 	assert.False(t, plain.Estimated)
 	assert.Equal(t, map[string]int{}, plain.Potions, "no potions is an empty map, not nil")
 	assert.True(t, plain.Updated.IsZero())
+	assert.Zero(t, plain.Stars)
+	assert.Zero(t, plain.StarSeconds, "stars not counted")
 	assert.Equal(t, "", plain.MapRead)
 	assert.Equal(t, "", plain.Note)
 
@@ -113,6 +122,7 @@ func TestEntryRoundTrip(t *testing.T) {
 		Date: "2026-12-12", Map: "Ant Tunnel II", MapRead: "Ant Tunne1 II", Level: 28, Job: "Cleric", Party: 3,
 		Exp: 7000, Seconds: 1800.25, Estimated: false, Mesos: 2000, MesosSeconds: 1700.5, PotionCost: 90,
 		Potions: map[string]int{"Orange Potion": 2}, PotionSeconds: 1750.75, Note: "busy channel",
+		Stars: 4321, StarSeconds: 1699.25,
 		Updated: time.UnixMilli(1_797_000_360_456),
 	}
 	require.NoError(t, db.SaveEntry(ctx, &changed))

@@ -44,6 +44,9 @@ const (
 	// used: the bar may simply have been out of sight.
 	textPotionsUsed string = "Potions used: "
 	textNoneCounted string = "No potions counted"
+
+	// textStarsUsed leads the selected line's throwing stars.
+	textStarsUsed string = "Throwing stars used: "
 )
 
 // logKey names one row of the log's table, so that the same row can be
@@ -338,6 +341,7 @@ func merged(entries []entity.Entry) entity.Entry {
 	m := entries[0]
 	m.Exp, m.Seconds, m.Mesos, m.MesosSeconds, m.PotionCost, m.PotionSeconds = 0, 0, 0, 0, 0, 0
 	m.Potions = nil
+	m.Stars, m.StarSeconds = 0, 0
 
 	for i := range entries {
 		e := &entries[i]
@@ -349,6 +353,8 @@ func merged(entries []entity.Entry) entity.Entry {
 		m.MesosSeconds += e.MesosSeconds
 		m.PotionCost += e.PotionCost
 		m.PotionSeconds += e.PotionSeconds
+		m.Stars += e.Stars
+		m.StarSeconds += e.StarSeconds
 
 		for name, n := range e.Potions {
 			if m.Potions == nil {
@@ -385,6 +391,19 @@ func potionsUsedText(e *entity.Entry) string {
 	}
 
 	return textPotionsUsed + strings.Join(names, potionJoin)
+}
+
+// starsUsedText is what the log panel says about a line's throwing stars,
+// as in "Throwing stars used: 1,234", 0 included. It is empty when they
+// were not counted (Settings > Throwing stars off, the Use tab never read
+// clearly, or a line from before stars were counted), so that nothing is
+// shown.
+func starsUsedText(e *entity.Entry) string {
+	if e.StarSeconds <= 0 {
+		return ""
+	}
+
+	return textStarsUsed + groupDigits(e.Stars)
 }
 
 // groupRow is the log table's cells for a map's party sizes together, such
@@ -519,6 +538,23 @@ func (l *logLine) potions() string {
 	sum := merged(l.entries)
 
 	return potionsUsedText(&sum)
+}
+
+// stars is what the panel says about the selected row's throwing stars
+// (starsUsedText): a line's own, and for a party row those of every party
+// size together, as its potions.
+func (l *logLine) stars() string {
+	if len(l.entries) == 0 {
+		return ""
+	}
+
+	if len(l.entries) == 1 {
+		return starsUsedText(&l.entries[0])
+	}
+
+	sum := merged(l.entries)
+
+	return starsUsedText(&sum)
 }
 
 // deleteQuestion is what is asked before the row's lines are deleted.

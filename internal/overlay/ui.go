@@ -883,6 +883,8 @@ func (u *ui) act(ctx context.Context, id string) {
 		u.save(ctx, func(s *entity.Settings) { s.UIScale = scaleStep(s.UIScale, -1) })
 	case idPotions:
 		u.save(ctx, func(s *entity.Settings) { s.PotionsOn = !s.PotionsOn })
+	case idStars:
+		u.save(ctx, func(s *entity.Settings) { s.StarsOn = !s.StarsOn })
 	case idPrices:
 		u.show(ctx, ViewPrices)
 	case idHotkeys:

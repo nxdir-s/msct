@@ -13,7 +13,7 @@
 // the window list while there is no game; every panel lifted onto the
 // game's interface, also at Size 200% on a 1280 x 720 game, and in the log
 // a party row and then a line of its own selected, to show their potion
-// counts; the row of the last five minutes not known yet, falling and
+// counts, and a line that counted throwing stars; the row of the last five minutes not known yet, falling and
 // steady. The script
 // clicks through the views the way a user would, from inside the overlay
 // (no input is sent to the system), and after each step takes a picture of
@@ -226,23 +226,27 @@ func scenes() []scene {
 		{"34-log-party-row-open", show(nil, "row:1")},
 		// A line of its own selected: its own potions under its buttons.
 		{"35-log-solo-line-potions", show(nil, "row:0")},
-		{"36-capture-lifted", func(api *fakeAPI, d *overlay.Director) string {
+		// A line that counted throwing stars: how many were thrown, under
+		// its potions (none here). The party row is still open from 34, so
+		// the solo line under it is the sixth row.
+		{"36-log-line-stars", show(nil, "row:5")},
+		{"37-capture-lifted", func(api *fakeAPI, d *overlay.Director) string {
 			home(d)
 			api.capture = cropCapture()
 
 			return clicks(d, "settings", "capture")
 		}},
-		{"37-hotkeys-lifted", func(_ *fakeAPI, d *overlay.Director) string {
+		{"38-hotkeys-lifted", func(_ *fakeAPI, d *overlay.Director) string {
 			home(d)
 
 			return clicks(d, "settings", "hotkeys")
 		}},
-		{"38-prices-lifted", func(_ *fakeAPI, d *overlay.Director) string {
+		{"39-prices-lifted", func(_ *fakeAPI, d *overlay.Director) string {
 			home(d)
 
 			return clicks(d, "settings", "prices")
 		}},
-		{"39-pick-lifted", func(_ *fakeAPI, d *overlay.Director) string {
+		{"40-pick-lifted", func(_ *fakeAPI, d *overlay.Director) string {
 			home(d)
 
 			return clicks(d, "settings", "pick")
@@ -250,7 +254,7 @@ func scenes() []scene {
 		// A 1280 x 720 game at Size 200%: the settings are taller than the
 		// room over the interface and keep to the game's top; the card is
 		// shrunk to fit the strip.
-		{"40-settings-1280x720-size-200", func(api *fakeAPI, d *overlay.Director) string {
+		{"41-settings-1280x720-size-200", func(api *fakeAPI, d *overlay.Director) string {
 			home(d)
 			api.setDock(gameDock(1280, 720, 720.0/768))
 
@@ -264,12 +268,12 @@ func scenes() []scene {
 
 			return ""
 		}},
-		{"41-card-1280x720-size-200", func(_ *fakeAPI, d *overlay.Director) string {
+		{"42-card-1280x720-size-200", func(_ *fakeAPI, d *overlay.Director) string {
 			home(d)
 
 			return ""
 		}},
-		{"42-card-size-60", func(api *fakeAPI, _ *overlay.Director) string {
+		{"43-card-size-60", func(api *fakeAPI, _ *overlay.Director) string {
 			api.setDock(regular)
 			api.change(func(s *entity.Settings) { s.UIScale = 60 })
 
@@ -277,28 +281,28 @@ func scenes() []scene {
 		}},
 		// A game too narrow for a strip: the card lifted over the
 		// interface, with its drawer, and a panel.
-		{"43-lifted-card-800x600", func(api *fakeAPI, _ *overlay.Director) string {
+		{"44-lifted-card-800x600", func(api *fakeAPI, _ *overlay.Director) string {
 			api.setDock(gameDock(800, 600, 1))
 			api.change(func(s *entity.Settings) { s.UIScale = 100 })
 
 			return ""
 		}},
-		{"44-lifted-drawer-800x600", show(nil, "drawer")},
-		{"45-lifted-settings-800x600", show(nil, "drawer-close", "settings")},
+		{"45-lifted-drawer-800x600", show(nil, "drawer")},
+		{"46-lifted-settings-800x600", show(nil, "drawer-close", "settings")},
 		// The row of the last five minutes: not known yet while the
 		// session rate is, falling, steady; and left off a narrow card at
 		// Size 200% on a short game.
-		{"46-regular-recent-not-known", func(api *fakeAPI, d *overlay.Director) string {
+		{"47-regular-recent-not-known", func(api *fakeAPI, d *overlay.Director) string {
 			home(d)
 			api.setDock(regular)
 			api.snap = recentUnknown()
 
 			return ""
 		}},
-		{"47-regular-recent-falling", show(recentFalling)},
-		{"48-regular-recent-steady", show(recentSteady)},
-		{"49-wide-recent-falling", on(wide, recentFalling)},
-		{"50-narrow-size-200-short-game", func(api *fakeAPI, _ *overlay.Director) string {
+		{"48-regular-recent-falling", show(recentFalling)},
+		{"49-regular-recent-steady", show(recentSteady)},
+		{"50-wide-recent-falling", on(wide, recentFalling)},
+		{"51-narrow-size-200-short-game", func(api *fakeAPI, _ *overlay.Director) string {
 			api.setDock(gameDock(942, 360, 360.0/768))
 			api.snap = hunting()
 			api.change(func(s *entity.Settings) { s.UIScale = 200 })

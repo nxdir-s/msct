@@ -29,6 +29,7 @@ func TestEmbeddedFiles(t *testing.T) {
 		"fonts_v2/potion_count.json",
 		"party_shapes.json",
 		"potion_table.json",
+		"star_table.json",
 	}
 
 	got := []string{}

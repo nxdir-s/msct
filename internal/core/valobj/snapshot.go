@@ -135,6 +135,9 @@ type Snapshot struct {
 	// potions used over that stretch cost more than nothing.
 	Net      int64
 	NetKnown bool
+	// StarsOn is true while throwing stars are counted (Settings >
+	// Throwing stars). They are only shown in the log (LogFeed.Stars).
+	StarsOn bool
 
 	// Map, Job and Party describe where and how the session is running.
 	// Party is the party size: 1 alone, 2 to 6 in a party, zero while it

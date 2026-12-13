@@ -97,6 +97,27 @@ type LogFeed struct {
 	// Potions is the potion tracker's running totals as the log takes
 	// them.
 	Potions LogPotions
+	// Stars is the star tracker's running total as the log takes it.
+	Stars LogStars
+}
+
+// LogStars is the throwing stars used since the session's start, as the log
+// takes them: a stretch's own are the difference between the reading at
+// its end and the one at its start, both seen in the inventory.
+type LogStars struct {
+	// Counted is false while stars are not counted (switched off): a
+	// stretch then has no star count, which is not a count of zero.
+	Counted bool
+	// Known is false until the Use tab has been read with certainty since
+	// the last reset: Used and SeenAt mean nothing then.
+	Known bool
+	// Used is the stars thrown so far, and SeenAt when the Use tab was
+	// last read with certainty, however long ago.
+	Used   int64
+	SeenAt time.Time
+	// Epoch counts the tracker's resets and the switch's flips: readings
+	// from different epochs cannot be subtracted from each other.
+	Epoch int
 }
 
 // LogPotions is the potions used since the session's start and what they

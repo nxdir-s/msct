@@ -155,6 +155,44 @@ msct reads the items and their counts in your quick slots.
 - **Potions** in Settings switches the counting off; what is used meanwhile is not counted
   when it is switched back on.
 
+## Throwing stars
+
+msct reads the throwing stars in your inventory's **Use** tab, while the inventory is open on
+that tab and scrolled to the top.
+
+- The grid is found from the inventory's mesos box (never a shop's), and placed on the white
+  lines between the slots. Another tab open, the grid scrolled, or no grid where the box puts
+  it, and nothing is read.
+- Each slot's icon is held against all 11 throwing stars of the game: Subi, Wolbi, Mokbi,
+  Kumbi, Tobi, Ilbi and Hwabi Throwing Stars, Steely Throwing Knives, Snowball, Wooden Top
+  and Icicle. A slot that is clearly a star is counted; one that is clearly something else is
+  left alone; one msct cannot tell (the cursor over it, a window over it, an icon it does not
+  know that looks like a star) makes that whole look count for nothing, rather than a wrong
+  total. So does a count it cannot read for sure.
+- Kumbi, Tobi, Mokbi and Wolbi are known from the owner's own screen. The other seven are
+  known only from their item icons, drawn the way the inventory shows them, which is less
+  certain: in odd cases (another interface size, the game's filter, a stack of 1,000 or
+  more) a slot of those can still make the look unclear, and nothing is counted for it.
+- The inventory is read about once a second. A reading is believed when **two looks in a
+  row** show the same stacks with the same counts.
+- Stars are **used** when a stack's count drops in its slot, between two believed readings,
+  while the session's clock runs: the sum of those drops, but never more than the whole
+  count dropped, and never more than **6 a second** since the last reading **plus 20** (a
+  misread of a hundred is not a hundred stars).
+- A stack that moves to another slot, disappears (dropped or sold), or changes kind, and a
+  count that rises (a recharge, a purchase or a pickup), is not use. An empty stack stays in
+  its slot as 0.
+- While the clock is paused, while a shop, storage or trade window is open, and across a
+  flip of the switch, nothing is counted: the next believed reading is a new start. Reset
+  and a new map start the stars over, as they do the mesos.
+- Stars thrown while the inventory is closed are counted at the next reading, in the stretch
+  where the inventory is next read, as mesos are.
+- Each log line keeps the stars of its stretches. Click it to see "Throwing stars used:
+  1,234" under its potions (0 when it counted and none were thrown; nothing when they were
+  not counted). A party row shows every party size together.
+- **Copy line** carries them as "Stars x1234", after the potions. The headless line does not.
+- **Throwing stars** in Settings switches the counting off; it is on by default.
+
 ## When msct declines to read
 
 msct would rather show nothing than a wrong number. It says so on the card:
@@ -168,6 +206,7 @@ msct would rather show nothing than a wrong number. It says so on the card:
 | "Can't see the map name. Is the minimap open?" | The minimap or its name box is closed or covered | Open the minimap; after 45 seconds the session pauses |
 | The EXP stays the same while you hunt | The readings did not agree with the level (a misread), so they were ignored | Usually a moment of a covered or animated bar; it recovers by itself |
 | "Open your inventory" | The mesos count has not been seen yet | Open the inventory once |
+| No "Throwing stars used" on a log line | The stars were not counted: the Use tab was not open (or not scrolled to the top) at two looks of the stretch, a slot could not be told, or the switch is off | Open the inventory on Use now and then while you hunt |
 | Mesos "left out" | The count changed at a shop, storage or trade, or jumped without a reason | Nothing: that is on purpose |
 | Party size with "?" | The party list is covered or unclear; the last size is kept for a moment | Uncover the party list |
 | A map name that is wrong | Vision misread it, and msct has no list of maps to correct it | Rename the line in the log; the name is remembered |

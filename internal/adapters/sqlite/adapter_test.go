@@ -42,6 +42,7 @@ func someEntry() entity.Entry {
 		Date: "2026-12-11", Map: "Rocky Road II", MapRead: "Rocky Road Il", Level: 27, Job: "Bandit", Party: 1,
 		Exp: 6429, Seconds: 1500, Mesos: 1338, MesosSeconds: 1480.5, PotionCost: 2200,
 		Potions: map[string]int{"Red Potion": 30, "Blue Potion": 3}, PotionSeconds: 1500, Note: "quiet channel",
+		Stars: 1234, StarSeconds: 1500.5,
 		Updated: time.UnixMilli(1_797_000_000_123),
 	}
 }

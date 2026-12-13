@@ -205,6 +205,11 @@ type Session struct {
 	netReadAt float64
 	netSet    bool
 
+	// stars counts the throwing stars used, read from the inventory's Use
+	// tab, while starsOn (Settings.StarsOn).
+	stars   *StarTracker
+	starsOn bool
+
 	// party is the party size, 1 (the default) until a size was read
 	// twice in a row, which partyRead says; partySeen is the size the
 	// last party looks read and partyLooks how many of them in a row.
@@ -250,6 +255,7 @@ func NewSession(rules Rules, levels ports.Levels, opts ...SessionOption) *Sessio
 		meso:        NewMesoTracker(rules),
 		potions:     NewPotionTracker(rules),
 		potionRules: rules.Potions,
+		stars:       NewStarTracker(rules),
 		logRun:      true,
 		party:       1,
 	}
@@ -274,6 +280,18 @@ func (s *Session) SetPotions(on bool, prices map[string]int64) {
 		s.potions.Pause()
 		s.barUnseen = false
 	}
+}
+
+// SetStars switches the counting of throwing stars on or off
+// (Settings.StarsOn). A flip starts the tracker's looks over: nothing thrown
+// while it was off counts, and the log never subtracts across it.
+func (s *Session) SetStars(on bool) {
+	if on == s.starsOn {
+		return
+	}
+
+	s.starsOn = on
+	s.stars.Switch()
 }
 
 // Start starts or resumes counting at now. The numbers are for the map the
@@ -525,10 +543,13 @@ func (s *Session) Reset() {
 }
 
 // resetMoney forgets the mesos, the potions used and the net's stretch
-// together, so the net always covers one stretch of both.
+// together, so the net always covers one stretch of both, and the stars
+// used with them: after a reset or on a new map the inventory is read again
+// for a new start.
 func (s *Session) resetMoney() {
 	s.meso.Reset()
 	s.potions.Reset()
+	s.stars.Reset()
 	s.netBase, s.netEnd, s.netReadAt, s.netSet = nil, nil, 0, false
 }
 
@@ -630,6 +651,19 @@ func (s *Session) observePotions(r *valobj.Reading, now time.Time) {
 	}
 }
 
+// observeStars hands a look at the inventory's Use tab to the star tracker,
+// which counts only while the EXP clock runs and never across a shop,
+// storage or trade window. With stars off it is not fed at all: the switch
+// starts its looks over when it comes back on.
+func (s *Session) observeStars(r *valobj.Reading, now time.Time) {
+	if !s.starsOn {
+		return
+	}
+
+	s.stars.SetWindow(r.Window)
+	s.stars.Observe(r.Stars, now, s.exp.Running())
+}
+
 // observeParty takes in a look at the party list: a size is believed once
 // two looks in a row read it. A size held while the list cannot be read
 // counts as read; an unclear list says nothing.
@@ -676,6 +710,7 @@ func (s *Session) observe(r *valobj.Reading, now time.Time) valobj.ObserveResult
 
 	s.observeMesos(r, now)
 	s.observePotions(r, now)
+	s.observeStars(r, now)
 	s.observeParty(r)
 
 	waited = s.waiting
@@ -1042,6 +1077,12 @@ func (s *Session) Snapshot(now time.Time) valobj.Snapshot {
 
 	if s.potionsOn {
 		snap.Log.Potions = valobj.LogPotions{Counted: true, Used: snap.Potions, Cost: snap.PotionCost}
+	}
+
+	snap.StarsOn = s.starsOn
+	if s.starsOn {
+		snap.Log.Stars = s.stars.ForLog()
+		snap.Log.Stars.Counted = true
 	}
 
 	pill := s.state(now, snap.Level)

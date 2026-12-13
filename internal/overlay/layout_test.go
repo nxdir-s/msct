@@ -291,19 +291,23 @@ func partyEntries() []entity.Entry {
 // potionEntries is partyEntries with potions counted: the party of four
 // priced, the party of three drinking only what has no price, the solo line
 // priced without its mesos read, and one line of huge numbers. Each line's
-// counts agree with its cost, so none has a cost and no potions.
+// counts agree with its cost, so none has a cost and no potions. The party
+// of four and the huge line counted throwing stars too, and the solo line
+// counted none thrown.
 func potionEntries() []entity.Entry {
 	entries := partyEntries()
 	entries[0].PotionCost, entries[0].PotionSeconds = 1_800, 600
 	entries[0].Potions = map[string]int{"Red Potion": 24, "Blue Potion": 3}
+	entries[0].Stars, entries[0].StarSeconds = 1_234, 600
 	entries[2].PotionCost, entries[2].PotionSeconds = 0, 300
 	entries[2].Potions = map[string]int{"Orange Potion": 7}
 	entries[3].PotionCost, entries[3].PotionSeconds, entries[3].MesosSeconds = 600, 1500, 0
 	entries[3].Potions = map[string]int{"Red Potion": 12}
+	entries[3].Stars, entries[3].StarSeconds = 0, 1500
 
 	return append(entries, entity.Entry{ID: 5, Date: "2026-09-28", Map: "Old Quarry Road", Level: 199, Job: "Crossbowman", Party: 1,
 		Exp: 9_000_000_000, Seconds: 60, Mesos: 2_000_000_000, MesosSeconds: 60, PotionCost: 9_000_000_000_000, PotionSeconds: 1,
-		Potions: map[string]int{"Power Elixir": 1_000_000_000}})
+		Potions: map[string]int{"Power Elixir": 1_000_000_000}, Stars: 9_000_000_000_000, StarSeconds: 1})
 }
 
 // manyPotions is one solo line that used eight kinds of potions, so that what
@@ -314,7 +318,8 @@ func manyPotions() []entity.Entry {
 		Potions: map[string]int{
 			"Red Potion": 1204, "Orange Potion": 310, "White Potion": 96, "Blue Potion": 140,
 			"Mana Elixir": 22, "Elixir": 8, "Power Elixir": 3, "Pizza": 41,
-		}}}
+		},
+		Stars: 4_321, StarSeconds: 1800}}
 }
 
 // logOf is the log panel's state for entries, with the party rows in open
@@ -870,7 +875,7 @@ func TestSettingsPanelLayout(t *testing.T) {
 	assert.Subset(t, labelTexts(scene), []string{"Settings", "Transparency", "20%", "Size", "100%",
 		"Pause after no EXP for", "s", "No Reset: keep numbers across maps", "Log this run"})
 	assert.ElementsMatch(t, []string{idDone, idOpacityDown, idOpacityUp, idScaleDown, idScaleUp, idGap, idNoReset, idLogRun, idPotions,
-		idPrices, idHotkeysOn, idHotkeys, idLog, idCapture, idPick, idData, idQuit},
+		idPrices, idStars, idHotkeysOn, idHotkeys, idLog, idCapture, idPick, idData, idQuit},
 		scene.IDs())
 
 	// No shapes and no always-on-top: the card docks on the game, always
@@ -1253,14 +1258,23 @@ func TestLogPanelSelection(t *testing.T) {
 	assert.Greater(t, used.Rect.Y, buttonByID(t, scene, idCopy).Rect.Bottom())
 	assert.Less(t, used.Rect.Y, labelWith(t, scene, "measured over").Rect.Y)
 
+	// Its throwing stars, counted and none thrown, under the potions.
+	stars := labelWith(t, scene, textStarsUsed)
+	assert.Equal(t, "Throwing stars used: 0", stars.Text)
+	assert.Equal(t, kit.DefaultTheme().Dim, stars.Color)
+	assert.Greater(t, stars.Rect.Y, used.Rect.Y)
+	assert.Less(t, stars.Rect.Y, labelWith(t, scene, "measured over").Rect.Y)
+
 	potions.sel = 0
 	scene = logScene(t, hunting(), potions)
 	assert.Equal(t, "Potions used: Blue Potion ×3 · Orange Potion ×7 · Red Potion ×24", labelWith(t, scene, "Potions used: ").Text)
+	assert.Equal(t, "Throwing stars used: 1,234", labelWith(t, scene, textStarsUsed).Text, "the party row: the sizes that counted them")
 
 	potions.sel = 1
 	scene = logScene(t, hunting(), potions)
 	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used",
 		"the party of two's potions were not counted")
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), textStarsUsed, "nor its stars")
 
 	potions.sel, potions.mode = 4, logRename
 	scene = logScene(t, hunting(), potions)
@@ -1323,6 +1337,21 @@ func TestSettingsPotionsSection(t *testing.T) {
 
 	st.settings.PotionsOn = false
 	assert.False(t, toggleByID(t, Layout(testFonts(t), kit.DefaultTheme(), &st), idPotions).On)
+}
+
+// The settings' throwing stars section: one switch, on by default, under
+// the potions.
+func TestSettingsStarsSection(t *testing.T) {
+	st := state{view: ViewSettings, card: NewCard(tracking()), settings: entity.DefaultSettings()}
+	scene := Layout(testFonts(t), kit.DefaultTheme(), &st)
+
+	assert.Subset(t, labelTexts(scene), []string{"THROWING STARS", "Count throwing stars used"})
+	assert.True(t, toggleByID(t, scene, idStars).On)
+	assert.Greater(t, toggleByID(t, scene, idStars).Rect.Y, buttonByID(t, scene, idPrices).Rect.Bottom(), "under the potions")
+	assert.Less(t, toggleByID(t, scene, idStars).Rect.Bottom(), toggleByID(t, scene, idHotkeysOn).Rect.Y, "over the hotkeys")
+
+	st.settings.StarsOn = false
+	assert.False(t, toggleByID(t, Layout(testFonts(t), kit.DefaultTheme(), &st), idStars).On)
 }
 
 // The price editor: a row for each item with its default price and a field

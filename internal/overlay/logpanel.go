@@ -297,6 +297,11 @@ func (b *builder) logPanel() {
 			y = b.paragraph(side+3, y, room-6, potions, b.theme.Dim)
 		}
 
+		// And its throwing stars, when they were counted.
+		if stars := line.stars(); len(stars) != 0 {
+			y = b.paragraph(side+3, y, room-6, stars, b.theme.Dim)
+		}
+
 		hint = line.hint()
 	}
 

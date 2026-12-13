@@ -66,6 +66,9 @@ type Settings struct {
 	// own prices by item name, in mesos.
 	PotionsOn    bool
 	PotionPrices map[string]int64
+	// StarsOn counts the throwing stars used, read from the inventory's
+	// Use tab, for the log.
+	StarsOn bool
 }
 
 // DefaultSettings is what a first launch starts with.
@@ -78,6 +81,7 @@ func DefaultSettings() Settings {
 		Hotkeys:      DefaultHotkeys(),
 		PotionsOn:    true,
 		PotionPrices: map[string]int64{},
+		StarsOn:      true,
 	}
 }
 

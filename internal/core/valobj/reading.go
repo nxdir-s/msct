@@ -376,6 +376,36 @@ type PotionLook struct {
 	Slots  []SlotRead
 }
 
+// StarSlot is one slot of the inventory's Use grid that holds throwing
+// stars, as read.
+type StarSlot struct {
+	// Index is the slot's place in the visible grid: row * columns +
+	// column, from the top left.
+	Index int
+	Rect  Rect
+	// Kind is the star's name as the star table gives it.
+	Kind string
+	// Count is the number shown, 0 included.
+	Count int
+}
+
+// StarLook is what a look at the inventory's Use tab saw of the throwing
+// stars in it. Status is LookNone when the part did not run, LookOK when
+// every slot was told with certainty, LookNotFound when there is no Use
+// grid to read (another tab, a scrolled grid, a layout not found) and
+// LookUnclear when some slot could not be told or counted. Slots and Total
+// are only meaningful with LookOK.
+type StarLook struct {
+	Status LookStatus
+	// Slots holds the star slots in the order of the grid, and Total the
+	// sum of their counts.
+	Slots []StarSlot
+	Total int
+	// Why says, in a few words, why there is no answer; empty with one.
+	// For diagnosis.
+	Why string
+}
+
 // FilterState is the game's "Default Ratio (Filter Applied)" display option
 // as a look saw it. With the filter on the interface is smoothed, and the
 // readers use sharpened glyphs.
@@ -525,6 +555,11 @@ type Reading struct {
 	// Potions is what the look saw of the potion bar; Looked is false on
 	// a look that did not look (every few seconds).
 	Potions PotionLook
+	// Stars is what the look saw of the throwing stars in the inventory's
+	// Use tab; its Status is LookNone on a look that did not look (no
+	// inventory box read at this look, a money window open, or not yet
+	// time).
+	Stars StarLook
 
 	// Map is the map name the minimap shows, set at the look that read it
 	// and empty at every other: a name is read when the minimap's text

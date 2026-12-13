@@ -39,6 +39,11 @@ type Entry struct {
 	PotionCost    int64
 	Potions       map[string]int
 	PotionSeconds float64
+	// Stars is the throwing stars used over StarSeconds: the time between
+	// the two looks at the inventory they were counted from. StarSeconds
+	// above 0 means the stars were counted (a count of 0 included).
+	Stars       int64
+	StarSeconds float64
 
 	Note string
 	// Updated is when the entry was last written.

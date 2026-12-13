@@ -34,6 +34,10 @@ type Rules struct {
 	Party   PartyRules
 	Potion  PotionRules
 	Potions PotionTrackerRules
+	// Stars reads the inventory's Use tab and StarTrack counts the
+	// throwing stars used (Phase 14).
+	Stars     StarRules
+	StarTrack StarTrackerRules
 }
 
 // GlyphHeightAt is one measurement of the EXP digit height: digits Height
@@ -530,6 +534,10 @@ type ScreenRules struct {
 	// PotionNoBarSeconds while there was no bar at the last look.
 	PotionSeconds      float64
 	PotionNoBarSeconds float64
+	// The inventory's Use tab is read for throwing stars at most every
+	// StarsSeconds, at a look that read the inventory's mesos box with no
+	// shop, storage or trade window open.
+	StarsSeconds float64
 }
 
 // DefaultRules is the values production runs with.
@@ -761,6 +769,7 @@ func DefaultRules() Rules {
 			JobRetrySeconds:        10,
 			PotionSeconds:          3,
 			PotionNoBarSeconds:     9,
+			StarsSeconds:           1,
 		},
 		Shape:  defaultShapeRules(),
 		Badge:  defaultBadgeRules(),
@@ -779,5 +788,8 @@ func DefaultRules() Rules {
 		Party:   defaultPartyRules(),
 		Potion:  defaultPotionRules(),
 		Potions: defaultPotionTrackerRules(),
+
+		Stars:     defaultStarRules(),
+		StarTrack: defaultStarTrackerRules(),
 	}
 }

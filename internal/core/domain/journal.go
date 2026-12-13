@@ -60,6 +60,10 @@ type Journal struct {
 	// counted.
 	pot0    valobj.LogPotions
 	hasPot0 bool
+	// star0 is the throwing stars look as the stretch began, while they
+	// are counted: as the mesos, a look within MesoStartSeconds of it.
+	star0    valobj.LogStars
+	hasStar0 bool
 	// estimated: some of the stretch's EXP was estimated from a % alone.
 	estimated bool
 
@@ -98,6 +102,7 @@ func (j *Journal) ResetClock() {
 	j.blockParty, j.partySet = 0, false
 	j.meso0, j.hasMeso0 = valobj.LogMesos{}, false
 	j.pot0, j.hasPot0 = valobj.LogPotions{}, false
+	j.star0, j.hasStar0 = valobj.LogStars{}, false
 	j.estimated = false
 	// A stretch that could not be written is gone with the rest: there is
 	// nothing left to say about it.
@@ -200,6 +205,16 @@ func (j *Journal) tick(ctx context.Context, feed *valobj.LogFeed, now time.Time)
 		j.pot0, j.hasPot0 = feed.Potions, true
 	}
 
+	if j.hasStar0 && (!feed.Stars.Counted || j.star0.Epoch != feed.Stars.Epoch) {
+		// Reset or switched since: that look says nothing any more.
+		j.hasStar0 = false
+	}
+
+	if !j.hasStar0 && feed.Stars.Counted && feed.Stars.Known && feed.Stars.SeenAt.Sub(j.start).Seconds() >= -j.rules.MesoStartSeconds {
+		// The stars as the stretch began.
+		j.star0, j.hasStar0 = feed.Stars, true
+	}
+
 	// Hidden: the map may have changed, so nothing is saved yet.
 	if feed.Hidden || now.Sub(j.start).Seconds() < j.rules.BlockSeconds {
 		return nil
@@ -273,6 +288,13 @@ func (j *Journal) write(ctx context.Context, feed *valobj.LogFeed, now time.Time
 		stretch.PotionSeconds = stretch.Seconds
 	}
 
+	if s := &feed.Stars; j.hasStar0 && s.Counted && s.Known && s.Epoch == j.star0.Epoch && s.SeenAt.After(j.star0.SeenAt) {
+		// The stars thrown between the first look and the last, over the
+		// time between them.
+		stretch.Stars = max(0, s.Used-j.star0.Used)
+		stretch.StarSeconds = s.SeenAt.Sub(j.star0.SeenAt).Seconds()
+	}
+
 	if err := j.add(ctx, &stretch); err != nil {
 		j.problem = "The log can't be saved right now. Your last stretch is kept and saved when it can be."
 		j.retryAt = now.Add(time.Duration(j.rules.RetrySeconds * float64(time.Second)))
@@ -303,6 +325,8 @@ func (j *Journal) write(ctx context.Context, feed *valobj.LogFeed, now time.Time
 
 	j.meso0, j.hasMeso0 = feed.Mesos, feed.Mesos.Known && now.Sub(feed.Mesos.SeenAt).Seconds() < j.rules.MesoKeepSeconds
 	j.pot0, j.hasPot0 = feed.Potions, feed.Potions.Counted
+	j.star0 = feed.Stars
+	j.hasStar0 = feed.Stars.Counted && feed.Stars.Known && now.Sub(feed.Stars.SeenAt).Seconds() < j.rules.MesoKeepSeconds
 
 	return backupErr
 }
@@ -330,6 +354,8 @@ func (j *Journal) add(ctx context.Context, stretch *entity.Entry) error {
 		// stretches'.
 		e.PotionCost += stretch.PotionCost
 		e.PotionSeconds += stretch.PotionSeconds
+		e.Stars += stretch.Stars
+		e.StarSeconds += stretch.StarSeconds
 
 		for item, count := range stretch.Potions {
 			if e.Potions == nil {
@@ -704,6 +730,8 @@ func (j *Journal) rename(ctx context.Context, tx ports.DatabaseTx, id int64, nam
 		m.MesosSeconds += e.MesosSeconds
 		m.PotionCost += e.PotionCost
 		m.PotionSeconds += e.PotionSeconds
+		m.Stars += e.Stars
+		m.StarSeconds += e.StarSeconds
 		m.Estimated = m.Estimated || e.Estimated
 
 		for item, count := range e.Potions {

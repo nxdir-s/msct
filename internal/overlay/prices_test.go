@@ -98,6 +98,25 @@ func TestUIPotionsSwitch(t *testing.T) {
 	assert.Len(t, x.api.saved, 2)
 }
 
+// The throwing stars switch in the settings stores the setting the same
+// way.
+func TestUIStarsSwitch(t *testing.T) {
+	x := newUIUnderTest(t, nil)
+	x.click(idSettings)
+
+	x.api.settings.GameOwner = "Some Game"
+
+	x.click(idStars)
+	assert.False(t, x.lastSaved().StarsOn)
+	assert.Equal(t, "Some Game", x.lastSaved().GameOwner)
+	assert.False(t, toggleByID(t, x.u.scene, idStars).On)
+
+	x.click(idStars)
+	assert.True(t, x.lastSaved().StarsOn)
+	assert.True(t, toggleByID(t, x.u.scene, idStars).On)
+	assert.Len(t, x.api.saved, 2)
+}
+
 // The price editor lists the items with the prices the player set, takes a
 // typed price at Enter, an empty field for the default, and leaves what is
 // stored when the text is no price.

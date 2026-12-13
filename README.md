@@ -87,6 +87,8 @@ clock is running, until it has seen the count while it runs).
   when it is a loss. Potions drunk while the inventory is closed join it at the next look,
   with the mesos earned meanwhile. The log has a Net column. Click a log line to see how
   many of each potion it used; **Copy line** carries the counts too.
+- **Throwing stars.** Open the inventory on the Use tab now and then: msct reads each star
+  stack's count there, and a line of the log says how many stars it used.
 - **The map and the log.** The card shows the map on its top line. Leave the map and the
   session waits; your first EXP on another map starts fresh numbers for it. **No Reset**
   (in Settings) keeps one set of numbers across maps instead (the log line then names them
@@ -122,6 +124,7 @@ launch.
 | Log this run | Write this session's lines to the log |
 | Clicks pass through | Click-through, below; only with its hotkey on |
 | Potions | Count the potions used and what they cost; **Prices** sets what each item costs you |
+| Throwing stars | Count the throwing stars used, from the inventory's Use tab (on by default) |
 | Hotkeys | Switch them off or on; **Keys** chooses the key of each |
 | EXP log, View capture, Pick window | The panels above |
 | Data folder | Opens msct's data folder in the Finder |

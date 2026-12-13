@@ -283,6 +283,7 @@ func (w *Watch) applySettings(ctx context.Context, now time.Time) error {
 	w.session.SetGap(float64(stored.GapSeconds))
 	w.session.SetNoReset(stored.NoReset, w.settingsAt)
 	w.session.SetPotions(stored.PotionsOn, stored.PotionPrices)
+	w.session.SetStars(stored.StarsOn)
 
 	if stored.GameOwner != w.owner {
 		w.owner = stored.GameOwner

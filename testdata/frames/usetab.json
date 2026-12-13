@@ -1,0 +1,201 @@
+{
+ "about": "Crops of the inventory window (Use tab open, scrolled to the top) from four captures of the owner's game, 2x repeated pixels, at even capture coordinates (2116, 478). They hold no names. usetab_gh1, gh3 and gh4 are the same pixels; usetab_gh2 is the same picture captured about 0.93x darker. slots is what each of the 30 slots holds (index = row*5 + column), read by eye at full size; total is the stars in all.",
+ "frames": [
+  "usetab_gh1.png",
+  "usetab_gh2.png",
+  "usetab_gh3.png",
+  "usetab_gh4.png"
+ ],
+ "repeat": 2,
+ "mesos_box": {
+  "x": 34,
+  "y": 357,
+  "w": 189,
+  "h": 18,
+  "scale": 1.3203125,
+  "line_width": 144
+ },
+ "slots": [
+  {
+   "index": 0,
+   "item": "Tobi Throwing Stars",
+   "star": true,
+   "count": 0
+  },
+  {
+   "index": 1,
+   "item": "Kumbi Throwing Stars",
+   "star": true,
+   "count": 441
+  },
+  {
+   "index": 2,
+   "item": "Kumbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 3,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 4,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 5,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 6,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 7,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 8,
+   "item": "Mokbi Throwing Stars",
+   "star": true,
+   "count": 700
+  },
+  {
+   "index": 9,
+   "item": "Wolbi Throwing Stars",
+   "star": true,
+   "count": 500
+  },
+  {
+   "index": 10,
+   "item": "Wolbi Throwing Stars",
+   "star": true,
+   "count": 500
+  },
+  {
+   "index": 11,
+   "item": "Wolbi Throwing Stars",
+   "star": true,
+   "count": 500
+  },
+  {
+   "index": 12,
+   "item": "Wolbi Throwing Stars",
+   "star": true,
+   "count": 500
+  },
+  {
+   "index": 13,
+   "item": "Yellow Fruit",
+   "star": false,
+   "count": 12
+  },
+  {
+   "index": 14,
+   "item": "Yellow Fruit",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 15,
+   "item": "Yellow Fruit",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 16,
+   "item": "Kumbi Throwing Stars",
+   "star": true,
+   "count": 1
+  },
+  {
+   "index": 17,
+   "item": "Meat",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 18,
+   "item": "Meat",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 19,
+   "item": "White Bottle",
+   "star": false,
+   "count": 62
+  },
+  {
+   "index": 20,
+   "item": "White Bottle",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 21,
+   "item": "Cheese",
+   "star": false,
+   "count": 110
+  },
+  {
+   "index": 22,
+   "item": "Yellow Fruit",
+   "star": false,
+   "count": 100
+  },
+  {
+   "index": 23,
+   "item": "Orange Potion",
+   "star": false,
+   "count": 43
+  },
+  {
+   "index": 24,
+   "item": "Red Bottle",
+   "star": false,
+   "count": 14
+  },
+  {
+   "index": 25,
+   "item": "Pink Carton",
+   "star": false,
+   "count": 23
+  },
+  {
+   "index": 26,
+   "item": "Purple Vial",
+   "star": false,
+   "count": 5
+  },
+  {
+   "index": 27,
+   "item": "Magenta Vial",
+   "star": false,
+   "count": 3
+  },
+  {
+   "index": 28,
+   "item": "Red Vial",
+   "star": false,
+   "count": 2
+  },
+  {
+   "index": 29,
+   "item": "Orange Vial",
+   "star": false,
+   "count": 7
+  }
+ ],
+ "total": 7342
+}

@@ -24,6 +24,7 @@ const (
 	PartJob    string = "class"
 	PartParty  string = "party"
 	PartPotion string = "potions"
+	PartStars  string = "throwing stars"
 )
 
 // boxMesos is what the mesos box is called on a capture view
@@ -105,6 +106,15 @@ func WithPotions(potions ports.PotionReader) ScreenOption {
 	}
 }
 
+// WithStars adds the throwing stars part: the inventory's Use tab is read
+// right after the mesos part read the inventory's own mesos box, at most
+// every StarsSeconds.
+func WithStars(stars ports.StarReader) ScreenOption {
+	return func(s *Screen) {
+		s.stars = stars
+	}
+}
+
 // Screen takes one look at the game: one frame from the GameWindow, and
 // every reader part on it. It implements ports.Screen.
 //
@@ -129,6 +139,11 @@ func WithPotions(potions ports.PotionReader) ScreenOption {
 // part of the frame round it. The reader is v2, the only one, as
 // docs/plan.md decides. It never guesses whose box is whose: with two boxes
 // in the picture, or a trade window open, the look has no number.
+//
+// The throwing stars part reads the inventory's Use tab, placed from the
+// inventory's mesos box this look read, with no money window open, at most
+// every StarsSeconds. It is always on here; the session honours the
+// player's switch.
 //
 // Each part runs under a recover: a panic becomes *valobj.ErrPartFailed in
 // the Reading, the part rests for Rules.Screen.PartPauseSeconds, and the
@@ -266,6 +281,12 @@ type Screen struct {
 	barRuns    map[int]valobj.GlyphRun
 	potionNext time.Time
 
+	// The throwing stars part: the reader, the mesos box line width it
+	// reads beside (the inventory's) and when it reads next.
+	stars     ports.StarReader
+	starWidth int
+	starsNext time.Time
+
 	// The parts' guards.
 	expGuard    partGuard
 	filterGuard partGuard
@@ -276,6 +297,7 @@ type Screen struct {
 	jobGuard    partGuard
 	partyGuard  partGuard
 	potionGuard partGuard
+	starsGuard  partGuard
 }
 
 // NewScreen builds the screen from rules over the game window, the EXP
@@ -294,6 +316,7 @@ func NewScreen(rules Rules, window ports.GameWindow, exp ports.ExpReader, levels
 		client:      NewClientArea(rules),
 		repeatAfter: rules.Window.RepeatLooks,
 		repeat:      valobj.Repeat{N: 1},
+		starWidth:   rules.Stars.LineWidth,
 	}
 
 	for i := range opts {
@@ -340,6 +363,7 @@ func (s *Screen) forgetMesos() {
 	s.money, s.moneyUntil = valobj.MoneyNone, time.Time{}
 	s.mesosBox, s.mesosSpot, s.mesosInWindow = valobj.Rect{}, valobj.MesosSpot{}, false
 	s.mesosNext = time.Time{}
+	s.starsNext = time.Time{}
 }
 
 // ForgetLevel drops the level read from the badge: it belongs to what was
@@ -440,6 +464,7 @@ func (s *Screen) Look(ctx context.Context, now time.Time) (*valobj.Reading, erro
 	s.lookAtName(frame, now, reading)
 	s.lookAtLevel(frame, now, reading)
 	s.lookAtMesos(frame, now, reading)
+	s.lookAtStars(frame, now, reading)
 	s.lookAtMap(ctx, frame, now, reading)
 	s.lookAtJob(ctx, frame, now, reading)
 	s.lookAtParty(frame, now, reading)
@@ -652,6 +677,27 @@ func (s *Screen) lookAtMesos(frame *valobj.Frame, now time.Time, reading *valobj
 	// from nothing afterwards.
 	s.forgetMesos()
 	reading.Mesos, reading.Window, reading.MesosView = valobj.MesosLook{}, valobj.MoneyNone, nil
+}
+
+// lookAtStars runs the throwing stars part under its guard: only when this
+// look read the inventory's own mesos box (the Use grid is placed from it)
+// and no shop, storage or trade window is open, at most every
+// StarsSeconds. It reads the picture the look reads, thinned already.
+func (s *Screen) lookAtStars(frame *valobj.Frame, now time.Time, reading *valobj.Reading) {
+	box := reading.Mesos.Spot
+
+	switch {
+	case s.stars == nil, reading.Mesos.Status != valobj.LookOK, box.LineWidth != s.starWidth:
+		return
+	case s.money != valobj.MoneyNone, reading.Window != valobj.MoneyNone, now.Before(s.starsNext):
+		return
+	}
+
+	s.starsNext = now.Add(seconds(s.rules.StarsSeconds))
+
+	if !s.runPart(&s.starsGuard, PartStars, now, reading, func() { reading.Stars = s.stars.Read(frame, box, s.filtered()) }) {
+		reading.Stars = valobj.StarLook{}
+	}
 }
 
 // seconds is n seconds as a duration.

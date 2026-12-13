@@ -373,6 +373,8 @@ type logTestRun struct {
 	// mesos, when set, is the look at the mesos box the feed carries at
 	// now.
 	mesos func(now time.Time) valobj.LogMesos
+	// stars, when set, is the throwing stars the feed carries at now.
+	stars func(now time.Time) valobj.LogStars
 	// errs is every error a Tick returned.
 	errs []error
 	// ids are the IDs of the lines logTestSeeded put in the log, in the
@@ -403,6 +405,10 @@ func (r *logTestRun) tick(gain int64) bool {
 
 	if r.mesos != nil {
 		feed.Mesos = r.mesos(r.now)
+	}
+
+	if r.stars != nil {
+		feed.Stars = r.stars(r.now)
 	}
 
 	version := r.j.State(r.now).Version

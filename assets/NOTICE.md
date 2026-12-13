@@ -15,10 +15,14 @@ beside them.
 ## MapleStory
 
 MapleStory and the game's names, text and interface belong to Nexon. msct is not made by or
-affiliated with Nexon. The font descriptions, the party bar shape, the icon fingerprints and
+affiliated with Nexon. The font descriptions, the party bar shape, the icon fingerprints
+(`potion_table.json` and the throwing stars' `star_table.json`, numbers only, no game art) and
 the status bar picture are measurements of the game's interface, and the test frames are
 cut-outs of game screenshots; they are used here only so that the program can read the
-player's own screen.
+player's own screen. `star_table.json` also holds fingerprints measured from the game's icons
+of the 11 throwing stars, each drawn on a synthetic inventory slot: numbers only; the icons
+themselves are not kept in msct. The icons, and the stars' names and item IDs, come from a
+free-to-use public archive, not from NiaDB.
 
 ## NiaDB, formerly MeowDB (credit)
 

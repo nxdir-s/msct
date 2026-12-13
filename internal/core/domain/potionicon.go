@@ -8,17 +8,86 @@ import (
 	"github.com/nxdir-s/msct/internal/pixel"
 )
 
-// potionIcons tells a potion bar slot's item by its icon: a fingerprint of a
-// few numbers about the icon's colours and shape, held against the potion
-// table's. No game art is kept. It holds no state beyond the table and a
-// working row, and is used by one goroutine (the HSV table is shared
-// read-only).
-type potionIcons struct {
-	rules PotionRules
+// iconRules is how an icon fingerprint is made and weighed: the potion
+// bar's (PotionRules) or the inventory's stars' (StarRules). The slot is
+// trimmed by Inset (left, top, right, bottom shares) and shrunk to Size x
+// Size; the part above LabelY (a key label) and the count's corner (below
+// DigitY, left of DigitX) are left out of the shape, coloured pixels count
+// from ColourY down, and in the count's corner only when CountColour is
+// true (bluish ones, the count's shadow, never). SatMin and ValMin make a
+// pixel coloured, HueBins and BandCols cut the colours and the shape, and
+// Shrink keeps few coloured pixels small. A slot holds an item when
+// BackShare of it and RingShare (ControllerRingShare on the controller's
+// cells) of its edge ring are light slot background; under EmptyInk
+// beyond that it is empty. Distances weigh colour, the dark and grey
+// shares, and shape.
+type iconRules struct {
+	Size        int
+	Inset       [4]float64
+	LabelY      float64
+	ColourY     float64
+	DigitY      float64
+	DigitX      float64
+	CountColour bool
+	SatMin      float64
+	ValMin      float64
+	HueBins     int
+	BandCols    int
+	Shrink      float64
+
+	BackShare           float64
+	RingShare           float64
+	ControllerRingShare float64
+	EmptyInk            float64
+
+	WeightColour float64
+	WeightGrey   float64
+	WeightShape  float64
+}
+
+// potionIconRules is the potion bar's fingerprint, as PotionRules sets it.
+func potionIconRules(r PotionRules) iconRules {
+	return iconRules{
+		Size:        r.Size,
+		Inset:       r.Inset,
+		LabelY:      r.LabelY,
+		ColourY:     r.ColourY,
+		DigitY:      r.DigitY,
+		DigitX:      r.DigitX,
+		CountColour: true,
+		SatMin:      r.SatMin,
+		ValMin:      r.ValMin,
+		HueBins:     r.HueBins,
+		BandCols:    r.BandCols,
+		Shrink:      r.Shrink,
+
+		BackShare:           r.BackShare,
+		RingShare:           r.RingShare,
+		ControllerRingShare: r.ControllerRingShare,
+		EmptyInk:            r.EmptyInk,
+
+		WeightColour: r.WeightColour,
+		WeightGrey:   r.WeightGrey,
+		WeightShape:  r.WeightShape,
+	}
+}
+
+// iconItem is what the icon prints need of a table's item: its fingerprint
+// as drawn for a slot of this style (nil for none), and those measured on
+// real slots of the style (filtered: those made for the game's filter,
+// else its plain ones).
+type iconItem interface {
+	drawn(controller bool) []float32
+	seenRows(controller, filtered bool) [][]float32
+}
+
+// iconPrints makes a slot's icon fingerprint, a few numbers about the
+// icon's colours and shape (no game art is kept), and tells how far two
+// are apart. It holds no state beyond its masks and a working row, and is
+// used by one goroutine (the HSV table is shared read-only).
+type iconPrints struct {
+	rules iconRules
 	hsv   *pixel.HSVTable
-	// items is the table's items that have a fingerprint, in its order.
-	items   []entity.PotionItem
-	aliases map[string]string
 	// safe and colour mark the fingerprint's Size x Size cells that count
 	// (out of the key label and the digits) and those whose colour counts;
 	// cells is the shape cells (y0, y1, x0, x1).
@@ -29,32 +98,19 @@ type potionIcons struct {
 	diffs []float32
 }
 
-// slotItem is what a slot holds: the item's name (empty when it cannot be
-// told), its kind and how far its icon is from the item's.
-type slotItem struct {
-	item string
-	kind valobj.SlotKind
-	dist float64
-}
-
-// newPotionIcons builds the matcher over table.
-func newPotionIcons(rules PotionRules, table *entity.PotionTable) *potionIcons {
+// newIconPrints builds the fingerprint maker.
+func newIconPrints(rules iconRules) *iconPrints {
 	n := rules.Size
-	p := &potionIcons{rules: rules, hsv: pixel.NewHSVTable(), aliases: table.Aliases, safe: make([]bool, n*n), colour: make([]bool, n*n)}
-
-	for i := range table.Items {
-		if len(table.Items[i].Fingerprint) > 0 {
-			p.items = append(p.items, table.Items[i])
-		}
-	}
+	p := &iconPrints{rules: rules, hsv: pixel.NewHSVTable(), safe: make([]bool, n*n), colour: make([]bool, n*n)}
 
 	label, digitY, digitX := roundHalfEven(rules.LabelY*float64(n)), roundHalfEven(rules.DigitY*float64(n)), roundHalfEven(rules.DigitX*float64(n))
 	colourY := roundHalfEven(rules.ColourY * float64(n))
 
 	for y := range n {
 		for x := range n {
-			p.safe[y*n+x] = y >= label && !(y >= digitY && x < digitX)
-			p.colour[y*n+x] = y >= colourY
+			corner := y >= digitY && x < digitX
+			p.safe[y*n+x] = y >= label && !corner
+			p.colour[y*n+x] = y >= colourY && (rules.CountColour || !corner)
 
 			if p.safe[y*n+x] {
 				p.safeCount++
@@ -77,6 +133,76 @@ func newPotionIcons(rules PotionRules, table *entity.PotionTable) *potionIcons {
 	return p
 }
 
+// potionIcons tells a potion bar slot's item by its icon: its fingerprint
+// held against the potion table's. It holds no state beyond the table and
+// the prints' working row, and is used by one goroutine.
+type potionIcons struct {
+	*iconPrints
+
+	rules PotionRules
+	// items is the table's items that have a fingerprint, in its order,
+	// and prints the same as the prints take them.
+	items   []entity.PotionItem
+	prints  []potionPrint
+	aliases map[string]string
+}
+
+// potionPrint is a potion table item as the icon prints take it.
+type potionPrint struct {
+	item *entity.PotionItem
+}
+
+// drawn is the item's icon drawn on a slot of this style: the
+// controller's where the table has one, else the keyboard's.
+func (p potionPrint) drawn(controller bool) []float32 {
+	if controller && len(p.item.Controller) > 0 {
+		return p.item.Controller
+	}
+
+	return p.item.Fingerprint
+}
+
+// seenRows is the item's fingerprints seen on real slots of this style:
+// filtered, those made for the filter, or the plain ones where it has none.
+func (p potionPrint) seenRows(controller, filtered bool) [][]float32 {
+	plain, made := p.item.Seen, p.item.SeenFiltered
+	if controller {
+		plain, made = p.item.SeenController, p.item.SeenControllerFiltered
+	}
+
+	if filtered && len(made) > 0 {
+		return made
+	}
+
+	return plain
+}
+
+// slotItem is what a slot holds: the item's name (empty when it cannot be
+// told), its kind and how far its icon is from the item's.
+type slotItem struct {
+	item string
+	kind valobj.SlotKind
+	dist float64
+}
+
+// newPotionIcons builds the matcher over table.
+func newPotionIcons(rules PotionRules, table *entity.PotionTable) *potionIcons {
+	p := &potionIcons{iconPrints: newIconPrints(potionIconRules(rules)), rules: rules, aliases: table.Aliases}
+
+	for i := range table.Items {
+		if len(table.Items[i].Fingerprint) > 0 {
+			p.items = append(p.items, table.Items[i])
+		}
+	}
+
+	p.prints = make([]potionPrint, len(p.items))
+	for i := range p.items {
+		p.prints[i] = potionPrint{item: &p.items[i]}
+	}
+
+	return p
+}
+
 // roundHalfEven is v rounded to the nearest whole number, a half to the even
 // one.
 func roundHalfEven(v float64) int {
@@ -85,7 +211,7 @@ func roundHalfEven(v float64) int {
 
 // normalise is the slot trimmed by Inset and shrunk to Size x Size, as
 // cv2.resize with INTER_AREA does it.
-func (p *potionIcons) normalise(f *valobj.Frame, slot valobj.Rect) (*valobj.Frame, bool) {
+func (p *iconPrints) normalise(f *valobj.Frame, slot valobj.Rect) (*valobj.Frame, bool) {
 	in := p.rules.Inset
 	w, h := float64(slot.W), float64(slot.H)
 	x0, y0 := roundHalfEven(in[0]*w), roundHalfEven(in[1]*h)
@@ -100,7 +226,7 @@ func (p *potionIcons) normalise(f *valobj.Frame, slot valobj.Rect) (*valobj.Fram
 
 // background marks the light slot background (and white bodies): every
 // channel above 205, and the channels less than 38 apart.
-func (p *potionIcons) background(g *valobj.Frame) []bool {
+func (p *iconPrints) background(g *valobj.Frame) []bool {
 	n := p.rules.Size
 	bg := make([]bool, n*n)
 
@@ -117,7 +243,7 @@ func (p *potionIcons) background(g *valobj.Frame) []bool {
 
 // isItem is true when the slot has the light slot background along its edge
 // (not the pink ATTACK tile, not the dark world).
-func (p *potionIcons) isItem(bg []bool, controller bool) bool {
+func (p *iconPrints) isItem(bg []bool, controller bool) bool {
 	n := p.rules.Size
 	k := roundHalfEven(0.14 * float64(n))
 	ring, ringBg, all := 0, 0, 0
@@ -157,7 +283,7 @@ type slotPrint struct {
 // at all: false with empty true for a bare slot, false with empty false for
 // something that is no item slot. reference (a reference icon drawn on a
 // plain slot, as the table's icons are) skips both checks.
-func (p *potionIcons) fingerprint(f *valobj.Frame, slot valobj.Rect, controller, reference bool) (slotPrint, bool) {
+func (p *iconPrints) fingerprint(f *valobj.Frame, slot valobj.Rect, controller, reference bool) (slotPrint, bool) {
 	g, done := p.normalise(f, slot)
 	if !done {
 		return slotPrint{}, false
@@ -254,7 +380,7 @@ func (p *potionIcons) fingerprint(f *valobj.Frame, slot valobj.Rect, controller,
 // distance is how far fingerprint a is from b: colour, then the dark and
 // grey shares and ink, then shape, weighed, summed in single precision as
 // the recorded distances were.
-func (p *potionIcons) distance(a, b []float32) float32 {
+func (p *iconPrints) distance(a, b []float32) float32 {
 	n := 2 * p.rules.HueBins
 
 	if cap(p.diffs) < len(a) {
@@ -274,44 +400,34 @@ func (p *potionIcons) distance(a, b []float32) float32 {
 	return float32(p.rules.WeightColour)*col + float32(p.rules.WeightGrey)*ach + float32(p.rules.WeightShape)*shape*4
 }
 
-// distances is how far vec is from every item: from its drawing for this
-// slot style, or from the closest of its fingerprints seen on real slots
-// (filtered: those made for the game's filter, else its plain ones).
-func (p *potionIcons) distances(vec []float32, controller, filtered bool) []float32 {
-	d := make([]float32, len(p.items))
+// nearest is how far vec is from an item: from its drawing for this slot
+// style, or from the closest of its fingerprints seen on real slots
+// (filtered: those made for the game's filter, else its plain ones). An
+// item with neither is infinitely far.
+func (p *iconPrints) nearest(vec []float32, it iconItem, controller, filtered bool) float32 {
+	d := float32(math.Inf(1))
 
-	for k := range p.items {
-		it := &p.items[k]
-		drawn := it.Fingerprint
+	if drawn := it.drawn(controller); len(drawn) > 0 {
+		d = p.distance(drawn, vec)
+	}
 
-		if controller && len(it.Controller) > 0 {
-			drawn = it.Controller
-		}
-
-		d[k] = p.distance(drawn, vec)
-
-		rows := p.seenRows(it, controller, filtered)
-		for j := range rows {
-			d[k] = min(d[k], p.distance(rows[j], vec))
-		}
+	rows := it.seenRows(controller, filtered)
+	for j := range rows {
+		d = min(d, p.distance(rows[j], vec))
 	}
 
 	return d
 }
 
-// seenRows is an item's fingerprints seen on real slots of this style:
-// filtered, those made for the filter, or the plain ones where it has none.
-func (p *potionIcons) seenRows(it *entity.PotionItem, controller, filtered bool) [][]float32 {
-	plain, made := it.Seen, it.SeenFiltered
-	if controller {
-		plain, made = it.SeenController, it.SeenControllerFiltered
+// distances is how far vec is from every item.
+func (p *potionIcons) distances(vec []float32, controller, filtered bool) []float32 {
+	d := make([]float32, len(p.prints))
+
+	for k := range p.prints {
+		d[k] = p.nearest(vec, p.prints[k], controller, filtered)
 	}
 
-	if filtered && len(made) > 0 {
-		return made
-	}
-
-	return plain
+	return d
 }
 
 // iconMatch is the item a fingerprint is (its index in the table) and how
@@ -348,7 +464,7 @@ func (p *potionIcons) identify(vec []float32, controller, filtered bool) (iconMa
 		second = min(second, d[k])
 	}
 
-	seen := len(p.seenRows(&p.items[best], controller, filtered)) > 0
+	seen := len(p.prints[best].seenRows(controller, filtered)) > 0
 	if !filtered {
 		if controller {
 			seen = len(p.items[best].SeenController) > 0

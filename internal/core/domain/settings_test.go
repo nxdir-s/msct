@@ -136,7 +136,8 @@ func TestSettingsLoadDefaults(t *testing.T) {
 	assert.False(t, got.Placed)
 	assert.False(t, got.HasArea())
 	assert.Equal(t, entity.DefaultHotkeys(), got.Hotkeys)
-	assert.Len(t, db.gets, 13)
+	assert.True(t, got.StarsOn, "throwing stars are counted unless switched off")
+	assert.Len(t, db.gets, 14)
 
 	// The default gap is the session rule's.
 	rules := DefaultRules()
@@ -174,6 +175,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 		},
 		PotionsOn:    false,
 		PotionPrices: map[string]int64{"Red Potion": 50, "Blue Potion": 220},
+		StarsOn:      false,
 	}
 
 	require.NoError(t, settings.Save(ctx, &want))
@@ -194,7 +196,8 @@ func TestSettingsRoundTrip(t *testing.T) {
 	assert.JSONEq(t, `{"Red Potion":50,"Blue Potion":220}`, db.kv["potion_prices"])
 	assert.JSONEq(t, `{"start":"F5","reset":"Ctrl+Option+R","skip":"","compact":"Shift+4","no_reset":"Shift+N","click_through":"Ctrl+Shift+5"}`,
 		db.kv["hotkeys"])
-	assert.Len(t, db.kv, 13)
+	assert.Equal(t, "0", db.kv["stars_on"])
+	assert.Len(t, db.kv, 14)
 
 	// The defaults round-trip too: never placed, no area, no prices.
 	defaults := entity.DefaultSettings()
@@ -245,6 +248,7 @@ func TestSettingsDamagedValuesFallBackFieldByField(t *testing.T) {
 		{"exp_area", "1,2,3,999999"},
 		{"hotkeys_on", "on"},
 		{"potions_on", "off"},
+		{"stars_on", "no"},
 		{"potion_prices", "{"},
 		{"potion_prices", "null"},
 		{"potion_prices", `{"Red Potion":-5}`},
@@ -259,6 +263,7 @@ func TestSettingsDamagedValuesFallBackFieldByField(t *testing.T) {
 		GapSeconds: 45, NoReset: true, Opacity: 70, UIScale: 125,
 		X: 30, Y: 40, Placed: true, ClickThrough: true, LogOpen: true, GameOwner: "Some Client",
 		AreaX: 1, AreaY: 2, AreaW: 3, AreaH: 4, HotkeysOn: false, PotionsOn: false, PotionPrices: map[string]int64{"Red Potion": 50},
+		StarsOn: false,
 		Hotkeys: map[entity.HotkeyAction]string{
 			entity.HotkeyStart: "F1", entity.HotkeyReset: "", entity.HotkeySkip: "", entity.HotkeyLog: "",
 			entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "F2",
@@ -279,6 +284,7 @@ func TestSettingsDamagedValuesFallBackFieldByField(t *testing.T) {
 		"exp_area":      func(s *entity.Settings) { s.AreaX, s.AreaY, s.AreaW, s.AreaH = 0, 0, 0, 0 },
 		"hotkeys_on":    func(s *entity.Settings) { s.HotkeysOn = defaults.HotkeysOn },
 		"potions_on":    func(s *entity.Settings) { s.PotionsOn = defaults.PotionsOn },
+		"stars_on":      func(s *entity.Settings) { s.StarsOn = defaults.StarsOn },
 		"potion_prices": func(s *entity.Settings) { s.PotionPrices = map[string]int64{} },
 		"hotkeys":       func(s *entity.Settings) { s.Hotkeys = entity.DefaultHotkeys() },
 	}

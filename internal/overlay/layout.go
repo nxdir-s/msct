@@ -86,6 +86,7 @@ const (
 	idCancel       string = "cancel"
 	idPotions      string = "potions"
 	idPrices       string = "prices"
+	idStars        string = "stars"
 )
 
 // The words of the capture viewer.

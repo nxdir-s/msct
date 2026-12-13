@@ -323,6 +323,38 @@ func TestPotionsUsedText(t *testing.T) {
 	assert.Equal(t, "Potions used: Blue Potion ×12 · Red Potion ×1,204", potionsUsedText(&e))
 }
 
+// What the log panel says about a line's throwing stars: nothing when they
+// were not counted, otherwise how many, 0 included.
+func TestStarsUsedText(t *testing.T) {
+	assert.Empty(t, starsUsedText(&entity.Entry{Stars: 12}), "not counted")
+	assert.Equal(t, "Throwing stars used: 0", starsUsedText(&entity.Entry{StarSeconds: 300}))
+	assert.Equal(t, "Throwing stars used: 1,234", starsUsedText(&entity.Entry{Stars: 1234, StarSeconds: 300}))
+}
+
+// A row's throwing stars: a line's own, and on a party row every size's
+// together.
+func TestLogLineStars(t *testing.T) {
+	entries := partyEntries()
+	entries[0].Stars, entries[0].StarSeconds = 700, 600
+	entries[2].Stars, entries[2].StarSeconds = 41, 300
+
+	lines := logLines(entries, map[logKey]bool{partyKey(): true}, testYear)
+	require.Len(t, lines, 5)
+
+	assert.Equal(t, "Throwing stars used: 741", lines[0].stars(), "the party row adds its sizes up")
+	assert.Empty(t, lines[1].stars(), "the party of two's were not counted")
+	assert.Equal(t, "Throwing stars used: 41", lines[2].stars())
+	assert.Equal(t, "Throwing stars used: 700", lines[3].stars())
+	assert.Empty(t, lines[4].stars())
+
+	sum := merged(entries)
+	assert.Equal(t, int64(741), sum.Stars)
+	assert.InDelta(t, 900.0, sum.StarSeconds, 0)
+
+	none := logLine{}
+	assert.Empty(t, none.stars())
+}
+
 // A row's potions: a line's own, and on a party row every size's together.
 func TestLogLinePotions(t *testing.T) {
 	entries := partyEntries()

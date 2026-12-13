@@ -53,6 +53,13 @@
 // certain). With -debug a picture of the bar's slots alone goes beside the
 // line's, as NAME.potions.png.
 //
+// "stars" is the throwing stars of the inventory's Use tab, read beside the
+// inventory's own mesos box as the look loop reads them: the status (null
+// when there was no box to read them beside, or a money window is open),
+// why there is no answer, each star slot's index (row * 5 + column), kind
+// and count, and the total. A full-screen capture needs -bands for the
+// mesos box to be found, and so for the stars.
+//
 // -debug writes the part around the line, enlarged, with the boxes the
 // reader worked from; with several files the name of each is added to OUT.
 // -runs repeats the colour look and reports the median time (the first look
@@ -132,9 +139,11 @@ type reader struct {
 	badge  ports.LevelBadge
 	mesos  ports.MesosReader
 	bar    *entity.FilterBar
-	// party counts the party list, potions reads the potion bar.
+	// party counts the party list, potions reads the potion bar, stars
+	// the Use tab's throwing stars.
 	party   ports.PartyReader
 	potions ports.PotionReader
+	stars   ports.StarReader
 	// mapName and jobName read text: over no recognizer (nothing is
 	// read) unless withText put one in.
 	mapName ports.MapName
@@ -222,6 +231,24 @@ type mesosOut struct {
 	Boxes        []mesosBoxOut   `json:"boxes"`
 	Scores       *mesosScoresOut `json:"scores"`
 	Milliseconds mesosTimesOut   `json:"ms"`
+	// spot is where the box was read, for the stars; nil when it was not.
+	spot *valobj.MesosSpot
+}
+
+// starsOut is what the Use tab reader made of the picture.
+type starsOut struct {
+	Status string        `json:"status"`
+	Why    string        `json:"why,omitempty"`
+	Slots  []starSlotOut `json:"slots"`
+	Total  *int          `json:"total"`
+}
+
+// starSlotOut is one star slot of the Use tab.
+type starSlotOut struct {
+	Index int     `json:"index"`
+	Kind  string  `json:"kind"`
+	Count int     `json:"count"`
+	Box   rectOut `json:"box"`
 }
 
 // filterOut is what the filter probe made of the picture. Match and Bright
@@ -288,6 +315,7 @@ type result struct {
 
 	Party   *partyOut   `json:"party"`
 	Potions *potionsOut `json:"potions"`
+	Stars   *starsOut   `json:"stars"`
 }
 
 func main() {
@@ -426,6 +454,16 @@ func wire() (reader, error) {
 		return reader{}, err
 	}
 
+	data, err = asset("star_table.json")
+	if err != nil {
+		return reader{}, err
+	}
+
+	stars, err := entity.ParseStarTable(data)
+	if err != nil {
+		return reader{}, err
+	}
+
 	rules := domain.DefaultRules()
 
 	rd := reader{
@@ -438,6 +476,7 @@ func wire() (reader, error) {
 		bar:     bar,
 		party:   domain.NewPartyBars(rules, shape),
 		potions: domain.NewPotionBar(rules, table, countDigits),
+		stars:   domain.NewUseTab(rules, stars, countDigits),
 	}
 
 	return rd.withText(nil), nil
@@ -595,6 +634,7 @@ func look(rd reader, opts options, path string) result {
 
 	res.Party = rd.readParty(frame, glyph, filtered, res.Filter.State != valobj.FilterUnknown.String())
 	res.Potions = rd.readPotions(frame, glyph, filtered, potionDebug)
+	res.Stars = rd.readStars(frame, res.Mesos, filtered)
 
 	if !res.Found {
 		res.Search = ""
@@ -825,11 +865,35 @@ func (rd reader) readMesos(frame *valobj.Frame, glyph float64, filtered bool) *m
 	}
 
 	if look.Status == valobj.LookOK {
+		out.spot = &look.Spot
 		out.Value = &look.Value
 		out.Scores = &mesosScoresOut{
 			Scale: look.Spot.Scale, Block: look.Spot.Block, Fit: round3(look.Fit), Lead: round3(look.Lead),
 			Comma: look.Spot.Comma, Repeat: look.Spot.Repeat,
 		}
+	}
+
+	return out
+}
+
+// readStars reads the Use tab beside the mesos box mesos read, as the look
+// loop does: only on the inventory's own box (the reader says so for
+// another) and with no money window open. Nil when there is no box.
+func (rd reader) readStars(frame *valobj.Frame, mesos *mesosOut, filtered bool) *starsOut {
+	if mesos.spot == nil || mesos.Window != valobj.MoneyNone.String() {
+		return nil
+	}
+
+	look := rd.stars.Read(frame, *mesos.spot, filtered)
+	out := &starsOut{Status: look.Status.String(), Why: look.Why, Slots: []starSlotOut{}}
+
+	for i := range look.Slots {
+		s := &look.Slots[i]
+		out.Slots = append(out.Slots, starSlotOut{Index: s.Index, Kind: s.Kind, Count: s.Count, Box: rectOut{s.Rect.X, s.Rect.Y, s.Rect.W, s.Rect.H}})
+	}
+
+	if look.Status == valobj.LookOK {
+		out.Total = &look.Total
 	}
 
 	return out

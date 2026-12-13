@@ -27,6 +27,7 @@ const (
 	keyHotkeys      string = "hotkeys"
 	keyPotionsOn    string = "potions_on"
 	keyPotionPrices string = "potion_prices"
+	keyStarsOn      string = "stars_on"
 
 	// maxOwnerLength is the longest application name kept as the game's.
 	maxOwnerLength int = 200
@@ -150,6 +151,7 @@ func (s *Settings) fields(t *entity.Settings) []field {
 		hotkeysField(keyHotkeys, &t.Hotkeys),
 		boolField(keyPotionsOn, &t.PotionsOn),
 		pricesField(keyPotionPrices, &t.PotionPrices),
+		boolField(keyStarsOn, &t.StarsOn),
 	}
 }
 

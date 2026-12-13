@@ -138,6 +138,9 @@ func (l *Logbook) Line(ctx context.Context, id int64) (string, error) {
 // (EntryPotions), such as
 //
 //	Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - Red Potion x300 - 1 h 00 min
+//
+// A line whose throwing stars were counted says how many were thrown after
+// the potions, in plain digits ("Stars x1234", 0 too).
 func EntryLine(e *entity.Entry) string {
 	line := entryDate(e.Date) + " - " + e.Map + " - Lv "
 
@@ -178,6 +181,11 @@ func EntryLine(e *entity.Entry) string {
 
 	if potions := EntryPotions(e); len(potions) != 0 {
 		line += " - " + potions
+	}
+
+	if e.StarSeconds > 0 {
+		// Plain digits, as the potions' counts.
+		line += " - Stars x" + strconv.FormatInt(e.Stars, 10)
 	}
 
 	return line + " - " + loggedFor(e.Seconds)

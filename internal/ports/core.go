@@ -133,6 +133,17 @@ type PotionReader interface {
 	BarFromLook(look valobj.PotionLook, width, height int) (valobj.BarLook, bool)
 }
 
+// StarReader reads the throwing stars in the inventory's Use tab. It keeps
+// the cells it draws between calls, so one StarReader belongs to one
+// goroutine.
+type StarReader interface {
+	// Read is the stars the Use grid shows, placed from box, the
+	// inventory's mesos box as this look read it: each star slot's kind
+	// and count, never a guess. A box that is not the inventory's (a
+	// shop's) anchors nothing. filtered says the game's filter is on.
+	Read(frame *valobj.Frame, box valobj.MesosSpot, filtered bool) valobj.StarLook
+}
+
 // FilterWatch keeps the answer to "is the game's Default Ratio (Filter
 // Applied) option on?" from a probe of the status bar now and then.
 type FilterWatch interface {
@@ -302,6 +313,8 @@ type Session interface {
 	// SetPotions switches the counting of potions on or off and sets the
 	// player's own prices by item name.
 	SetPotions(on bool, prices map[string]int64)
+	// SetStars switches the counting of throwing stars on or off.
+	SetStars(on bool)
 	// SetLogRun switches "Log this run". Off, the run going on is not
 	// logged; it switches itself on again when the session pauses by
 	// itself and at a reset.

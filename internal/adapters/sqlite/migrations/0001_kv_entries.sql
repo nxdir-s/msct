@@ -2,7 +2,10 @@
 --
 -- kv holds the settings, one row per setting, as text (domain.Settings).
 -- entries holds the farming log, one row per day, map, level, class and
--- party size (entity.Entry); Phase 7 of docs/plan.md writes it.
+-- party size (entity.Entry); Phase 7 of docs/plan.md writes it. stars and
+-- star_seconds are the throwing stars thrown and the time they were counted
+-- over (Phase 14); they were put here, not in a migration of their own, by
+-- the owner's decision, before any database outside development held a log.
 
 CREATE TABLE kv (
     key   TEXT NOT NULL PRIMARY KEY,
@@ -24,6 +27,8 @@ CREATE TABLE entries (
     potion_cost    INTEGER NOT NULL DEFAULT 0,
     potions        TEXT    NOT NULL DEFAULT '{}', -- JSON object: item name to count
     potion_seconds REAL    NOT NULL DEFAULT 0,
+    stars          INTEGER NOT NULL DEFAULT 0,
+    star_seconds   REAL    NOT NULL DEFAULT 0,
     note           TEXT    NOT NULL DEFAULT '',
     updated_at     INTEGER NOT NULL DEFAULT 0     -- unix milliseconds
 );
