@@ -132,13 +132,9 @@ type Snapshot struct {
 	// Net is the mesos earned between the first and the latest inventory
 	// count, less what the potions used over the same stretch cost. It is
 	// only meaningful when NetKnown is true: potions are counted, and the
-	// potions used over that stretch cost more than nothing. NetPerHour is
-	// the same figure per hour of that stretch, only meaningful when
-	// NetPerHourKnown is true: the mesos per hour are known too.
-	Net             int64
-	NetKnown        bool
-	NetPerHour      float64
-	NetPerHourKnown bool
+	// potions used over that stretch cost more than nothing.
+	Net      int64
+	NetKnown bool
 
 	// Map, Job and Party describe where and how the session is running.
 	// Party is the party size: 1 alone, 2 to 6 in a party, zero while it

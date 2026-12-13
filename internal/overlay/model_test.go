@@ -579,14 +579,13 @@ func TestNewCardParty(t *testing.T) {
 }
 
 // The potions on the Card: what was used, what it cost with the note after
-// it, and the net mesos with the net per hour, all dashes while potions are
-// not counted.
+// it, and the net mesos, all dashes while potions are not counted.
 func TestNewCardPotions(t *testing.T) {
 	priced := valobj.Snapshot{
 		State: valobj.StateTracking, Started: true, MesosKnown: true, MesosStarted: true, MesosPerHour: 43217, MesosPerHourKnown: true,
 		PotionsOn: true, PotionBarSeen: true, PotionCostKnown: true, PotionCost: 1080,
 		Potions: []valobj.PotionUse{{Item: "Blue Potion", Count: 3, Price: 160}, {Item: "Red Potion", Count: 1200, Price: 50}},
-		Net:     1_234_567, NetKnown: true, NetPerHour: 40637.4, NetPerHourKnown: true,
+		Net:     1_234_567, NetKnown: true,
 	}
 
 	tests := []struct {
@@ -598,28 +597,26 @@ func TestNewCardPotions(t *testing.T) {
 		short  string
 		loss   bool
 	}{
-		{"priced, the net known", func(*valobj.Snapshot) {}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567  (40,637/h)", "+1.23M", false},
+		{"priced, the net known", func(*valobj.Snapshot) {}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567", "+1.23M", false},
 		{"the note after the cost", func(s *valobj.Snapshot) { s.PotionNote = "No price for: White Potion" },
-			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · No price for: White Potion", "1,234,567  (40,637/h)", "+1.23M", false},
+			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · No price for: White Potion", "1,234,567", "+1.23M", false},
 		{"a cost of 0 is the note alone", func(s *valobj.Snapshot) {
 			s.Potions = []valobj.PotionUse{{Item: "Red Potion", Count: 12}}
-			s.PotionCost, s.PotionCostKnown, s.NetKnown, s.NetPerHourKnown = 0, false, false, false
+			s.PotionCost, s.PotionCostKnown, s.NetKnown = 0, false, false
 			s.PotionNote = "No price for: Red Potion"
 		}, "Red Potion ×12", "No price for: Red Potion", dash, "", false},
 		{"the bar not seen", func(s *valobj.Snapshot) { s.PotionBarSeen, s.PotionNote = false, "Potion bar not seen" },
-			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · Potion bar not seen", "1,234,567  (40,637/h)", "+1.23M", false},
+			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · Potion bar not seen", "1,234,567", "+1.23M", false},
 		{"nothing used yet", func(s *valobj.Snapshot) {
-			s.Potions, s.PotionCost, s.PotionCostKnown, s.NetKnown, s.NetPerHourKnown = nil, 0, false, false, false
+			s.Potions, s.PotionCost, s.PotionCostKnown, s.NetKnown = nil, 0, false, false
 		}, "none", "0", dash, "", false},
-		{"the net known, its rate not yet", func(s *valobj.Snapshot) { s.NetPerHourKnown = false },
-			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567", "+1.23M", false},
-		{"a net of 0 is no loss", func(s *valobj.Snapshot) { s.Net, s.NetPerHour = 0, 0 },
-			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "0  (0/h)", "+0", false},
+		{"a net of 0 is no loss", func(s *valobj.Snapshot) { s.Net = 0 },
+			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "0", "+0", false},
 		{"an item counted zero times is not named", func(s *valobj.Snapshot) {
 			s.Potions = append(s.Potions, valobj.PotionUse{Item: "Elixir"})
-		}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567  (40,637/h)", "+1.23M", false},
-		{"costing more than the mesos come to", func(s *valobj.Snapshot) { s.Net, s.NetPerHour = -40720, -97237 },
-			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "-40,720  (-97,237/h)", "-40.7K", true},
+		}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567", "+1.23M", false},
+		{"costing more than the mesos come to", func(s *valobj.Snapshot) { s.Net = -40720 },
+			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "-40,720", "-40.7K", true},
 		{"not counted", func(s *valobj.Snapshot) { s.PotionsOn = false }, dash, dash, dash, "", false},
 	}
 

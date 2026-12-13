@@ -116,9 +116,8 @@ and `ClientArea.Repeat` with `Screen`'s thinning of a capture whose pixels are r
 Phase 8 built the party size and the potions: `PartyBars` (with `entity.PartyShape`),
 `PotionBar` (with `entity.PotionTable`), `PotionTracker` and `PotionPrices` in
 `core/domain`, the party and potion parts of `Screen`, the party size and the potion cost of
-`Session` and `Journal` (the net mesos and the net mesos an hour), the potion prices the
-user types in the overlay's settings, and the party, potion and net fields of the headless
-line.
+`Session` and `Journal` (the net mesos), the potion prices the user types in the overlay's
+settings, and the party, potion and net fields of the headless line.
 Phase 9 built the polish and the packaging: `adapters/carbon` (the hotkeys),
 `adapters/lockfile` (one copy per data directory), the hotkeys and click-through in
 `entity.Settings` and `domain.Settings` (`valobj.Hotkey`, `valobj.HotkeyStatus`), the four
@@ -193,7 +192,7 @@ Scene ──► painter (draw.go) over kit.Canvas ──► the ebiten.Game (she
   priced, and "open inventory" in their place until the count has been seen, and while the
   session runs until it has been seen since Start. The
   capture view shows the part of the frame the mesos were read on, with the box drawn in.
-- The log has Net and Net/hr columns; Settings has a Potions switch and a price editor
+- The log has a Net column; Settings has a Potions switch and a price editor
   (`prices.go`) that stores the prices through `API.SaveSettings`, and the session's No
   Reset and Log this run switches.
 - **Hotkeys and click-through** (`hotkeys.go`). Settings has the hotkeys' switch and a door
@@ -421,11 +420,9 @@ and with no price there is no cost and no net. The net mesos are the mesos earne
 (`MesoTracker.Gained`) less what the potions used between the first inventory count after
 Start and the latest one cost: `Session` takes the potions used at those two counts, so
 potions drunk while the inventory is closed join at the next count, with the mesos earned
-meanwhile. The net mesos an hour are that figure over the mesos tracker's own span
-(`MesoTracker.Span`), so they hold still while the inventory is closed. A net is known
-only when the cost over that stretch is above 0. Each line of the log keeps the potions of
-its stretch and their cost; the log shows Net/hr (the mesos an hour less the potion cost
-an hour, each over its own time) and Net (the mesos less the cost scaled to the time the
+meanwhile, so the net holds still while the inventory is closed. A net is known only when
+the cost over that stretch is above 0. Each line of the log keeps the potions of its
+stretch and their cost; the log shows Net (the mesos less the cost scaled to the time the
 mesos were counted) next to the mesos.
 
 ## A Windows backend

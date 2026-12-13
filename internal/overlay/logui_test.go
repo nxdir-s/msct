@@ -190,11 +190,11 @@ func TestUILogNotes(t *testing.T) {
 	assert.Len(t, x.api.notes, 1)
 
 	// An empty note takes it off, and the mark goes at once.
-	assert.Equal(t, "✎", x.rows()[1].Cells[10])
+	assert.Equal(t, "✎", x.rows()[1].Cells[9])
 	x.retype(idNote, "   ")
 	x.click(idNoteSave)
 	assert.Equal(t, noted{4, ""}, x.api.notes[1])
-	assert.Equal(t, "", x.rows()[1].Cells[10])
+	assert.Equal(t, "", x.rows()[1].Cells[9])
 	assert.Contains(t, x.words(), "Note removed.")
 
 	// A party row's note goes on every one of its lines.

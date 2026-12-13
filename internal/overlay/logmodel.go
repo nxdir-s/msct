@@ -73,13 +73,12 @@ type logCells struct {
 	Exp      string
 	Mesos    string
 	NetTotal string
-	Net      string
 	Note     string
 }
 
 // list is the cells in the order of the columns.
 func (c *logCells) list() []string {
-	return []string{c.Date, c.Map, c.Level, c.Job, c.Party, c.Time, c.Exp, c.Mesos, c.NetTotal, c.Net, c.Note}
+	return []string{c.Date, c.Map, c.Level, c.Job, c.Party, c.Time, c.Exp, c.Mesos, c.NetTotal, c.Note}
 }
 
 // logLine is one row of the log's table.
@@ -218,26 +217,11 @@ func partyText(party int) string {
 	}
 }
 
-// netText is the Net/hr cell: the mesos per hour less what the potions
-// cost per hour. It is empty when no potion cost was counted for the line,
-// or none of the potions used had a price (a line whose potions cost
-// nothing says nothing about them), and "?" when the mesos were not read.
-func netText(e *entity.Entry) string {
-	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
-		return ""
-	}
-
-	if e.MesosSeconds <= 0 {
-		return "?"
-	}
-
-	return fmtNum(float64(e.Mesos)/e.MesosSeconds*3600 - float64(e.PotionCost)/e.PotionSeconds*3600)
-}
-
 // netTotalText is the Net cell: the mesos less what the potions cost over
 // the time the mesos were counted (the cost scaled by MesosSeconds over
-// PotionSeconds), which is the Net/hr cell times the hours of mesos counted.
-// It is empty and "?" when netText is.
+// PotionSeconds). It is empty when no potion cost was counted for the line,
+// or none of the potions used had a price (a line whose potions cost
+// nothing says nothing about them), and "?" when the mesos were not read.
 func netTotalText(e *entity.Entry) string {
 	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
 		return ""
@@ -251,7 +235,7 @@ func netTotalText(e *entity.Entry) string {
 }
 
 // logRow is the log table's cells for an entry: Date, Map, Lv, Class,
-// Party, Time, EXP/hr, Mesos/hr, Net, Net/hr, Note. With part it is one party
+// Party, Time, EXP/hr, Mesos/hr, Net, Note. With part it is one party
 // size under a merged party row, so just its own numbers. year is this
 // year, which a date is written without.
 func logRow(e *entity.Entry, part bool, year int) logCells {
@@ -261,7 +245,6 @@ func logRow(e *entity.Entry, part bool, year int) logCells {
 		Exp:      dash,
 		Mesos:    "?",
 		NetTotal: netTotalText(e),
-		Net:      netText(e),
 	}
 
 	if e.Seconds > 0 {

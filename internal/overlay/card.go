@@ -430,7 +430,7 @@ type linePart struct {
 }
 
 // bottomLine puts the card's bottom line on the scene with its top at y:
-// "LV 58 · 20.29%", the mesos per hour and the net mesos per hour, or the
+// "LV 58 · 20.29%", the mesos per hour and the net mesos, or the
 // words that ask for the inventory in the place of the mesos. What does
 // not fit is left out from the end. It returns the y under the line.
 func (b *builder) bottomLine(y, left, right float64) float64 {

@@ -383,7 +383,7 @@ func someEntries() []entity.Entry {
 }
 
 // potionEntries is someEntries with potions counted on some lines: priced
-// ones (a Net/hr), one with only unpriced potions (no Net/hr), one whose
+// ones (a Net), one with only unpriced potions (no Net), one whose
 // mesos were never read ("?"), and one where the potions cost more than
 // the mesos came to.
 func potionEntries() []entity.Entry {
@@ -399,8 +399,7 @@ func potionEntries() []entity.Entry {
 }
 
 // potioned is the hunting session with potions counted: two kinds drunk,
-// both with a price the player set, so the net mesos and the net per hour
-// are known.
+// both with a price the player set, so the net mesos are known.
 func potioned() *valobj.Snapshot {
 	snap := hunting()
 	snap.PotionsOn, snap.PotionBarSeen, snap.PotionCostKnown = true, true, true
@@ -408,7 +407,6 @@ func potioned() *valobj.Snapshot {
 	snap.PotionCost = 1080
 	snap.MesosStarted = true
 	snap.Net, snap.NetKnown = 17010, true
-	snap.NetPerHour, snap.NetPerHourKnown = 40637, true
 
 	return snap
 }
@@ -461,7 +459,6 @@ func losing() *valobj.Snapshot {
 		{Item: "Red Potion", Count: 31, Price: 50}, {Item: "White Potion", Count: 14, Price: 320}}
 	snap.PotionCost = 58810
 	snap.Net = -40_720
-	snap.NetPerHour = -97_237
 
 	return snap
 }

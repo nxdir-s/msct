@@ -693,15 +693,14 @@ func TestMesoTrackerIgnoresOneOffMisreads(t *testing.T) {
 	}
 }
 
-// Started, LastRead and Span: where counting started, the last confirmed
-// count, and the stretch PerHour divides by, which holds still while
-// nobody looks.
+// Started and LastRead: where counting started and the last confirmed
+// count. PerHour divides by the stretch up to that count, so it holds still
+// while nobody looks.
 func TestMesoTrackerSaysWhereCountingStarted(t *testing.T) {
 	t.Parallel()
 
 	m := newTestMesoTracker()
 	assert.False(t, m.Started())
-	assert.Zero(t, m.Span(mesoSecs(100)), "nothing counted yet")
 
 	_, ok := m.LastRead()
 	assert.False(t, ok, "no count yet")
@@ -715,21 +714,21 @@ func TestMesoTrackerSaysWhereCountingStarted(t *testing.T) {
 
 	mesoLooks(m, 100000, 10, 2)
 	require.True(t, m.Started())
-	assert.Zero(t, m.Span(mesoSecs(10)))
 
 	mesoLooks(m, 100400, 70, 2)
 
 	at, ok = m.LastRead()
 	require.True(t, ok)
 	assert.InDelta(t, 70.0, at, 1e-9)
-	assert.InDelta(t, 60.0, m.Span(mesoSecs(70)), 1e-9)
-	assert.InDelta(t, 60.0, m.Span(mesoSecs(500)), 1e-9, "up to the last look, not now")
 
 	rate, ok := m.PerHour(mesoSecs(500))
 	require.True(t, ok)
-	assert.InDelta(t, float64(m.Gained())/m.Span(mesoSecs(500))*3600, rate, 1e-9, "the span PerHour divides by")
+	assert.InDelta(t, 400.0/60*3600, rate, 1e-9, "400 mesos over the 60 seconds counted")
+
+	atLook, ok := m.PerHour(mesoSecs(70))
+	require.True(t, ok)
+	assert.InDelta(t, atLook, rate, 1e-9, "up to the last look, not now")
 
 	m.Reset()
 	assert.False(t, m.Started())
-	assert.Zero(t, m.Span(mesoSecs(500)))
 }

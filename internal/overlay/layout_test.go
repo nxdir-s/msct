@@ -130,18 +130,18 @@ func scenarios() []scenario {
 	unpriced := potioned()
 	unpriced.Party = 1
 	unpriced.Potions = []valobj.PotionUse{{Item: "Red Potion", Count: 12}}
-	unpriced.PotionCost, unpriced.PotionCostKnown, unpriced.NetKnown, unpriced.NetPerHourKnown = 0, false, false, false
+	unpriced.PotionCost, unpriced.PotionCostKnown, unpriced.NetKnown = 0, false, false
 	unpriced.PotionNote = "No price for: Red Potion"
 
 	losing := potioned()
-	losing.Net, losing.NetPerHour = -5_230, -12_480
+	losing.Net = -5_230
 
 	off := potioned()
 	off.PotionsOn, off.Potions, off.PotionCost, off.PotionCostKnown = false, nil, 0, false
-	off.NetKnown, off.NetPerHourKnown = false, false
+	off.NetKnown = false
 
 	huge.PartyHeld, huge.PotionsOn, huge.PotionBarSeen, huge.PotionCostKnown = true, true, true, true
-	huge.NetKnown, huge.NetPerHourKnown = true, true
+	huge.NetKnown = true
 	huge.Potions = []valobj.PotionUse{
 		{Item: "A Potion With A Name Longer Than Any The Table Holds", Count: 2_147_483_647, Price: 9_999_999_999},
 		{Item: "Mrs. Ming Ming's Stew", Count: 99_999, Price: 1},
@@ -149,7 +149,7 @@ func scenarios() []scenario {
 		{Item: "Sap of Ancient Tree", Count: 3},
 		{Item: "White Potion", Count: 1},
 	}
-	huge.PotionCost, huge.NetPerHour = 9_223_372_036_854_775, -987_654_321_012
+	huge.PotionCost = 9_223_372_036_854_775
 	huge.Net = -9_223_372_034_707_292
 	huge.PotionNote = "No price for: Supreme Dexterity Potion, Sap of Ancient Tree +1, and a note longer than any the session writes"
 
@@ -195,8 +195,7 @@ func scenarios() []scenario {
 }
 
 // potioned is the hunting session with mesos coming in and potions
-// counted: two kinds drunk, both priced, so the net mesos and the net per
-// hour are known.
+// counted: two kinds drunk, both priced, so the net mesos are known.
 func potioned() *valobj.Snapshot {
 	snap := hunting()
 	snap.Mesos, snap.MesosKnown, snap.MesosStarted, snap.MesosGained = 318204, true, true, 18090
@@ -206,7 +205,6 @@ func potioned() *valobj.Snapshot {
 	snap.Potions = []valobj.PotionUse{{Item: "Blue Potion", Count: 3, Price: 160}, {Item: "Red Potion", Count: 12, Price: 50}}
 	snap.PotionCost = 1080
 	snap.Net, snap.NetKnown = 17010, true
-	snap.NetPerHour, snap.NetPerHourKnown = 40637, true
 
 	return snap
 }
@@ -628,7 +626,7 @@ func layoutCases(snap *valobj.Snapshot, scale int) []layoutCase {
 
 	st = base()
 	st.view, st.log = ViewLog, logOf(potionEntries(), map[logKey]bool{partyKey(): true})
-	cases = append(cases, layoutCase{name: "log, net mesos per hour", st: st})
+	cases = append(cases, layoutCase{name: "log, net mesos", st: st})
 
 	st = base()
 	st.view, st.log, st.offset = ViewLog, logOf(someEntries(40), nil), 5000
@@ -1109,10 +1107,10 @@ func TestLogPanelLayout(t *testing.T) {
 
 	assert.Equal(t, 2*logRowH, list.Rect.H, "a short log is as high as its rows")
 	assert.Equal(t, logW-2*side, list.Rect.W)
-	require.Len(t, list.Columns, 11)
+	require.Len(t, list.Columns, 10)
 	require.Len(t, list.Rows, 2)
-	assert.Equal(t, []string{"Sep 30", "Windy Ridge", "58", "Bandit", "2–4ppl ▸", "30m", "≈360,000", "60,000", "", "", "✎"}, list.Rows[0].Cells)
-	assert.Equal(t, []string{"Sep 29", "Mushroom Meadow II", "57", "Bandit", "Solo", "25m", "37,030", "3,209", "", "", "✎"}, list.Rows[1].Cells)
+	assert.Equal(t, []string{"Sep 30", "Windy Ridge", "58", "Bandit", "2–4ppl ▸", "30m", "≈360,000", "60,000", "", "✎"}, list.Rows[0].Cells)
+	assert.Equal(t, []string{"Sep 29", "Mushroom Meadow II", "57", "Bandit", "Solo", "25m", "37,030", "3,209", "", "✎"}, list.Rows[1].Cells)
 	assert.False(t, list.Rows[0].Selected)
 	assert.Equal(t, -1, list.Hover)
 
@@ -1166,7 +1164,7 @@ func TestLogPanelLayout(t *testing.T) {
 	// A long map name leaves the other columns their room.
 	cols := scrolled.Lists[0].Columns
 	assert.GreaterOrEqual(t, cols[logMapColumn].W, 84.0)
-	assert.LessOrEqual(t, cols[9].X+cols[9].W, scrolled.Lists[0].Rect.W)
+	assert.LessOrEqual(t, cols[len(cols)-1].X+cols[len(cols)-1].W, scrolled.Lists[0].Rect.W)
 }
 
 // Under the table: the selected line's note and its buttons, the field its

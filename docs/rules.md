@@ -142,12 +142,10 @@ msct reads the items and their counts in your quick slots.
 - **Net mesos** are the mesos earned between the first look at the inventory after Start
   and the latest one, less what the potions used over the same stretch cost. Potions drunk
   before the first look are left out; those drunk while the inventory is closed join at the
-  next look, with the mesos earned meanwhile. The **net mesos an hour** are the same figure
-  per hour of that stretch, so they hold still while the inventory is closed. A net shows
-  only when the potions used over the stretch cost more than 0.
-- Each log line keeps the potions of its stretches and their cost. Its **Net/hr** is its
-  mesos an hour less its potion cost an hour, and its **Net** is its mesos less the potion
-  cost over the time its mesos were counted.
+  next look, with the mesos earned meanwhile, so the net holds still while the inventory is
+  closed. A net shows only when the potions used over the stretch cost more than 0.
+- Each log line keeps the potions of its stretches and their cost. Its **Net** is its mesos
+  less the potion cost over the time its mesos were counted.
 - **Potions** in Settings switches the counting off; what is used meanwhile is not counted
   when it is switched back on.
 

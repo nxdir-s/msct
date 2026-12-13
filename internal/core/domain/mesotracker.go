@@ -577,16 +577,6 @@ func (t *MesoTracker) LastRead() (float64, bool) {
 	return t.readAt, t.read
 }
 
-// Span is the counted time PerHour divides by, in seconds: from where
-// counting started up to the last look. It is zero before counting started.
-func (t *MesoTracker) Span(elapsed time.Duration) float64 {
-	if !t.started {
-		return 0
-	}
-
-	return t.end(elapsed) - t.start
-}
-
 // Stale is true while the count is from before a pause, so what changed
 // since is unknown.
 func (t *MesoTracker) Stale() bool {

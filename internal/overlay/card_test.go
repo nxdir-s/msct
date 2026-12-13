@@ -153,7 +153,6 @@ func TestRegularCard(t *testing.T) {
 	snap.Mesos, snap.MesosKnown, snap.MesosStarted, snap.PotionsOn = 1, true, true, true
 	snap.MesosPerHour, snap.MesosPerHourKnown = 412000, true
 	snap.Net, snap.NetKnown = 1_234_000, true
-	snap.NetPerHour, snap.NetPerHourKnown = 368000, true
 
 	scene := cardScene(t, snap, someDock(283, 768), 100, func(st *state) { st.drawer = someDrawer(4) })
 	card := NewCard(snap)
@@ -205,7 +204,7 @@ func TestRegularCard(t *testing.T) {
 	assert.False(t, ground.SquareTop)
 
 	// A loss is red, and the mesos not read ask for the inventory.
-	snap.Net, snap.NetPerHour = -97240, -232000
+	snap.Net = -97240
 	assert.Equal(t, th.Bad, labelWith(t, cardScene(t, snap, someDock(283, 768), 100, nil), "net -97.2K").Color)
 
 	asked := cardScene(t, tracking(), someDock(283, 768), 100, nil)
@@ -240,7 +239,6 @@ func TestPausedCard(t *testing.T) {
 	snap := hunting()
 	snap.State, snap.Status, snap.Started = valobj.StatePaused, "Paused", false
 	snap.Net, snap.NetKnown = 1_234_000, true
-	snap.NetPerHour, snap.NetPerHourKnown = 368000, true
 	snap.Mesos, snap.MesosKnown, snap.PotionsOn = 1, true, true
 	snap.MesosPerHour, snap.MesosPerHourKnown = 412000, true
 

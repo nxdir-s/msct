@@ -86,8 +86,7 @@ func (s Summary) String() string {
 // are not counted), potions the potions used ("-": none), net the mesos
 // earned between the first and the latest inventory count less what the
 // potions used over the same stretch cost ("-" until a priced potion was
-// used in it), and net_hr the same figure per hour ("-" until the mesos per
-// hour are known too).
+// used in it).
 //
 // Like every Watcher it is called from the engine goroutine only; Summary
 // is for after the engine has stopped.
@@ -212,8 +211,7 @@ func Line(s *valobj.Snapshot, now time.Time) string {
 		" party=" + party(s) +
 		" potion_cost=" + potionCost(s) +
 		" potions=" + potions(s) +
-		" net=" + net(s) +
-		" net_hr=" + rate(s.NetPerHour, s.NetPerHourKnown)
+		" net=" + net(s)
 }
 
 // party is the party size, "~" in front while it is held (the list cannot

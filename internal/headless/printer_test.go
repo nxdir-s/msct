@@ -75,7 +75,7 @@ const (
 	noMap string = ` map=- job=-`
 	// noPotions is the fields Phase 8 put after those, on a line, of a
 	// session that read no party size and counts no potions.
-	noPotions string = ` party=- potion_cost=- potions=- net=- net_hr=-`
+	noPotions string = ` party=- potion_cost=- potions=- net=-`
 )
 
 // The mesos fields of a line and of the summary.
@@ -338,26 +338,21 @@ func TestLinePartyAndPotions(t *testing.T) {
 		snap valobj.Snapshot
 		want string
 	}{
-		{"alone, potions on, none used", valobj.Snapshot{Status: "Tracking", Party: 1, PotionsOn: true}, ` party=1 potion_cost=0 potions=- net=- net_hr=-`},
+		{"alone, potions on, none used", valobj.Snapshot{Status: "Tracking", Party: 1, PotionsOn: true}, ` party=1 potion_cost=0 potions=- net=-`},
 		{
 			"a party of 4, priced potions used",
 			valobj.Snapshot{
 				Status: "Tracking", Party: 4, PotionsOn: true, PotionCost: 103, PotionCostKnown: true,
 				Potions: []valobj.PotionUse{{Item: "Blue Potion", Count: 3, Price: 21}, {Item: "Red Potion", Count: 5, Price: 8}},
-				Net:     16712, NetKnown: true, NetPerHour: 40123.6, NetPerHourKnown: true,
+				Net:     16712, NetKnown: true,
 			},
-			` party=4 potion_cost=103 potions="Blue Potion x3, Red Potion x5" net=16712 net_hr=40124`,
+			` party=4 potion_cost=103 potions="Blue Potion x3, Red Potion x5" net=16712`,
 		},
-		{"the list covered: the size of a moment ago", valobj.Snapshot{Status: "Tracking", Party: 3, PartyHeld: true}, ` party=~3 potion_cost=- potions=- net=- net_hr=-`},
+		{"the list covered: the size of a moment ago", valobj.Snapshot{Status: "Tracking", Party: 3, PartyHeld: true}, ` party=~3 potion_cost=- potions=- net=-`},
 		{
 			"spending more than earning",
-			valobj.Snapshot{Status: "Tracking", PotionsOn: true, PotionCost: 900, Net: -625, NetKnown: true, NetPerHour: -1500, NetPerHourKnown: true},
-			` party=- potion_cost=900 potions=- net=-625 net_hr=-1500`,
-		},
-		{
-			"a net known before the mesos per hour",
-			valobj.Snapshot{Status: "Tracking", PotionsOn: true, PotionCost: 400, Net: 2100, NetKnown: true},
-			` party=- potion_cost=400 potions=- net=2100 net_hr=-`,
+			valobj.Snapshot{Status: "Tracking", PotionsOn: true, PotionCost: 900, Net: -625, NetKnown: true},
+			` party=- potion_cost=900 potions=- net=-625`,
 		},
 	}
 

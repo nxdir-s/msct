@@ -94,7 +94,7 @@ func TestJournalTakesAnUnreadPartyForAlone(t *testing.T) {
 	assert.Len(t, r.db.list(), 2)
 }
 
-// The line that is copied carries the net mesos/hr and the net mesos in all
+// The line that is copied carries the net mesos in all
 // when its potions cost something, with the test's own prices.
 func TestEntryLineCarriesTheNet(t *testing.T) {
 	e := entity.Entry{
@@ -103,32 +103,26 @@ func TestEntryLineCarriesTheNet(t *testing.T) {
 		PotionCost: 2400, Potions: map[string]int{"Red Potion": 300}, PotionSeconds: 1800,
 	}
 
-	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net/hr - 27,913net - 1 h 00 min", EntryLine(&e))
-	assert.Equal(t, "27,913", EntryNet(&e))
-	assert.Equal(t, "27,913", EntryNetTotal(&e), "an hour of mesos: the total is the rate")
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - 1 h 00 min", EntryLine(&e))
+	assert.Equal(t, "27,913", EntryNetTotal(&e), "an hour of mesos less the cost of an hour of potions")
 
 	// Mesos counted for half the hour the potions were: the cost over that
-	// half hour comes off, and the total is the rate times half an hour.
+	// half hour comes off.
 	half := e
 	half.Mesos, half.MesosSeconds, half.PotionSeconds = 16000, 1800, 3600
-	assert.Equal(t, "29,600", EntryNet(&half))
 	assert.Equal(t, "14,800", EntryNetTotal(&half))
-	assert.Contains(t, EntryLine(&half), " - 29,600net/hr - 14,800net - ")
+	assert.Contains(t, EntryLine(&half), " - 32,000mesos/hr - 14,800net - ")
 
 	e.PotionCost = 80000
-	assert.Equal(t, "-127,287", EntryNet(&e), "more spent than earned")
 	assert.Equal(t, "-127,287", EntryNetTotal(&e), "more spent than earned")
 
 	e.MesosSeconds = 0
-	assert.Equal(t, "?", EntryNet(&e), "the mesos were not read")
 	assert.Equal(t, "?", EntryNetTotal(&e), "the mesos were not read")
-	assert.Contains(t, EntryLine(&e), " - ?mesos/hr - ?net/hr - ?net - ")
+	assert.Contains(t, EntryLine(&e), " - ?mesos/hr - ?net - ")
 
 	e.PotionCost = 0
-	assert.Empty(t, EntryNet(&e), "a cost of 0: no price was set")
 	assert.Empty(t, EntryNetTotal(&e), "a cost of 0: no price was set")
 
 	e.PotionCost, e.PotionSeconds = 2400, 0
-	assert.Empty(t, EntryNet(&e), "potions were not counted")
 	assert.Empty(t, EntryNetTotal(&e), "potions were not counted")
 }

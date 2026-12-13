@@ -91,7 +91,6 @@ func TestReplayOfThePartyAndPotionSessionGivesTheHandWorkedLog(t *testing.T) {
 
 	assert.Equal(t, want.Expect.Used, used)
 	assert.False(t, sum.Final.NetKnown, "no mesos box in sight: no net")
-	assert.False(t, sum.Final.NetPerHourKnown, "no mesos box in sight: no net")
 
 	// Every look's party size, as the headless line says it: believed at
 	// the second look that reads it, held ("~") for four looks once the
@@ -139,7 +138,6 @@ func TestReplayOfThePartyAndPotionSessionGivesTheHandWorkedLog(t *testing.T) {
 		assert.Equal(t, w.PotionCost, e.PotionCost, "line %d", i)
 		assert.Equal(t, w.Potions, e.Potions, "line %d", i)
 		assert.InDelta(t, w.PotionSeconds, e.PotionSeconds, 1e-9, "line %d", i)
-		assert.Equal(t, "?", domain.EntryNet(&e), "line %d: the mesos were not read", i)
 		assert.Equal(t, "?", domain.EntryNetTotal(&e), "line %d: the mesos were not read", i)
 	}
 

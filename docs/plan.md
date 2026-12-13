@@ -803,6 +803,8 @@ Phase 9 must know:
 - **Signatures as built:** `ports.PartyReader` (`Read`, `Weak`, `ColourCount`),
   `ports.PotionReader` (`GrabBox`, `Read`, `BarFromLook`), `Session.SetPotions(on, prices)`,
   `API.PotionItems`. Headless lines end with `party= potion_cost= potions= net_hr=`.
+  (Later removed: the net mesos per hour, so `net_hr=`, the log's Net/hr column and the
+  copied line's `net/hr`. Headless lines now end with `net=`.)
   `tools/replay` gained `-price ITEM=MESOS` and `-potion-table FILE`.
 - **Cost:** the party read adds about 3 ms to a steady look on the owner's capture and
   about 18 ms on a busy 2732x1536 drawn picture; `topRuns` in `partybars.go` is the hot

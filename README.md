@@ -85,7 +85,7 @@ clock is running, until it has seen the count while it runs).
   bottom line shows the net mesos ("net +1.23M"): the mesos earned between the first and the
   latest look at the inventory, less what the potions used over the same stretch cost, red
   when it is a loss. Potions drunk while the inventory is closed join it at the next look,
-  with the mesos earned meanwhile. The log has Net and Net/hr columns.
+  with the mesos earned meanwhile. The log has a Net column.
 - **The map and the log.** The card shows the map on its top line. Leave the map and the
   session waits; your first EXP on another map starts fresh numbers for it. **No Reset**
   (in Settings) keeps one set of numbers across maps instead (the log line then names them
@@ -296,7 +296,7 @@ once. Every look (1.5 s apart) is one line on standard output, and the log goes 
 error:
 
 ```
-time=12:00:55.500 status="Tracking · Lv 31" exp=620 pct=0.57 level=31 gained=3170 exp_hr=330783 exp_hr_5m=348571 to_level=18m34s elapsed=34.5s detail="Tracking your EXP." mesos=50400 mesos_gained=400 mesos_hr=41739 mesos_hr_5m=- mesos_left_out=+0/-0 window=- map="Mushroom Meadow II" job="Bandit" party=1 potion_cost=14 potions="Red Potion x2" net=386 net_hr=40278
+time=12:00:55.500 status="Tracking · Lv 31" exp=620 pct=0.57 level=31 gained=3170 exp_hr=330783 exp_hr_5m=348571 to_level=18m34s elapsed=34.5s detail="Tracking your EXP." mesos=50400 mesos_gained=400 mesos_hr=41739 mesos_hr_5m=- mesos_left_out=+0/-0 window=- map="Mushroom Meadow II" job="Bandit" party=1 potion_cost=14 potions="Red Potion x2" net=386
 ```
 
 `exp_hr` is the rate over the time counted, `exp_hr_5m` the rate over the last five minutes,
@@ -304,9 +304,8 @@ and a number that is not known yet is `-`. The mesos fields come last: the count
 gained, the two rates, what was left out (received and spent) and the money window that is
 open (`shop`, `storage`, `trade` or `-`); after them the map and the class, in quotes, or
 `-` while they are not read; then the party size (`~3` while a size is kept with the list out
-of sight), the potion cost, the potions used, in quotes, the net mesos (`-` with potions off
-or no price over the stretch) and the same an hour (`-` too until the mesos an hour are
-known). After 15 seconds without EXP the session pauses
+of sight), the potion cost, the potions used, in quotes, and the net mesos (`-` with potions
+off or no price over the stretch). After 15 seconds without EXP the session pauses
 and takes that time back; the next gain starts it again. The last line is a summary.
 
 `tools/replay` does the same over a folder of whole-window captures (the ones

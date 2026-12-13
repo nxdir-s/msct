@@ -54,14 +54,14 @@ func (l *logState) line() *logLine {
 }
 
 // logTitles are the titles of the table's columns.
-func logTitles() [11]string {
-	return [11]string{"Date", "Map", "Lv", "Class", "Party", "Time", "EXP/hr", "Mesos/hr", "Net", "Net/hr", "Note"}
+func logTitles() [10]string {
+	return [10]string{"Date", "Map", "Lv", "Class", "Party", "Time", "EXP/hr", "Mesos/hr", "Net", "Note"}
 }
 
 // logAligns is where each column's cells stand.
-func logAligns() [11]kit.Align {
-	return [11]kit.Align{kit.AlignLeft, kit.AlignLeft, kit.AlignCenter, kit.AlignLeft, kit.AlignCenter, kit.AlignCenter,
-		kit.AlignRight, kit.AlignRight, kit.AlignRight, kit.AlignRight, kit.AlignCenter}
+func logAligns() [10]kit.Align {
+	return [10]kit.Align{kit.AlignLeft, kit.AlignLeft, kit.AlignCenter, kit.AlignLeft, kit.AlignCenter, kit.AlignCenter,
+		kit.AlignRight, kit.AlignRight, kit.AlignRight, kit.AlignCenter}
 }
 
 // logMapColumn is the column that takes the room the others leave.
@@ -81,7 +81,7 @@ func (b *builder) logColumns(width float64, cellFont, titleFont kit.Font) []kit.
 	)
 
 	titles, aligns := logTitles(), logAligns()
-	widths := [11]float64{}
+	widths := [10]float64{}
 
 	for j := range titles {
 		widths[j] = b.width(titles[j], titleFont)

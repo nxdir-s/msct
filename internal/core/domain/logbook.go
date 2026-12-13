@@ -133,8 +133,7 @@ func (l *Logbook) Line(ctx context.Context, id int64) (string, error) {
 //	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - 3,210mesos/hr - 25 min
 //
 // A line whose potions were counted and cost something carries its net
-// mesos/hr too, after the mesos/hr ("26,790net/hr", EntryNet), and then its
-// net mesos in all ("1,234,567net", EntryNetTotal).
+// mesos in all too, after the mesos/hr ("1,234,567net", EntryNetTotal).
 func EntryLine(e *entity.Entry) string {
 	line := entryDate(e.Date) + " - " + e.Map + " - Lv "
 
@@ -169,10 +168,6 @@ func EntryLine(e *entity.Entry) string {
 		line += " - ?mesos/hr"
 	}
 
-	if net := EntryNet(e); len(net) != 0 {
-		line += " - " + net + "net/hr"
-	}
-
 	if net := EntryNetTotal(e); len(net) != 0 {
 		line += " - " + net + "net"
 	}
@@ -180,31 +175,14 @@ func EntryLine(e *entity.Entry) string {
 	return line + " - " + loggedFor(e.Seconds)
 }
 
-// EntryNet is a log line's net mesos/hr as text: its mesos/hr less what its
-// potions cost per hour; "?" when its mesos were not read; empty when no
-// potion cost was counted, or the potions it counted cost nothing (no price
-// was set for them): only a priced cost makes a net, so a cost of 0 does not
-// show a net equal to the mesos/hr.
-func EntryNet(e *entity.Entry) string {
-	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
-		return ""
-	}
-
-	if e.MesosSeconds <= 0 {
-		return "?"
-	}
-
-	net := float64(e.Mesos)/e.MesosSeconds*3600 - float64(e.PotionCost)/e.PotionSeconds*3600
-
-	return groupDigits(int64(math.RoundToEven(net)))
-}
-
 // EntryNetTotal is a log line's net mesos in all as text: its mesos less
 // what its potions cost, the cost taken over the time its mesos were counted
-// (PotionCost × MesosSeconds / PotionSeconds), which makes it EntryNet times
-// the hours of mesos counted. Its potions run over the whole stretch while
-// its mesos may cover a few minutes of it, so the cost is scaled rather than
-// taken in full. It is "?" and empty when EntryNet is.
+// (PotionCost × MesosSeconds / PotionSeconds). Its potions run over the whole
+// stretch while its mesos may cover a few minutes of it, so the cost is scaled
+// rather than taken in full. It is "?" when its mesos were not read, and empty
+// when no potion cost was counted or the potions it counted cost nothing (no
+// price was set for them): only a priced cost makes a net, so a cost of 0
+// does not show a net equal to the mesos.
 func EntryNetTotal(e *entity.Entry) string {
 	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
 		return ""

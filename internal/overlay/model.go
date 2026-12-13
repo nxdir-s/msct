@@ -139,9 +139,8 @@ type Card struct {
 	// the session earned, and MesosLeftOut what came in and went out
 	// without being earned. Potions is what was drunk ("Red Potion ×12 ·
 	// Blue Potion ×3"), PotionCost what it cost with what is to be said
-	// about that, and NetMesos the net mesos in full, with the net per
-	// hour when that is known; each is a dash while potions are not
-	// counted.
+	// about that, and NetMesos the net mesos in full; each is a dash while
+	// potions are not counted.
 	PercentPerHour string
 	Current        string
 	Levels         string
@@ -271,10 +270,6 @@ func NewCard(snap *valobj.Snapshot) Card {
 
 		if snap.Net >= 0 {
 			card.Net = "+" + card.Net
-		}
-
-		if snap.NetPerHourKnown {
-			card.NetMesos += "  (" + fmtNum(snap.NetPerHour) + "/h)"
 		}
 	}
 

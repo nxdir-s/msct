@@ -74,7 +74,7 @@ func TestNotes(t *testing.T) {
 	assert.Len(t, []rune(clipNote(strings.Repeat("é", noteMax+50))), noteMax)
 }
 
-// A log line's cells, less Net/hr.
+// A log line's cells, less Net.
 func TestLogRow(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -124,53 +124,19 @@ func TestLogRow(t *testing.T) {
 	}
 
 	// The cells go to the columns in the order of their titles.
-	cells := logCells{Date: "a", Map: "b", Level: "c", Job: "d", Party: "e", Time: "f", Exp: "g", Mesos: "h", NetTotal: "k", Net: "j", Note: "i"}
-	assert.Equal(t, []string{"a", "b", "c", "d", "e", "f", "g", "h", "k", "j", "i"}, cells.list())
+	cells := logCells{Date: "a", Map: "b", Level: "c", Job: "d", Party: "e", Time: "f", Exp: "g", Mesos: "h", NetTotal: "k", Note: "i"}
+	assert.Equal(t, []string{"a", "b", "c", "d", "e", "f", "g", "h", "k", "i"}, cells.list())
 	assert.Equal(t, "Net", logTitles()[8])
-	assert.Equal(t, "Net/hr", logTitles()[9])
+	assert.Equal(t, "Note", logTitles()[9])
 	assert.Equal(t, kit.AlignRight, logAligns()[8], "the Net column stands to the right, as the numbers do")
 	assert.Len(t, logTitles(), len(cells.list()))
 	assert.Len(t, logAligns(), len(cells.list()))
 	assert.Equal(t, "Map", logTitles()[logMapColumn])
 }
 
-// The Net/hr cell: empty without a potion cost counted or with only
-// potions that have no price, "?" without the mesos, else the mesos per
-// hour less the potions' cost per hour, each over its own time.
-func TestNetText(t *testing.T) {
-	tests := []struct {
-		name  string
-		entry entity.Entry
-		want  string
-	}{
-		{"no potions counted", entity.Entry{Mesos: 9000, MesosSeconds: 600, Seconds: 600}, ""},
-		{"counted, but none priced", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionSeconds: 600}, ""},
-		{"a cost without its time", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionCost: 500}, ""},
-		{"the mesos never read", entity.Entry{PotionCost: 500, PotionSeconds: 600}, "?"},
-		{"earning", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionCost: 1800, PotionSeconds: 900}, "46,800"},
-		{"losing", entity.Entry{Mesos: 1000, MesosSeconds: 3600, PotionCost: 30000, PotionSeconds: 3600}, "-29,000"},
-	}
-
-	for i := range tests {
-		tt := &tests[i]
-
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, netText(&tt.entry))
-			assert.Equal(t, tt.want, logRow(&tt.entry, false, testYear).Net)
-			assert.Equal(t, tt.want, logRow(&tt.entry, true, testYear).Net, "a party size has its own")
-		})
-	}
-
-	// A party row's Net/hr is over all of its party sizes' time.
-	entries := []entity.Entry{
-		{ID: 1, Date: "2026-09-30", Map: "Windy Ridge", Party: 2, Seconds: 600, Mesos: 6000, MesosSeconds: 600, PotionCost: 600, PotionSeconds: 600},
-		{ID: 2, Date: "2026-09-30", Map: "Windy Ridge", Party: 3, Seconds: 1200, Mesos: 6000, MesosSeconds: 1200, PotionCost: 0, PotionSeconds: 1200},
-	}
-	assert.Equal(t, "22,800", groupRow(entries, false, testYear).Net)
-}
-
-// The Net cell: blank and "?" as the Net/hr cell is, else the mesos less
-// what the potions cost over the time the mesos were counted.
+// The Net cell: empty without a potion cost counted or with only potions
+// that have no price, "?" without the mesos, else the mesos less what the
+// potions cost over the time the mesos were counted.
 func TestNetTotalText(t *testing.T) {
 	tests := []struct {
 		name  string

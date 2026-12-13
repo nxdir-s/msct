@@ -71,7 +71,6 @@ func TestSessionNetLeavesOutPotionsBeforeTheFirstCount(t *testing.T) {
 	assert.Equal(t, int64(80), snap.PotionCost, "the cost is the session's in full")
 	require.True(t, snap.NetKnown)
 	assert.Equal(t, snap.MesosGained-30, snap.Net, "only the three drunk since the first count")
-	assert.False(t, snap.NetPerHourKnown, "too short a stretch for the mesos per hour")
 }
 
 // What is drunk while the inventory is closed joins the net at the next
@@ -103,10 +102,9 @@ func TestSessionNetTakesPotionsInAtTheNextCount(t *testing.T) {
 	assert.Equal(t, snap.MesosGained-60, snap.Net, "the next count takes them in")
 }
 
-// The net is the mesos earned less the cost over the stretch, and the net
-// per hour that over the mesos tracker's span; both hold still while the
-// inventory is closed.
-func TestSessionNetPerHourIsTheNetOverTheSpan(t *testing.T) {
+// The net is the mesos earned less the cost over the stretch, and it holds
+// still while the inventory is closed.
+func TestSessionNetHoldsStillWhileTheInventoryIsClosed(t *testing.T) {
 	clock := &sessionClock{now: testTime()}
 	s := netStart(t, clock, map[string]int64{"Red Potion": 10})
 
@@ -120,8 +118,6 @@ func TestSessionNetPerHourIsTheNetOverTheSpan(t *testing.T) {
 	require.True(t, snap.NetKnown)
 	assert.Equal(t, snap.MesosGained-30, snap.Net)
 	assert.Positive(t, snap.Net)
-	require.True(t, snap.NetPerHourKnown)
-	assert.InDelta(t, float64(snap.Net)/s.meso.Span(snap.Elapsed)*3600, snap.NetPerHour, 1e-9)
 
 	// EXP comes in with the inventory closed: nothing about the net moves.
 	gains(s, clock, 6)
@@ -129,7 +125,6 @@ func TestSessionNetPerHourIsTheNetOverTheSpan(t *testing.T) {
 	later := s.Snapshot(clock.now)
 	assert.Greater(t, later.Elapsed, snap.Elapsed)
 	assert.Equal(t, snap.Net, later.Net)
-	assert.InDelta(t, snap.NetPerHour, later.NetPerHour, 1e-9, "the net per hour does not drift down")
 }
 
 // Only a priced cost over the stretch makes a net: a priced potion drunk
@@ -149,7 +144,6 @@ func TestSessionNetNeedsAPricedCostInTheStretch(t *testing.T) {
 	assert.True(t, snap.PotionCostKnown, "the Blue Potion has a price")
 	assert.Equal(t, int64(50), snap.PotionCost)
 	assert.False(t, snap.NetKnown, "only an unpriced potion was drunk in the stretch")
-	assert.False(t, snap.NetPerHourKnown)
 }
 
 // A map change starts the stretch over with the mesos and the potions;
