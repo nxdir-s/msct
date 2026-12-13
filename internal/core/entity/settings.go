@@ -6,6 +6,8 @@ const (
 	MinOpacity int = 60
 	// MaxOpacity is a solid window.
 	MaxOpacity int = 100
+	// DefaultOpacity is a first launch's opacity: 5% transparency.
+	DefaultOpacity int = 95
 
 	// MinGapSeconds and MaxGapSeconds bound "pause after no EXP for":
 	// 1 to 3600.
@@ -70,7 +72,7 @@ type Settings struct {
 func DefaultSettings() Settings {
 	return Settings{
 		GapSeconds:   15,
-		Opacity:      MaxOpacity,
+		Opacity:      DefaultOpacity,
 		UIScale:      100,
 		HotkeysOn:    true,
 		Hotkeys:      DefaultHotkeys(),

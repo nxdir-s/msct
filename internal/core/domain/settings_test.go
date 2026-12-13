@@ -130,7 +130,7 @@ func TestSettingsLoadDefaults(t *testing.T) {
 
 	assert.Equal(t, entity.DefaultSettings(), *got)
 	assert.Equal(t, 15, got.GapSeconds)
-	assert.Equal(t, 100, got.Opacity)
+	assert.Equal(t, 95, got.Opacity)
 	assert.Equal(t, 100, got.UIScale)
 	assert.False(t, got.LogOpen)
 	assert.False(t, got.Placed)

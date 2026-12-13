@@ -4,34 +4,6 @@ msct is licensed under the GNU Affero General Public License v3.0 (see `LICENSE`
 repository root). It contains material from other projects under their own terms, listed
 here. This file is embedded in the program together with the assets it covers.
 
-## MIT licence
-
-msct contains material licensed under the MIT licence below.
-
-```
-MIT License
-
-Copyright (c) 2026 beanguri
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ## Manrope (SIL Open Font License 1.1)
 
 `assets/fonts/Manrope.ttf`, `ManropeSemiBold.ttf`, `ManropeBold.ttf` and
@@ -39,6 +11,14 @@ SOFTWARE.
 Copyright 2018 The Manrope Project Authors, copied unchanged. They are licensed under the SIL
 Open Font License, Version 1.1; the full text is in `assets/fonts/OFL.txt`, which is embedded
 beside them.
+
+## MapleStory
+
+MapleStory and the game's names, text and interface belong to Nexon. msct is not made by or
+affiliated with Nexon. The font descriptions, the party bar shape, the icon fingerprints and
+the status bar picture are measurements of the game's interface, and the test frames are
+cut-outs of game screenshots; they are used here only so that the program can read the
+player's own screen.
 
 ## NiaDB, formerly MeowDB (credit)
 
@@ -66,12 +46,30 @@ not asked for that permission. Until it has:
 
 The EXP needed for each level is public game information. msct includes that table.
 
-Thank you to NiaDB for the data.
+## MIT licence
 
-## MapleStory
+msct contains material licensed under the MIT licence below.
 
-MapleStory and the game's names, text and interface belong to Nexon. msct is not made by or
-affiliated with Nexon. The font descriptions, the party bar shape, the icon fingerprints and
-the status bar picture are measurements of the game's interface, and the test frames are
-cut-outs of game screenshots; they are used here only so that the program can read the
-player's own screen.
+```
+MIT License
+
+Copyright (c) 2026 beanguri
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
