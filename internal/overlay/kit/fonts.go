@@ -52,20 +52,23 @@ const (
 
 	// SignClosed, SignOpen and SignNote are the marks of the log's table
 	// ("▸", "▾" and "✎"): a row that can be opened,
-	// one that is open, and a line with a note. The typeface has no glyph
-	// for them, so the canvas draws them itself, each signEm of the text's
-	// size wide.
+	// one that is open, and a line with a note. SignUp and SignDown ("▲"
+	// and "▼") are the card's arrows: the last five minutes faster or
+	// slower than the session. The typeface has no glyph for them, so the
+	// canvas draws them itself, each signEm of the text's size wide.
 	SignClosed rune = '▸'
 	SignOpen   rune = '▾'
 	SignNote   rune = '✎'
+	SignUp     rune = '▲'
+	SignDown   rune = '▼'
 
-	signs  string  = "▸▾✎"
+	signs  string  = "▸▾✎▲▼"
 	signEm float64 = 0.72
 )
 
 // isSign is true for a mark the canvas draws itself.
 func isSign(r rune) bool {
-	return r == SignClosed || r == SignOpen || r == SignNote
+	return r == SignClosed || r == SignOpen || r == SignNote || r == SignUp || r == SignDown
 }
 
 // Font is a weight at a size in points.

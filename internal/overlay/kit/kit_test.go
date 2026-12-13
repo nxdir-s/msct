@@ -304,7 +304,7 @@ func TestSignsAreMeasured(t *testing.T) {
 	fonts := testFonts(t)
 	fnt := Font{Weight: SemiBold, Size: 11}
 
-	signs := [3]rune{SignClosed, SignOpen, SignNote}
+	signs := [5]rune{SignClosed, SignOpen, SignNote, SignUp, SignDown}
 	for i := range signs {
 		assert.False(t, fonts.Has(signs[i]), "%c is in the typeface now: it need not be drawn by hand", signs[i])
 		assert.InDelta(t, 11*signEm, fonts.Width(fnt, string(signs[i])), 0.001)
@@ -316,6 +316,11 @@ func TestSignsAreMeasured(t *testing.T) {
 	plain := fonts.Width(fnt, "4–5ppl ")
 	assert.InDelta(t, plain+11*signEm, fonts.Width(fnt, "4–5ppl ▸"), 0.001)
 	assert.InDelta(t, fonts.Width(fnt, "a")+11*signEm+fonts.Width(fnt, "b")+11*signEm, fonts.Width(fnt, "a▾b✎"), 0.001)
+
+	// The card's arrows, in front of a percentage.
+	pct := fonts.Width(fnt, " 12%")
+	assert.InDelta(t, 11*signEm+pct, fonts.Width(fnt, "▲ 12%"), 0.001)
+	assert.InDelta(t, 11*signEm+pct, fonts.Width(fnt, "▼ 12%"), 0.001)
 
 	// Text without a sign is measured as it always was.
 	assert.Greater(t, fonts.Width(fnt, "Mushroom Meadow II"), fonts.Width(fnt, "Mushroom Meadow I"))

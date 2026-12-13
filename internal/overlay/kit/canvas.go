@@ -222,7 +222,8 @@ func lineTo(path *vector.Path, s spot) {
 
 // sign draws one of the marks the typeface lacks, in a line of fnt whose
 // top left corner is (x, y): a triangle that points right or down, as high
-// as a small letter, or a pencil.
+// as a small letter, a pencil, or an arrow up or down, nearly as high as a
+// capital.
 func (c *Canvas) sign(r rune, x, y float64, fnt Font, clr color.NRGBA) {
 	w := fnt.Size * signEm
 	base := y + c.fonts.Ascent(fnt)
@@ -247,6 +248,20 @@ func (c *Canvas) sign(r rune, x, y float64, fnt Font, clr color.NRGBA) {
 		moveTo(path, at(-1, -0.7))
 		lineTo(path, at(1, -0.7))
 		lineTo(path, at(0, 0.8))
+		path.Close()
+		vector.FillPath(c.dst, path, nil, paint(clr))
+	case SignUp:
+		half = h * 0.5
+		moveTo(path, at(0, -0.85))
+		lineTo(path, at(0.95, 0.8))
+		lineTo(path, at(-0.95, 0.8))
+		path.Close()
+		vector.FillPath(c.dst, path, nil, paint(clr))
+	case SignDown:
+		half = h * 0.5
+		moveTo(path, at(-0.95, -0.8))
+		lineTo(path, at(0.95, -0.8))
+		lineTo(path, at(0, 0.85))
 		path.Close()
 		vector.FillPath(c.dst, path, nil, paint(clr))
 	case SignNote:

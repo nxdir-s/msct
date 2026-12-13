@@ -11,7 +11,8 @@
 // paused, with mesos and potions, an alert, the level asked for; the map
 // log's drawer over a made-up log of today; click-through; the pill and
 // the window list while there is no game; every panel lifted onto the
-// game's interface, also at Size 200% on a 1280 x 720 game. The script
+// game's interface, also at Size 200% on a 1280 x 720 game; the row of the
+// last five minutes not known yet, falling and steady. The script
 // clicks through the views the way a user would, from inside the overlay
 // (no input is sent to the system), and after each step takes a picture of
 // msct's own window through the capture adapter and writes it as a PNG.
@@ -280,6 +281,26 @@ func scenes() []scene {
 		}},
 		{"43-lifted-drawer-800x600", show(nil, "drawer")},
 		{"44-lifted-settings-800x600", show(nil, "drawer-close", "settings")},
+		// The row of the last five minutes: not known yet while the
+		// session rate is, falling, steady; and left off a narrow card at
+		// Size 200% on a short game.
+		{"45-regular-recent-not-known", func(api *fakeAPI, d *overlay.Director) string {
+			home(d)
+			api.setDock(regular)
+			api.snap = recentUnknown()
+
+			return ""
+		}},
+		{"46-regular-recent-falling", show(recentFalling)},
+		{"47-regular-recent-steady", show(recentSteady)},
+		{"48-wide-recent-falling", on(wide, recentFalling)},
+		{"49-narrow-size-200-short-game", func(api *fakeAPI, _ *overlay.Director) string {
+			api.setDock(gameDock(942, 360, 360.0/768))
+			api.snap = hunting()
+			api.change(func(s *entity.Settings) { s.UIScale = 200 })
+
+			return ""
+		}},
 	}
 }
 

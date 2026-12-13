@@ -1,6 +1,7 @@
 package overlay
 
 import (
+	"math"
 	"strconv"
 	"strings"
 
@@ -23,6 +24,10 @@ const (
 	// steady is how far the two rates may be apart, as a part of the
 	// session rate, and still be called the same.
 	steady float64 = 0.005
+
+	// textSteady is the card's trend while the two rates round to the
+	// same whole percentage.
+	textSteady string = "steady"
 
 	textStart  string = "Start"
 	textPause  string = "Pause"
@@ -50,9 +55,10 @@ const (
 // overlay knows there is nothing to draw.
 //
 // It holds everything the overlay's views show of a look, with the head of
-// the log panel (which the session writes out). The docked card (layout.go)
-// shows only some of it; the rest is the log panel's, or kept for a view
-// that may come back.
+// the log panel (which the session writes out). The docked card (card.go)
+// shows only some of it, the last five minutes' RecentShort and RecentTrend
+// among them; the rest is the log panel's, or kept for a view that may come
+// back, as Recent, Trend and TrendText are.
 type Card struct {
 	State valobj.SessionState
 	// Status is the status pill's few words and Detail the sentence under
@@ -72,8 +78,20 @@ type Card struct {
 	// with TrendNone.
 	Trend     Trend
 	TrendText string
-	// Recent is the EXP per hour of the last five minutes.
-	Recent string
+	// Recent is the EXP per hour of the last five minutes. RecentShort is
+	// the same shortened to three figures, as the card's second row shows
+	// it ("1.38M", "≈1.38M", "0"), a dash while it is not known;
+	// RecentKnown says which.
+	Recent      string
+	RecentShort string
+	RecentKnown bool
+	// RecentTrend and RecentTrendText are how that row says the last five
+	// minutes compare with the session: "▲ 11%" (TrendUp), "▼ 18%"
+	// (TrendDown) or "steady" (TrendSteady), decided on the rounded whole
+	// percentage, so never "▲ 0%". They are TrendNone and empty while
+	// either rate is not known or either is 0.
+	RecentTrend     Trend
+	RecentTrendText string
 
 	// Percent is how far the level is, such as "61.02%", empty while it
 	// has not been read, and Fraction the same from 0 to 1.
@@ -183,6 +201,7 @@ func NewCard(snap *valobj.Snapshot) Card {
 		Rate:           dash,
 		RateShort:      dash,
 		Recent:         dash,
+		RecentShort:    dash,
 		ToLevel:        dash,
 		NextCaption:    "NEXT LEVEL",
 		ToLevelCaption: "to next level",
@@ -290,6 +309,12 @@ func NewCard(snap *valobj.Snapshot) Card {
 
 	if snap.ExpPerHourRecentKnown {
 		card.Recent = approxNum(snap.ExpPerHourRecent, estimated)
+		card.RecentShort, card.RecentKnown = fmtCompact(snap.ExpPerHourRecent), true
+
+		if snap.ExpPerHourRecent != 0 {
+			// Nothing gained lately is nothing estimated.
+			card.RecentShort = est + card.RecentShort
+		}
 	}
 
 	if snap.ExpPerHourKnown && snap.ExpPerHourRecentKnown && snap.ExpPerHour > 0 && snap.ExpPerHourRecent > 0 {
@@ -302,6 +327,19 @@ func NewCard(snap *valobj.Snapshot) Card {
 			card.Trend, card.TrendText = TrendDown, strconv.FormatFloat(-delta*100, 'f', 0, 64)+"%  vs 5 min"
 		default:
 			card.Trend, card.TrendText = TrendSteady, "steady  vs 5 min"
+		}
+
+		// The card's own: on the whole percentage as it is shown.
+		pct := math.Round((snap.ExpPerHourRecent - snap.ExpPerHour) / snap.ExpPerHour * 100)
+		shown := strconv.FormatFloat(math.Abs(pct), 'f', 0, 64) + "%"
+
+		switch {
+		case pct > 0:
+			card.RecentTrend, card.RecentTrendText = TrendUp, string(kit.SignUp)+" "+shown
+		case pct < 0:
+			card.RecentTrend, card.RecentTrendText = TrendDown, string(kit.SignDown)+" "+shown
+		default:
+			card.RecentTrend, card.RecentTrendText = TrendSteady, textSteady
 		}
 	}
 

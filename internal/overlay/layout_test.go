@@ -34,6 +34,20 @@ func scenarios() []scenario {
 	slower := tracking()
 	slower.ExpPerHourRecent = 9000
 
+	// The row of the last five minutes: not known yet, steady, nothing
+	// gained lately, and far faster than a session that has barely begun.
+	recentUnknown := tracking()
+	recentUnknown.ExpPerHourRecent, recentUnknown.ExpPerHourRecentKnown = 0, false
+
+	steadily := tracking()
+	steadily.ExpPerHourRecent = 15430
+
+	stalled := tracking()
+	stalled.ExpPerHourRecent = 0
+
+	surging := tracking()
+	surging.ExpPerHour, surging.ExpPerHourRecent = 1, 999_999_999_999
+
 	huge := tracking()
 	huge.LevelEstimated, huge.ExpEstimated, huge.PercentOnly = true, true, true
 	huge.Level, huge.LevelsGained, huge.Deaths = 199, 12, 34
@@ -160,6 +174,10 @@ func scenarios() []scenario {
 		{"unknown values", &valobj.Snapshot{State: valobj.StateTracking, Status: "Tracking", Started: true, Elapsed: 4 * time.Second}},
 		{"tracking", tracking()},
 		{"tracking, slower lately", slower},
+		{"tracking, the last five minutes not known yet", recentUnknown},
+		{"tracking, steady lately", steadily},
+		{"tracking, nothing gained lately", stalled},
+		{"tracking, far faster lately", surging},
 		{"paused", paused},
 		{"level up", levelUp},
 		{"alert", &valobj.Snapshot{State: valobj.StateAlert, Status: "Needs Screen Recording",

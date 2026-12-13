@@ -1,6 +1,7 @@
 package overlay
 
 import (
+	"image/color"
 	"strconv"
 	"strings"
 	"testing"
@@ -124,8 +125,10 @@ func TestCardAtEveryWidthAndSize(t *testing.T) {
 					assert.ElementsMatch(t, []string{idMore}, ids)
 					model := NewCard(hunting())
 					assert.False(t, hasLabel(scene, model.Level+" · "+model.Percent), "no bottom line on a narrow card")
+					assert.False(t, hasLabel(scene, textFiveMin), "no row of the last five minutes on a narrow card")
 				} else {
 					assert.ElementsMatch(t, []string{idStart, idReset, idSettings, idDrawer}, ids)
+					assert.True(t, hasLabel(scene, textFiveMin), "the row of the last five minutes")
 				}
 			})
 		}
@@ -446,4 +449,206 @@ func TestCardSaysWhatIsWrong(t *testing.T) {
 
 	notice := cardScene(t, hunting(), someDock(283, 768), 100, func(st *state) { st.notice = "Could not save your settings." })
 	assert.Equal(t, kit.DefaultTheme().Warn, labelWith(t, notice, "Could not save your settings.").Color)
+}
+
+// labelsWith are the labels whose text holds part, in the order they were
+// put on the scene.
+func labelsWith(scene *Scene, part string) []kit.Label {
+	out := []kit.Label{}
+
+	for i := range scene.Labels {
+		if strings.Contains(scene.Labels[i].Text, part) {
+			out = append(out, scene.Labels[i])
+		}
+	}
+
+	return out
+}
+
+// The row of the last five minutes, as the RecentRate board's row A has it:
+// between the rate row and the bar, "5 MIN", the rate, "EXP/h" and the
+// trend, left to right on one baseline.
+func TestRecentRow(t *testing.T) {
+	fonts := testFonts(t)
+	th := kit.DefaultTheme()
+	strips := []float64{283, 560}
+
+	for i := range strips {
+		snap := hunting()
+		scene := cardScene(t, snap, someDock(strips[i], 768), 100, nil)
+		checkScene(t, fonts, scene)
+		card := NewCard(snap)
+
+		require.Equal(t, "17.3K", card.RecentShort)
+		require.Equal(t, "▲ 12%", card.RecentTrendText)
+
+		head := labelWith(t, scene, textFiveMin)
+		value := labelWith(t, scene, card.RecentShort)
+		units := labelsWith(scene, "EXP/h")
+		require.Len(t, units, 2, "the rate row's unit and the row's own")
+		unit := units[1]
+		trend := labelWith(t, scene, card.RecentTrendText)
+
+		assert.Equal(t, kit.Font{Weight: kit.ExtraBold, Size: 9}, head.Font)
+		assert.Equal(t, th.Dim, head.Color)
+		assert.Equal(t, kit.Font{Weight: kit.ExtraBold, Size: 11}, value.Font)
+		assert.Equal(t, th.Text, value.Color)
+		assert.Equal(t, kit.Font{Weight: kit.ExtraBold, Size: 10}, unit.Font)
+		assert.Equal(t, th.Dim, unit.Color)
+		assert.Equal(t, kit.Font{Weight: kit.ExtraBold, Size: 10}, trend.Font)
+		assert.Equal(t, th.Good, trend.Color)
+
+		// Left to right, from the card's left edge.
+		assert.InDelta(t, cardPadSide, head.Rect.X, 0.01)
+		assert.Greater(t, value.Rect.X, head.Rect.Right())
+		assert.Greater(t, unit.Rect.X, value.Rect.Right())
+		assert.Greater(t, trend.Rect.X, unit.Rect.Right())
+
+		// One baseline.
+		base := head.Rect.Y + fonts.Ascent(head.Font)
+		assert.InDelta(t, base, value.Rect.Y+fonts.Ascent(value.Font), 0.01)
+		assert.InDelta(t, base, unit.Rect.Y+fonts.Ascent(unit.Font), 0.01)
+		assert.InDelta(t, base, trend.Rect.Y+fonts.Ascent(trend.Font), 0.01)
+
+		// Under the rate row, over the bar.
+		rate := labelWith(t, scene, card.RateShort)
+		eta := labelWith(t, scene, card.ToLevel)
+		assert.GreaterOrEqual(t, value.Rect.Y, max(rate.Rect.Bottom(), eta.Rect.Bottom(), units[0].Rect.Bottom()))
+		require.Len(t, scene.Bars, 1)
+		assert.Less(t, max(head.Rect.Bottom(), value.Rect.Bottom(), unit.Rect.Bottom(), trend.Rect.Bottom()), scene.Bars[0].Rect.Y)
+	}
+
+	// Narrow: no row.
+	narrow := cardScene(t, hunting(), someDock(112, 768), 100, nil)
+	assert.False(t, hasLabel(narrow, textFiveMin))
+	assert.NotContains(t, labelTexts(narrow), NewCard(hunting()).RecentShort)
+}
+
+// The trend's colours: rising Good, falling Down, steady Dim; and none at
+// all while the session rate is not known.
+func TestRecentRowTrend(t *testing.T) {
+	th := kit.DefaultTheme()
+
+	tests := []struct {
+		name   string
+		recent float64
+		text   string
+		clr    color.NRGBA
+	}{
+		{"falling", 9000, "▼ 42%", th.Down},
+		{"steady", 15430, textSteady, th.Dim},
+		{"rising", 30000, "▲ 94%", th.Good},
+	}
+
+	for i := range tests {
+		tt := &tests[i]
+
+		t.Run(tt.name, func(t *testing.T) {
+			snap := hunting()
+			snap.ExpPerHourRecent = tt.recent
+			scene := cardScene(t, snap, someDock(283, 768), 100, nil)
+			checkScene(t, testFonts(t), scene)
+
+			trend := labelWith(t, scene, tt.text)
+			assert.Equal(t, tt.text, trend.Text)
+			assert.Equal(t, tt.clr, trend.Color)
+		})
+	}
+
+	// Nothing gained lately: "0" and no trend.
+	snap := hunting()
+	snap.ExpPerHourRecent = 0
+	scene := cardScene(t, snap, someDock(283, 768), 100, nil)
+	require.True(t, hasLabel(scene, "0"), "have %v", labelTexts(scene))
+
+	for i := range scene.Labels {
+		if scene.Labels[i].Text == "0" {
+			assert.Equal(t, th.Text, scene.Labels[i].Color, "a reading, not a dash")
+		}
+	}
+
+	assert.Len(t, labelsWith(scene, "EXP/h"), 2)
+	assert.Empty(t, labelsWith(scene, "▲"))
+	assert.Empty(t, labelsWith(scene, "▼"))
+	assert.Empty(t, labelsWith(scene, textSteady))
+}
+
+// Not known yet: "5 MIN" and a dash in Ghost, no unit and no trend.
+func TestRecentRowUnknown(t *testing.T) {
+	th := kit.DefaultTheme()
+	snap := hunting()
+	snap.ExpPerHourRecentKnown = false
+
+	scene := cardScene(t, snap, someDock(283, 768), 100, nil)
+	checkScene(t, testFonts(t), scene)
+
+	assert.Equal(t, th.Dim, labelWith(t, scene, textFiveMin).Color)
+
+	dashes := labelsWith(scene, dash)
+	require.Len(t, dashes, 1)
+	assert.Equal(t, th.Ghost, dashes[0].Color)
+	assert.Equal(t, kit.Font{Weight: kit.ExtraBold, Size: 11}, dashes[0].Font)
+	assert.Len(t, labelsWith(scene, "EXP/h"), 1, "the rate row's alone")
+	assert.Empty(t, labelsWith(scene, "▲"))
+	assert.Empty(t, labelsWith(scene, textSteady))
+
+	// Paused while not known: still Ghost.
+	snap.State, snap.Status, snap.Started = valobj.StatePaused, "Paused", false
+	paused := cardScene(t, snap, someDock(283, 768), 100, nil)
+	assert.Equal(t, th.Ghost, labelsWith(paused, dash)[0].Color)
+}
+
+// Paused: the held rate and its trend go Faint; the words stay Dim.
+func TestRecentRowPaused(t *testing.T) {
+	th := kit.DefaultTheme()
+	snap := hunting()
+	snap.State, snap.Status, snap.Started = valobj.StatePaused, "Paused", false
+
+	scene := cardScene(t, snap, someDock(283, 768), 100, nil)
+	checkScene(t, testFonts(t), scene)
+	card := NewCard(snap)
+
+	assert.Equal(t, th.Faint, labelWith(t, scene, card.RecentShort).Color)
+	assert.Equal(t, th.Faint, labelWith(t, scene, card.RecentTrendText).Color)
+	assert.Equal(t, th.Dim, labelWith(t, scene, textFiveMin).Color)
+	assert.Equal(t, th.Dim, labelsWith(scene, "EXP/h")[1].Color)
+
+	snap.ExpPerHourRecent = 15430
+	steady := cardScene(t, snap, someDock(283, 768), 100, nil)
+	assert.Equal(t, th.Faint, labelWith(t, steady, textSteady).Color)
+}
+
+// Short of room the row loses its trend first, then its unit; the words
+// and the rate stay.
+func TestRecentRowCutFromTheEnd(t *testing.T) {
+	fonts := testFonts(t)
+	snap := hunting()
+	st := state{card: NewCard(snap), settings: entity.DefaultSettings()}
+	card := &st.card
+
+	build := func(room float64) *Scene {
+		b := &builder{fonts: fonts, theme: kit.DefaultTheme(), k: 1, st: &st, scene: &Scene{}}
+		b.recentRow(0, 0, room)
+
+		return b.scene
+	}
+
+	head := fonts.Width(kit.Font{Weight: kit.ExtraBold, Size: 9}, textFiveMin)
+	value := fonts.Width(kit.Font{Weight: kit.ExtraBold, Size: 11}, card.RecentShort)
+	unit := fonts.Width(kit.Font{Weight: kit.ExtraBold, Size: 10}, "EXP/h")
+	trend := fonts.Width(kit.Font{Weight: kit.ExtraBold, Size: 10}, card.RecentTrendText)
+	full := head + value + unit + trend + 3*recentGap
+
+	all := build(full)
+	assert.Equal(t, []string{textFiveMin, card.RecentShort, "EXP/h", card.RecentTrendText}, labelTexts(all))
+
+	noTrend := build(full - 1)
+	assert.Equal(t, []string{textFiveMin, card.RecentShort, "EXP/h"}, labelTexts(noTrend))
+
+	noUnit := build(head + value + unit + 2*recentGap - 1)
+	assert.Equal(t, []string{textFiveMin, card.RecentShort}, labelTexts(noUnit))
+
+	for i := range noUnit.Labels {
+		assert.LessOrEqual(t, noUnit.Labels[i].Rect.Right(), head+value+unit+2*recentGap-1+0.01)
+	}
 }

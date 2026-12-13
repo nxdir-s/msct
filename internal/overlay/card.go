@@ -73,6 +73,11 @@ const (
 	// pillStatusW is the most room the pill's few words take.
 	pillStatusW float64 = 220
 
+	// recentGap is the room between the parts of the card's row of the
+	// last five minutes, and textFiveMin the words in front of it.
+	recentGap   float64 = 6
+	textFiveMin string  = "5 MIN"
+
 	textPickWindow string = "Pick window"
 	textOpenLog    string = "Open full log"
 	textNoMaps     string = "Nothing logged yet today."
@@ -166,6 +171,10 @@ func (b *builder) cardBody(y0, w float64, class widthClass, through, squareTop b
 	y := y0 + cardPadTop
 	y = b.topRow(y, left, right, narrow, through) + cardGap
 	y = b.rateRow(y, left, right, narrow) + cardGap
+
+	if !narrow {
+		y = b.recentRow(y, left, right) + cardGap
+	}
 
 	b.scene.Bars = append(b.scene.Bars, kit.Progress{Rect: kit.Rect{X: left, Y: y, W: right - left, H: barH}, Fraction: card.Fraction,
 		Color: b.paint(th.Fill, th.Ghost)})
@@ -329,6 +338,89 @@ func (b *builder) rateRow(y, left, right float64, narrow bool) float64 {
 	b.put(caption)
 
 	return max(eta.Rect.Bottom(), caption.Rect.Bottom())
+}
+
+// recentPart is one piece of the card's row of the last five minutes.
+type recentPart struct {
+	text string
+	fnt  kit.Font
+	clr  color.NRGBA
+}
+
+// recentRow puts the EXP per hour of the last five minutes on the scene with
+// the top of its line at y, all on one baseline: "5 MIN", the rate in three
+// figures, "EXP/h", and how it compares with the session's rate. While the
+// rate is not known it is "5 MIN" and a dash, with no unit and no trend.
+// What does not fit is left out from the end, the trend first, then the
+// unit. It returns the y under the row.
+func (b *builder) recentRow(y, left, right float64) float64 {
+	card := &b.st.card
+	th := b.theme
+	value := kit.Font{Weight: kit.ExtraBold, Size: 11}
+	small := kit.Font{Weight: kit.ExtraBold, Size: 10}
+
+	parts := []recentPart{{text: textFiveMin, fnt: kit.Font{Weight: kit.ExtraBold, Size: 9}, clr: th.Dim}}
+
+	switch {
+	case !card.RecentKnown:
+		parts = append(parts, recentPart{text: card.RecentShort, fnt: value, clr: th.Ghost})
+	default:
+		parts = append(parts, recentPart{text: card.RecentShort, fnt: value, clr: b.paint(th.Text, th.Faint)},
+			recentPart{text: "EXP/h", fnt: small, clr: th.Dim})
+
+		trend := th.Dim
+
+		switch card.RecentTrend {
+		case TrendUp:
+			trend = th.Good
+		case TrendDown:
+			trend = th.Down
+		}
+
+		if len(card.RecentTrendText) != 0 {
+			parts = append(parts, recentPart{text: card.RecentTrendText, fnt: small, clr: b.paint(trend, th.Faint)})
+		}
+	}
+
+	// The words and the rate always; what follows them only where it fits.
+	// What is left is cut only when the two alone do not fit.
+	fits := false
+
+	for !fits {
+		total := float64(len(parts)-1) * recentGap
+
+		for i := range parts {
+			total += b.width(parts[i].text, parts[i].fnt)
+		}
+
+		fits = total <= right-left
+		if fits || len(parts) <= 2 {
+			break
+		}
+
+		parts = parts[:len(parts)-1]
+	}
+
+	baseline := y + b.ascent(value)
+	x := left
+	bottom := y
+
+	for i := range parts {
+		text := parts[i].text
+		if !fits {
+			text = b.elide(text, parts[i].fnt, right-x)
+		}
+
+		l := b.label(x, 0, text, parts[i].fnt, parts[i].clr)
+		l = b.based(l, baseline)
+		b.put(l)
+
+		if len(l.Text) != 0 {
+			x, bottom = l.Rect.Right()+recentGap, max(bottom, l.Rect.Bottom())
+		}
+	}
+
+	return bottom
 }
 
 // linePart is one coloured piece of the card's bottom line.

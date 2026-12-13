@@ -1265,6 +1265,83 @@ without the pill; quitting the game shows the pill; a second display; Shift+5 an
 panels above the HUD and never off screen; the game's own notices not covered; live bounds
 keeping up with a drag (raise the settle time if they lag).
 
+## Phase 12: Recent EXP/h on the card (internal/overlay, kit, tools/shot)
+
+The owner asked for the card to show the EXP per hour of the last five minutes next to the
+session rate. On 2026-12-13 they picked direction **A, sub-line**, from the canvas board
+"Last 5 min EXP/h: three directions" (`RecentRate`, drawn with the mockup component
+`TrackerRecent`).
+
+The number already exists. Three places hold it:
+
+- **The domain:** `ExpTracker.RollingRate`, over `Rules.Tracker.RollingSeconds` = 300 and
+  known once its gains span `RollingMinSeconds` = 30.
+- **The snapshot:** `Snapshot.ExpPerHourRecent` / `ExpPerHourRecentKnown`.
+- **The card model:** `Card.Recent`, `Trend` and `TrendText`.
+
+The docked card does not draw it, so this phase changes only the overlay. The domain, the
+ports, the snapshot and the database stay as they are.
+
+The rate is measured from the oldest gain sample to the newest, and is trimmed only when a
+gain comes in. So it holds still while no EXP comes in, and a change of map
+(`StartOver`) restarts it along with the session rate. That is kept as it is.
+
+- **The row.** A new row between the rate row and the level bar, on **regular and wide cards
+  only**: the narrow card leaves it out, as it leaves out the bottom line. With `cardGap`
+  above it, the row holds, left to right:
+  - "5 MIN" at 9 pt ExtraBold in `Dim`;
+  - the 5-minute rate, three figures (`est + fmtCompact`), at 11 pt ExtraBold in `Text`;
+  - "EXP/h" at 10 pt ExtraBold in `Dim`;
+  - the trend at 10 pt ExtraBold: ▲ and the percentage in `Good` when rising, ▼ and the
+    percentage in `Down` when falling, "steady" in `Dim`.
+
+  While the rate is not known yet, the row shows "5 MIN" and a dash in `Ghost`, with no
+  unit and no trend. While paused, every coloured part goes to `Faint` through `b.paint`,
+  and the value it holds stays shown.
+
+  Where the row is short of room, parts are dropped from the end, as `bottomLine` does:
+  the trend goes first, then the unit.
+- **Trend.** Rising and falling are decided on the **rounded** whole percentage, so the card
+  never reads "▲ 0%". Anything that rounds to 0 is steady. A known 5-minute rate of 0
+  shows "0" with no trend; it is not `TrendNone`'s dash. `TrendText` ("12%  vs 5 min")
+  keeps its meaning. The card gets its own short text.
+- **Arrows.** Manrope has no ▲ or ▼ (`kit_test.go` asserts it). Add `SignUp` and `SignDown`
+  to the sign runes the kit already measures and draws itself (`signs`, `isSign` in
+  `kit/fonts.go`; `sign()` in `kit/canvas.go`), and extend `TestSignsAreMeasured`.
+- **Model.** Add `Card.RecentShort`, `RecentKnown` and the short trend text, filled where
+  `Recent` and `Trend` are filled. Update the comment on `Card` that says those fields are
+  not shown on the docked card.
+- **tools/shot.** It already sets `ExpPerHourRecent`. Add these scenes:
+  - the session rate known and the 5-minute rate not;
+  - a falling trend;
+  - a steady trend;
+  - a narrow card at 200% on a short game.
+- **The canvas.** `TrackerE` gains the row once the code is built, so the board and the code
+  agree.
+
+**Exit:** `build`, `vet`, `test`, `task fmt`, `task arch` and the Linux vet all pass.
+
+The tests:
+- **Model tests** (`TestCardTrend` and its neighbours): the new fields when unknown,
+  rising, falling and steady, the 0.5% rounding edge, a zero rate, and estimated (≈).
+- **Card and layout tests:**
+  - the row shows on regular and wide cards and not on narrow ones;
+  - a `Ghost` dash while unknown, and `Faint` while paused;
+  - `checkScene` finds no overlap or spill at 92, 263, 352 and 540 points × Size {60, 100,
+    200}, including the `huge` snapshot;
+  - `TestDrawerKeepsToTheGame` still passes.
+
+  Note that `labelWith` matches substrings, so assert on texts that differ.
+
+The `tools/shot -offscreen` pictures are checked against the `RecentRate` board, row A.
+
+The owner's live session checks four things:
+- the row appears about 30 s after the first gain;
+- a buff or a party change on one map moves it away from the session rate, and the arrow
+  follows;
+- a change of map restarts both rates;
+- while paused, the held value shows in `Faint`.
+
 ---
 
 ## Risks and how the plan handles them

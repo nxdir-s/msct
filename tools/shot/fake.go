@@ -706,3 +706,30 @@ func pausedHunting() *valobj.Snapshot {
 
 	return snap
 }
+
+// recentUnknown is the hunting session with its rate known and the last
+// five minutes' not yet: a gain too few seconds after the first.
+func recentUnknown() *valobj.Snapshot {
+	snap := hunting()
+	snap.ExpPerHourRecent, snap.ExpPerHourRecentKnown = 0, false
+
+	return snap
+}
+
+// recentFalling is the hunting session with the last five minutes slower
+// than the rest.
+func recentFalling() *valobj.Snapshot {
+	snap := hunting()
+	snap.ExpPerHourRecent = 12650
+
+	return snap
+}
+
+// recentSteady is the hunting session with the last five minutes within
+// half a percent of the rest.
+func recentSteady() *valobj.Snapshot {
+	snap := hunting()
+	snap.ExpPerHourRecent = 15470
+
+	return snap
+}

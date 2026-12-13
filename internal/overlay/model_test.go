@@ -205,6 +205,68 @@ func TestCardTrend(t *testing.T) {
 	}
 }
 
+// The card's row of the last five minutes: the rate in three figures, and
+// the trend decided on the whole percentage it shows, so never "▲ 0%".
+func TestCardRecent(t *testing.T) {
+	tests := []struct {
+		name      string
+		rate      float64
+		rateKnown bool
+		recent    float64
+		known     bool
+		estimated bool
+		short     string
+		trend     Trend
+		text      string
+	}{
+		{"not known yet", 10000, true, 12000, false, false, dash, TrendNone, ""},
+		{"rising", 10000, true, 12340, true, false, "12.3K", TrendUp, "▲ 23%"},
+		{"falling", 10000, true, 8000, true, false, "8.00K", TrendDown, "▼ 20%"},
+		{"steady", 10000, true, 10049, true, false, "10.0K", TrendSteady, "steady"},
+		{"steady, a little slower", 10000, true, 9951, true, false, "9.95K", TrendSteady, "steady"},
+		{"exactly the same", 10000, true, 10000, true, false, "10.0K", TrendSteady, "steady"},
+		{"half a percent faster rounds up", 10000, true, 10050, true, false, "10.1K", TrendUp, "▲ 1%"},
+		{"half a percent slower rounds down", 10000, true, 9950, true, false, "9.95K", TrendDown, "▼ 1%"},
+		{"nothing gained lately", 10000, true, 0, true, false, "0", TrendNone, ""},
+		{"nothing gained lately, estimated", 10000, true, 0, true, true, "0", TrendNone, ""},
+		{"estimated", 10000, true, 12340, true, true, "≈12.3K", TrendUp, "▲ 23%"},
+		{"no session rate", 0, true, 500, true, false, "500", TrendNone, ""},
+		{"the session rate not known", 10000, false, 500, true, false, "500", TrendNone, ""},
+		{"big", 1_240_000, true, 1_380_000, true, false, "1.38M", TrendUp, "▲ 11%"},
+	}
+
+	for i := range tests {
+		tt := &tests[i]
+
+		t.Run(tt.name, func(t *testing.T) {
+			snap := tracking()
+			snap.ExpPerHour, snap.ExpPerHourKnown = tt.rate, tt.rateKnown
+			snap.ExpPerHourRecent, snap.ExpPerHourRecentKnown = tt.recent, tt.known
+			snap.ExpEstimated = tt.estimated
+
+			card := NewCard(snap)
+			assert.Equal(t, tt.short, card.RecentShort)
+			assert.Equal(t, tt.known, card.RecentKnown)
+			assert.Equal(t, tt.trend, card.RecentTrend)
+			assert.Equal(t, tt.text, card.RecentTrendText)
+			assert.NotContains(t, card.RecentTrendText, " 0%")
+		})
+	}
+
+	// The chip keeps its own words and its own edge.
+	snap := tracking()
+	snap.ExpPerHour, snap.ExpPerHourRecent = 10000, 12340
+	card := NewCard(snap)
+	assert.Equal(t, "23%  vs 5 min", card.TrendText)
+	assert.Equal(t, TrendUp, card.Trend)
+
+	// Nothing read yet: a dash, not known.
+	first := NewCard(nil)
+	assert.Equal(t, dash, first.RecentShort)
+	assert.False(t, first.RecentKnown)
+	assert.Equal(t, TrendNone, first.RecentTrend)
+}
+
 // What is not known is a dash, never a zero that looks like a reading.
 func TestCardUnknownValues(t *testing.T) {
 	snap := &valobj.Snapshot{State: valobj.StateReady, Status: "Ready", Detail: "Press Start."}
