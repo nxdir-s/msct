@@ -291,6 +291,12 @@ func (b *builder) logPanel() {
 			[]kit.ButtonKind{kit.ButtonSecondary, kit.ButtonSecondary, kit.ButtonSecondary})
 		y += h + 8
 
+		// What the line's potions were, under its buttons: it wraps, and
+		// the panel grows to hold it.
+		if potions := line.potions(); len(potions) != 0 {
+			y = b.paragraph(side+3, y, room-6, potions, b.theme.Dim)
+		}
+
 		hint = line.hint()
 	}
 

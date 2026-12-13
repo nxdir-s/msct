@@ -146,6 +146,12 @@ msct reads the items and their counts in your quick slots.
   closed. A net shows only when the potions used over the stretch cost more than 0.
 - Each log line keeps the potions of its stretches and their cost. Its **Net** is its mesos
   less the potion cost over the time its mesos were counted.
+- Click a log line to see how many of each potion it used, under its buttons, by name. A
+  party row shows every party size together; an opened party size shows its own. A line
+  whose potions were counted with none seen used says "No potions counted"; a line whose
+  potions were not counted says nothing about them.
+- **Copy line** carries the counts ("Red Potion x300"), after the net and before the time.
+  On a party row it copies one size, the smallest unless one is picked, as it always has.
 - **Potions** in Settings switches the counting off; what is used meanwhile is not counted
   when it is switched back on.
 

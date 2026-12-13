@@ -133,7 +133,11 @@ func (l *Logbook) Line(ctx context.Context, id int64) (string, error) {
 //	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - 3,210mesos/hr - 25 min
 //
 // A line whose potions were counted and cost something carries its net
-// mesos in all too, after the mesos/hr ("1,234,567net", EntryNetTotal).
+// mesos in all too, after the mesos/hr ("1,234,567net", EntryNetTotal). A
+// line that used potions carries their counts after that and before the time
+// (EntryPotions), such as
+//
+//	Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - Red Potion x300 - 1 h 00 min
 func EntryLine(e *entity.Entry) string {
 	line := entryDate(e.Date) + " - " + e.Map + " - Lv "
 
@@ -172,7 +176,30 @@ func EntryLine(e *entity.Entry) string {
 		line += " - " + net + "net"
 	}
 
+	if potions := EntryPotions(e); len(potions) != 0 {
+		line += " - " + potions
+	}
+
 	return line + " - " + loggedFor(e.Seconds)
+}
+
+// EntryPotions is the potions a log line used as text, by name, such as
+// "Blue Potion x12, Red Potion x1204", and empty when it used none. The counts
+// are written without commas, as the headless line writes them, so a comma
+// only ever stands between two items.
+func EntryPotions(e *entity.Entry) string {
+	used := e.PotionsUsed()
+	text := ""
+
+	for i := range used {
+		if i != 0 {
+			text += ", "
+		}
+
+		text += used[i].Item + " x" + strconv.Itoa(used[i].Count)
+	}
+
+	return text
 }
 
 // EntryNetTotal is a log line's net mesos in all as text: its mesos less

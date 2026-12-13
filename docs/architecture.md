@@ -423,7 +423,11 @@ potions drunk while the inventory is closed join at the next count, with the mes
 meanwhile, so the net holds still while the inventory is closed. A net is known only when
 the cost over that stretch is above 0. Each line of the log keeps the potions of its
 stretch and their cost; the log shows Net (the mesos less the cost scaled to the time the
-mesos were counted) next to the mesos.
+mesos were counted) next to the mesos. `Entry.PotionsUsed` lists a line's counts by name,
+so the two places that show them agree without the overlay importing the domain: the
+copied line (`domain.EntryLine`, through `EntryPotions`, "Red Potion x300" after the net)
+and the log panel, which shows the selected row's counts under its buttons (every party
+size added up on a party row, by `merged`).
 
 ## A Windows backend
 

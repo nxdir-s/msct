@@ -290,15 +290,31 @@ func partyEntries() []entity.Entry {
 
 // potionEntries is partyEntries with potions counted: the party of four
 // priced, the party of three drinking only what has no price, the solo line
-// priced without its mesos read, and one line of huge numbers.
+// priced without its mesos read, and one line of huge numbers. Each line's
+// counts agree with its cost, so none has a cost and no potions.
 func potionEntries() []entity.Entry {
 	entries := partyEntries()
 	entries[0].PotionCost, entries[0].PotionSeconds = 1_800, 600
+	entries[0].Potions = map[string]int{"Red Potion": 24, "Blue Potion": 3}
 	entries[2].PotionCost, entries[2].PotionSeconds = 0, 300
+	entries[2].Potions = map[string]int{"Orange Potion": 7}
 	entries[3].PotionCost, entries[3].PotionSeconds, entries[3].MesosSeconds = 600, 1500, 0
+	entries[3].Potions = map[string]int{"Red Potion": 12}
 
 	return append(entries, entity.Entry{ID: 5, Date: "2026-09-28", Map: "Old Quarry Road", Level: 199, Job: "Crossbowman", Party: 1,
-		Exp: 9_000_000_000, Seconds: 60, Mesos: 2_000_000_000, MesosSeconds: 60, PotionCost: 9_000_000_000_000, PotionSeconds: 1})
+		Exp: 9_000_000_000, Seconds: 60, Mesos: 2_000_000_000, MesosSeconds: 60, PotionCost: 9_000_000_000_000, PotionSeconds: 1,
+		Potions: map[string]int{"Power Elixir": 1_000_000_000}})
+}
+
+// manyPotions is one solo line that used eight kinds of potions, so that what
+// the panel says about them takes more than one line.
+func manyPotions() []entity.Entry {
+	return []entity.Entry{{ID: 1, Date: "2026-09-30", Map: "Windy Ridge", Level: 58, Job: "Bandit", Party: 1,
+		Exp: 90_000, Seconds: 1800, Mesos: 12_000, MesosSeconds: 1800, PotionCost: 250_000, PotionSeconds: 1800,
+		Potions: map[string]int{
+			"Red Potion": 1204, "Orange Potion": 310, "White Potion": 96, "Blue Potion": 140,
+			"Mana Elixir": 22, "Elixir": 8, "Power Elixir": 3, "Pizza": 41,
+		}}}
 }
 
 // logOf is the log panel's state for entries, with the party rows in open
@@ -627,6 +643,12 @@ func layoutCases(snap *valobj.Snapshot, scale int) []layoutCase {
 	st = base()
 	st.view, st.log = ViewLog, logOf(potionEntries(), map[logKey]bool{partyKey(): true})
 	cases = append(cases, layoutCase{name: "log, net mesos", st: st})
+
+	st = base()
+	st.view, st.log = ViewLog, logOf(manyPotions(), nil)
+	st.log.picked, st.log.sel = true, 0
+	st.log.said = "Copied the line."
+	cases = append(cases, layoutCase{name: "log, a line with potions selected", st: st})
 
 	st = base()
 	st.view, st.log, st.offset = ViewLog, logOf(someEntries(40), nil), 5000
@@ -1202,6 +1224,9 @@ func TestLogPanelSelection(t *testing.T) {
 	assert.Equal(t, "Two of us, both on the lower floor.", scene.Fields[0].Text())
 	assert.Greater(t, scene.Fields[0].Rect.Y, list.Rect.Bottom())
 	assert.Contains(t, strings.Join(labelTexts(scene), " "), "parties of 2, 3 and 4")
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used",
+		"potions that were not counted say nothing")
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), textNoneCounted)
 
 	// What the last thing done answered takes the hint's place.
 	log.said = "Copied the 2ppl line. Open the row and pick a party size to copy another."
@@ -1216,6 +1241,34 @@ func TestLogPanelSelection(t *testing.T) {
 
 	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge · 3ppl (kept on this Mac only)")
 	assert.Equal(t, "Delete entry", buttonByID(t, scene, idDelete).Text)
+
+	// A line whose potions were counted says what it used, under the
+	// buttons and over the hint; a party row says it for every size
+	// together.
+	potions := logOf(potionEntries(), open)
+	potions.picked, potions.sel = true, 4
+	scene = logScene(t, hunting(), potions)
+	used := labelWith(t, scene, "Potions used: ")
+	assert.Equal(t, "Potions used: Red Potion ×12", used.Text)
+	assert.Greater(t, used.Rect.Y, buttonByID(t, scene, idCopy).Rect.Bottom())
+	assert.Less(t, used.Rect.Y, labelWith(t, scene, "measured over").Rect.Y)
+
+	potions.sel = 0
+	scene = logScene(t, hunting(), potions)
+	assert.Equal(t, "Potions used: Blue Potion ×3 · Orange Potion ×7 · Red Potion ×24", labelWith(t, scene, "Potions used: ").Text)
+
+	potions.sel = 1
+	scene = logScene(t, hunting(), potions)
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used",
+		"the party of two's potions were not counted")
+
+	potions.sel, potions.mode = 4, logRename
+	scene = logScene(t, hunting(), potions)
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used", "renaming shows no potions")
+
+	potions.mode = logDelete
+	scene = logScene(t, hunting(), potions)
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used", "deleting shows no potions")
 
 	// Renaming: the field with the name, Rename and Cancel; no note field.
 	log.mode = logRename

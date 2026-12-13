@@ -12,5 +12,7 @@
 // (Phase 6), PartyShape and PotionItem (Phase 8). Phase 7 added GameMap
 // with DefaultMaps (empty: the game's list of maps is not shipped, see
 // assets/NOTICE.md) and DefaultJobs, the class names the status bar can
-// show, and the Estimated mark of an Entry.
+// show, and the Estimated mark of an Entry. Phase 13 added PotionCount and
+// Entry.PotionsUsed, a log line's potion counts in name order, so the domain's
+// copied line and the overlay's log panel list them alike.
 package entity

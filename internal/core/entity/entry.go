@@ -1,6 +1,9 @@
 package entity
 
-import "time"
+import (
+	"sort"
+	"time"
+)
 
 // Entry is one line of the farming log: what was gained on one map, on one
 // day, at one level, as one class, in one party size. Stretches of play with
@@ -40,4 +43,26 @@ type Entry struct {
 	Note string
 	// Updated is when the entry was last written.
 	Updated time.Time
+}
+
+// PotionCount is one item of a log line's potions and how many were used.
+type PotionCount struct {
+	Item  string
+	Count int
+}
+
+// PotionsUsed is the line's potions with a count above 0, by name: the order
+// the card and the headless line use (PotionPrices.Uses).
+func (e *Entry) PotionsUsed() []PotionCount {
+	out := make([]PotionCount, 0, len(e.Potions))
+
+	for name, n := range e.Potions {
+		if n > 0 {
+			out = append(out, PotionCount{Item: name, Count: n})
+		}
+	}
+
+	sort.Slice(out, func(i, j int) bool { return out[i].Item < out[j].Item })
+
+	return out
 }

@@ -85,7 +85,8 @@ clock is running, until it has seen the count while it runs).
   bottom line shows the net mesos ("net +1.23M"): the mesos earned between the first and the
   latest look at the inventory, less what the potions used over the same stretch cost, red
   when it is a loss. Potions drunk while the inventory is closed join it at the next look,
-  with the mesos earned meanwhile. The log has a Net column.
+  with the mesos earned meanwhile. The log has a Net column. Click a log line to see how
+  many of each potion it used; **Copy line** carries the counts too.
 - **The map and the log.** The card shows the map on its top line. Leave the map and the
   session waits; your first EXP on another map starts fresh numbers for it. **No Reset**
   (in Settings) keeps one set of numbers across maps instead (the log line then names them

@@ -38,6 +38,12 @@ const (
 
 	textLogging    string = "Log this run"
 	textNotLogging string = "Not logging"
+
+	// textPotionsUsed leads the selected line's potions, and textNoneCounted
+	// stands in for them when its potions were counted and none was seen
+	// used: the bar may simply have been out of sight.
+	textPotionsUsed string = "Potions used: "
+	textNoneCounted string = "No potions counted"
 )
 
 // logKey names one row of the log's table, so that the same row can be
@@ -322,6 +328,8 @@ func partyGroups(entries []entity.Entry) []logGroup {
 
 // merged is log lines added together, so that EXP/hr and mesos/hr are over
 // all of their time. One estimated part makes the whole line an estimate.
+// Their potions are added up in a map of its own, made only once a count
+// comes in, so the first line's map is never written to.
 func merged(entries []entity.Entry) entity.Entry {
 	if len(entries) == 0 {
 		return entity.Entry{}
@@ -329,6 +337,7 @@ func merged(entries []entity.Entry) entity.Entry {
 
 	m := entries[0]
 	m.Exp, m.Seconds, m.Mesos, m.MesosSeconds, m.PotionCost, m.PotionSeconds = 0, 0, 0, 0, 0, 0
+	m.Potions = nil
 
 	for i := range entries {
 		e := &entries[i]
@@ -340,9 +349,42 @@ func merged(entries []entity.Entry) entity.Entry {
 		m.MesosSeconds += e.MesosSeconds
 		m.PotionCost += e.PotionCost
 		m.PotionSeconds += e.PotionSeconds
+
+		for name, n := range e.Potions {
+			if m.Potions == nil {
+				m.Potions = map[string]int{}
+			}
+
+			m.Potions[name] += n
+		}
 	}
 
 	return m
+}
+
+// potionsUsedText is what the log panel says about a line's potions: each
+// item used with how many, by name, potionJoin between them, as in
+// "Potions used: Blue Potion ×12 · Red Potion ×40". It is textNoneCounted
+// when its potions were counted and none was seen used, and empty when they
+// were not counted at all (Settings > Potions off, or a line from before
+// potions were counted), so that nothing is shown.
+func potionsUsedText(e *entity.Entry) string {
+	if e.PotionSeconds <= 0 {
+		return ""
+	}
+
+	used := e.PotionsUsed()
+	if len(used) == 0 {
+		return textNoneCounted
+	}
+
+	names := make([]string, 0, len(used))
+
+	for i := range used {
+		names = append(names, used[i].Item+" ×"+groupDigits(int64(used[i].Count)))
+	}
+
+	return textPotionsUsed + strings.Join(names, potionJoin)
 }
 
 // groupRow is the log table's cells for a map's party sizes together, such
@@ -460,6 +502,23 @@ func (l *logLine) hint() string {
 
 	return first.Map + ": parties of " + sizes + ", over " + fmtLogged(seconds, false) + " of non-stop EXP gain in all. Click it to " +
 		what + " each party size."
+}
+
+// potions is what the panel says about the selected row's potions
+// (potionsUsedText): a line's own, and for a party row those of every party
+// size together, as its EXP/hr is over all of them.
+func (l *logLine) potions() string {
+	if len(l.entries) == 0 {
+		return ""
+	}
+
+	if len(l.entries) == 1 {
+		return potionsUsedText(&l.entries[0])
+	}
+
+	sum := merged(l.entries)
+
+	return potionsUsedText(&sum)
 }
 
 // deleteQuestion is what is asked before the row's lines are deleted.

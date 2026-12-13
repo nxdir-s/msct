@@ -103,7 +103,7 @@ func TestEntryLineCarriesTheNet(t *testing.T) {
 		PotionCost: 2400, Potions: map[string]int{"Red Potion": 300}, PotionSeconds: 1800,
 	}
 
-	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - 1 h 00 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - Red Potion x300 - 1 h 00 min", EntryLine(&e))
 	assert.Equal(t, "27,913", EntryNetTotal(&e), "an hour of mesos less the cost of an hour of potions")
 
 	// Mesos counted for half the hour the potions were: the cost over that
@@ -125,4 +125,40 @@ func TestEntryLineCarriesTheNet(t *testing.T) {
 
 	e.PotionCost, e.PotionSeconds = 2400, 0
 	assert.Empty(t, EntryNetTotal(&e), "potions were not counted")
+}
+
+// Potions with no price make no net, but the line still says what was used.
+func TestEntryLineCarriesPotionsWithoutAPrice(t *testing.T) {
+	e := entity.Entry{
+		Date: "2026-10-11", Map: "Rocky Road II", Level: 27, Job: "Bandit", Party: 1,
+		Exp: 15429, Seconds: 1500, Mesos: 1337, MesosSeconds: 1500,
+		Potions: map[string]int{"Orange Potion": 25}, PotionSeconds: 1500,
+	}
+
+	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - Orange Potion x25 - 25 min", EntryLine(&e))
+}
+
+// A line that used no potions has no potions part, whether its potions were
+// counted or not.
+func TestEntryLineWithoutPotions(t *testing.T) {
+	e := entity.Entry{
+		Date: "2026-10-08", Map: "Rocky Road II", Level: 27, Job: "Bandit", Party: 1,
+		Exp: 6429, Seconds: 1500, Mesos: 1337, MesosSeconds: 1500,
+		Potions: map[string]int{}, PotionSeconds: 1500,
+	}
+
+	want := "Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,430exp/hr - 3,209mesos/hr - 25 min"
+	assert.Equal(t, want, EntryLine(&e))
+	assert.Empty(t, EntryPotions(&e))
+
+	e.Potions, e.PotionSeconds = nil, 0
+	assert.Equal(t, want, EntryLine(&e), "potions not counted")
+}
+
+// The potions are listed by name, with a comma between two items and none
+// inside a count.
+func TestEntryPotionsInNameOrder(t *testing.T) {
+	e := entity.Entry{Potions: map[string]int{"Red Potion": 1204, "Blue Potion": 12, "White Potion": 0}}
+
+	assert.Equal(t, "Blue Potion x12, Red Potion x1204", EntryPotions(&e))
 }

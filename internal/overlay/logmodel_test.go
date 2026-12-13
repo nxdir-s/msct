@@ -285,6 +285,16 @@ func TestMergedAndGroupRow(t *testing.T) {
 
 	assert.Equal(t, entity.Entry{}, merged(nil))
 
+	// The potions are added up in a map of their own: the first line's is
+	// left as it was.
+	first := entity.Entry{Potions: map[string]int{"Red Potion": 10}, PotionSeconds: 300}
+	parts := []entity.Entry{first, {Potions: map[string]int{"Red Potion": 5, "Blue Potion": 2}, PotionSeconds: 300}}
+	both := merged(parts)
+	assert.Equal(t, map[string]int{"Red Potion": 15, "Blue Potion": 2}, both.Potions)
+	assert.Equal(t, map[string]int{"Red Potion": 10}, parts[0].Potions)
+	assert.Equal(t, map[string]int{"Red Potion": 10}, first.Potions)
+	assert.Nil(t, merged(groups[0].entries).Potions, "no counts, no map")
+
 	// EXP/hr and mesos/hr over all of their time, the sizes from the
 	// smallest to the biggest, and the mark of a note any of them has.
 	want := logCells{Date: "Sep 30", Map: "Windy Ridge", Level: "58", Job: "Bandit", Party: "2–4ppl ▸", Time: "30m",
@@ -300,6 +310,37 @@ func TestMergedAndGroupRow(t *testing.T) {
 	assert.Equal(t, "480,000", unnoted.Exp)
 
 	assert.Equal(t, logCells{}, groupRow(nil, false, testYear))
+}
+
+// What the log panel says about a line's potions: nothing when they were
+// not counted, that none was counted, or each item by name.
+func TestPotionsUsedText(t *testing.T) {
+	assert.Empty(t, potionsUsedText(&entity.Entry{Potions: map[string]int{"Red Potion": 4}}), "not counted")
+	assert.Equal(t, textNoneCounted, potionsUsedText(&entity.Entry{PotionSeconds: 300}))
+	assert.Equal(t, textNoneCounted, potionsUsedText(&entity.Entry{Potions: map[string]int{"Red Potion": 0}, PotionSeconds: 300}))
+
+	e := entity.Entry{Potions: map[string]int{"Red Potion": 1204, "Blue Potion": 12}, PotionSeconds: 300}
+	assert.Equal(t, "Potions used: Blue Potion ×12 · Red Potion ×1,204", potionsUsedText(&e))
+}
+
+// A row's potions: a line's own, and on a party row every size's together.
+func TestLogLinePotions(t *testing.T) {
+	entries := partyEntries()
+	entries[0].Potions, entries[0].PotionSeconds = map[string]int{"Red Potion": 20}, 600
+	entries[2].Potions, entries[2].PotionSeconds = map[string]int{"Red Potion": 5, "Blue Potion": 1}, 300
+
+	lines := logLines(entries, map[logKey]bool{partyKey(): true}, testYear)
+	require.Len(t, lines, 5)
+
+	assert.Equal(t, "Potions used: Blue Potion ×1 · Red Potion ×25", lines[0].potions(), "the party row adds its sizes up")
+	assert.Empty(t, lines[1].potions(), "the party of two's were not counted")
+	assert.Equal(t, "Potions used: Blue Potion ×1 · Red Potion ×5", lines[2].potions(), "an open size has its own")
+	assert.Equal(t, "Potions used: Red Potion ×20", lines[3].potions())
+	assert.Empty(t, lines[4].potions())
+	assert.Equal(t, map[string]int{"Red Potion": 20}, lines[0].entries[2].Potions, "the sum is not written into a line")
+
+	none := logLine{}
+	assert.Empty(t, none.potions())
 }
 
 // The table: a row for each group, and a row for each party size under a

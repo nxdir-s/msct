@@ -1346,6 +1346,41 @@ The owner's live session checks four things:
 
 ---
 
+## Phase 13: Potion counts in the log (entity, domain, internal/overlay, tools/shot)
+
+The owner asked for each EXP log line to show how many of each potion it used. The counting
+and the storage already work: `Journal` adds each stretch's potions into `Entry.Potions`,
+the rename merge and `Flush` do too, and SQLite keeps them as JSON. Only the display is
+missing. There is no schema change, no tracking change and no new port. Consumables only
+(potions and foods), as counted today; stars, arrows and scrolls stay uncounted.
+
+- **Entity.** `PotionCount` and `(*Entry).PotionsUsed`: the counts above 0, by name, the
+  order the card and the headless line use. It lives on the entity so that the domain and
+  the overlay list them alike.
+- **Copied line.** `EntryLine` puts `EntryPotions` ("Blue Potion x12, Red Potion x1204")
+  after the net and before the time. Counts are plain digits, so a comma only ever stands
+  between items. A line that used none has no potions part and copies as before.
+- **Log panel.** `merged` adds the potions up in a fresh map (never writing into the first
+  line's). `potionsUsedText` is "" when the potions were not counted, "No potions counted"
+  when they were and none was seen used, and "Potions used: Blue Potion ×12 · Red Potion
+  ×40" otherwise. `(*logLine).potions` gives a line's own counts, or a party row's every
+  size together. In browse mode the panel draws it as a `Dim` paragraph after the Copy,
+  Rename and Delete buttons and before the hint; rename and delete modes leave it out. No
+  new table column, and the drawer is unchanged.
+- **tools/shot.** The Windy Ridge party sizes and the newest solo line get counts, so
+  `34-log-party-row-open` shows the summed counts, and a new scene `35-log-solo-line-potions`
+  shows one line's own.
+
+**Exit:** `build`, `vet`, `test`, `task fmt`, `task arch` and the Linux vet all pass. The
+tests cover `PotionsUsed` (nil, empty, a count of 0, name order), `EntryLine` with and
+without potions and with no price, `potionsUsedText` in its three cases, a party row's sum,
+`merged` leaving the first line's map alone, and a `layoutCases` entry with eight items that
+`checkScene` holds to no overlap or spill at every UI scale. The owner's live check: with
+Potions on, farm one stretch drinking potions, click the line in the log, and paste
+**Copy line**.
+
+---
+
 ## Risks and how the plan handles them
 
 | Risk | Handling |

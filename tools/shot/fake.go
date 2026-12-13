@@ -357,14 +357,18 @@ func unwritten() *valobj.Snapshot {
 // someEntries is a made-up log, newest first: a map hunted in parties of
 // two, three and four on one day, solo lines, an estimated one, a line
 // whose party size and mesos were never read, notes, a long name, and a
-// line from last year.
+// line from last year. The party sizes and the newest solo line had their
+// potions counted, with no price set.
 func someEntries() []entity.Entry {
 	return []entity.Entry{
-		{ID: 21, Date: "2026-12-12", Map: "Mushroom Meadow II", Level: 27, Job: "Bandit", Party: 1, Exp: 6429, Seconds: 1500, Mesos: 18090, MesosSeconds: 1500},
-		{ID: 20, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 4, Exp: 21400, Seconds: 2100, Mesos: 9100, MesosSeconds: 2100},
+		{ID: 21, Date: "2026-12-12", Map: "Mushroom Meadow II", Level: 27, Job: "Bandit", Party: 1, Exp: 6429, Seconds: 1500, Mesos: 18090, MesosSeconds: 1500,
+			Potions: map[string]int{"Red Potion": 48, "Blue Potion": 12}, PotionSeconds: 1500},
+		{ID: 20, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 4, Exp: 21400, Seconds: 2100, Mesos: 9100, MesosSeconds: 2100,
+			Potions: map[string]int{"Orange Potion": 64, "Blue Potion": 20, "Pizza": 6}, PotionSeconds: 2100},
 		{ID: 19, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 2, Exp: 5100, Seconds: 900, Mesos: 4800, MesosSeconds: 900,
-			Note: "Two of us on the lower floor. The top platform was taken."},
-		{ID: 18, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 3, Exp: 7300, Seconds: 900, Mesos: 3900, MesosSeconds: 900},
+			Note: "Two of us on the lower floor. The top platform was taken.", Potions: map[string]int{"Orange Potion": 30}, PotionSeconds: 900},
+		{ID: 18, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 3, Exp: 7300, Seconds: 900, Mesos: 3900, MesosSeconds: 900,
+			Potions: map[string]int{"Orange Potion": 25, "Blue Potion": 9}, PotionSeconds: 900},
 		{ID: 17, Date: "2026-12-10", Map: "Old Quarry Road", Level: 25, Job: "Bandit", Party: 1, Exp: 9800, Seconds: 3900, Mesos: 22100, MesosSeconds: 3600,
 			Note: "Quiet in the morning."},
 		{ID: 16, Date: "2026-12-09", Map: "Lantern Marsh", Level: 24, Job: "Bandit", Party: 1, Exp: 4100, Seconds: 600, Estimated: true, Mesos: 2600, MesosSeconds: 600},
@@ -385,15 +389,21 @@ func someEntries() []entity.Entry {
 // potionEntries is someEntries with potions counted on some lines: priced
 // ones (a Net), one with only unpriced potions (no Net), one whose
 // mesos were never read ("?"), and one where the potions cost more than
-// the mesos came to.
+// the mesos came to. Each line's counts agree with its cost.
 func potionEntries() []entity.Entry {
 	entries := someEntries()
 	entries[0].PotionCost, entries[0].PotionSeconds = 2400, 1500
+	entries[0].Potions = map[string]int{"Red Potion": 48}
 	entries[1].PotionCost, entries[1].PotionSeconds = 1800, 2100
+	entries[1].Potions = map[string]int{"Red Potion": 36}
 	entries[2].PotionCost, entries[2].PotionSeconds = 0, 900
+	entries[2].Potions = map[string]int{"Pizza": 10}
 	entries[3].PotionCost, entries[3].PotionSeconds = 900, 900
+	entries[3].Potions = map[string]int{"Red Potion": 18}
 	entries[4].PotionCost, entries[4].PotionSeconds = 30000, 3600
+	entries[4].Potions = map[string]int{"Blue Potion": 150, "Red Potion": 120}
 	entries[7].PotionCost, entries[7].PotionSeconds = 1200, 600
+	entries[7].Potions = map[string]int{"Red Potion": 24}
 
 	return entries
 }
