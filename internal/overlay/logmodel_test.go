@@ -74,7 +74,7 @@ func TestNotes(t *testing.T) {
 	assert.Len(t, []rune(clipNote(strings.Repeat("é", noteMax+50))), noteMax)
 }
 
-// A log line's cells, less Net.
+// A log line's cells; TestNetTotalText has more of the Net.
 func TestLogRow(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -87,7 +87,7 @@ func TestLogRow(t *testing.T) {
 			entry: entity.Entry{Date: "2026-09-30", Map: "Mushroom Meadow II", Level: 27, Job: "Bandit", Party: 1,
 				Exp: 6429, Seconds: 1500, Mesos: 1337, MesosSeconds: 1500},
 			want: logCells{Date: "Sep 30", Map: "Mushroom Meadow II", Level: "27", Job: "Bandit", Party: "Solo", Time: "25m",
-				Exp: "15,430", Mesos: "3,209"},
+				Exp: "15,430", Mesos: "3,209", NetTotal: "1,337"},
 		},
 		{
 			name: "an estimated line in a party, with a note, from another year",
@@ -106,7 +106,7 @@ func TestLogRow(t *testing.T) {
 			entry: entity.Entry{Date: "2026-09-30", Map: "Windy Ridge", Level: 58, Job: "Bandit", Party: 3,
 				Exp: 30_000, Seconds: 300, Mesos: 3000, MesosSeconds: 300, Note: "x"},
 			part: true,
-			want: logCells{Party: "3ppl", Time: "5m", Exp: "360,000", Mesos: "36,000", Note: "✎"},
+			want: logCells{Party: "3ppl", Time: "5m", Exp: "360,000", Mesos: "36,000", NetTotal: "3,000", Note: "✎"},
 		},
 		{
 			name:  "a note that is only blanks is no note",
@@ -134,19 +134,21 @@ func TestLogRow(t *testing.T) {
 	assert.Equal(t, "Map", logTitles()[logMapColumn])
 }
 
-// The Net cell: empty without a potion cost counted or with only potions
-// that have no price, "?" without the mesos, else the mesos less what the
-// potions cost over the time the mesos were counted.
+// The Net cell: the mesos less what the potions cost over the time the mesos
+// were counted, the mesos alone without a potion cost counted or with only
+// potions that have no price; without the mesos "?" when there is a cost,
+// and empty when there is none.
 func TestNetTotalText(t *testing.T) {
 	tests := []struct {
 		name  string
 		entry entity.Entry
 		want  string
 	}{
-		{"no potions counted", entity.Entry{Mesos: 9000, MesosSeconds: 600, Seconds: 600}, ""},
-		{"counted, but none priced", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionSeconds: 600}, ""},
-		{"a cost without its time", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionCost: 500}, ""},
+		{"no potions counted", entity.Entry{Mesos: 9000, MesosSeconds: 600, Seconds: 600}, "9,000"},
+		{"counted, but none priced", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionSeconds: 600}, "9,000"},
+		{"a cost without its time", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionCost: 500}, "9,000"},
 		{"the mesos never read", entity.Entry{PotionCost: 500, PotionSeconds: 600}, "?"},
+		{"the mesos never read, no cost", entity.Entry{PotionSeconds: 600, Seconds: 600}, ""},
 		{"earning, the cost scaled to the mesos' time", entity.Entry{Mesos: 9000, MesosSeconds: 600, PotionCost: 1800, PotionSeconds: 900}, "7,800"},
 		{"losing", entity.Entry{Mesos: 1000, MesosSeconds: 3600, PotionCost: 30000, PotionSeconds: 3600}, "-29,000"},
 	}
@@ -296,9 +298,10 @@ func TestMergedAndGroupRow(t *testing.T) {
 	assert.Nil(t, merged(groups[0].entries).Potions, "no counts, no map")
 
 	// EXP/hr and mesos/hr over all of their time, the sizes from the
-	// smallest to the biggest, and the mark of a note any of them has.
+	// smallest to the biggest, the net (no potions, so the mesos in all),
+	// and the mark of a note any of them has.
 	want := logCells{Date: "Sep 30", Map: "Windy Ridge", Level: "58", Job: "Bandit", Party: "2–4ppl ▸", Time: "30m",
-		Exp: "≈360,000", Mesos: "60,000", Note: "✎"}
+		Exp: "≈360,000", Mesos: "60,000", NetTotal: "15,000", Note: "✎"}
 	assert.Equal(t, want, groupRow(groups[0].entries, false, testYear))
 
 	want.Party = "2–4ppl ▾"

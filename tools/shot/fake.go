@@ -410,9 +410,10 @@ func someEntries() []entity.Entry {
 }
 
 // potionEntries is someEntries with potions counted on some lines: priced
-// ones (a Net), one with only unpriced potions (no Net), one whose
-// mesos were never read ("?"), and one where the potions cost more than
-// the mesos came to. Each line's counts agree with its cost.
+// ones (a Net less their cost), one with only unpriced potions (a Net of
+// its mesos), one whose mesos were never read ("?"), and one where the
+// potions cost more than the mesos came to. Each line's counts agree with
+// its cost.
 func potionEntries() []entity.Entry {
 	entries := someEntries()
 	entries[0].PotionCost, entries[0].PotionSeconds = 2400, 1500
@@ -454,7 +455,7 @@ func partyOf4() *valobj.Snapshot {
 }
 
 // soloUnpriced is the session alone, drinking a potion that has no price:
-// the cost says so, and there are no net mesos.
+// the cost says so, and the net is the mesos earned.
 func soloUnpriced() *valobj.Snapshot {
 	snap := hunting()
 	snap.Party, snap.PotionsOn, snap.PotionBarSeen = 1, true, true
@@ -476,7 +477,8 @@ func heldParty() *valobj.Snapshot {
 	return snap
 }
 
-// potionsOff is the session in a party of two with potions not counted.
+// potionsOff is the session in a party of two with potions not counted:
+// the net is the mesos earned.
 func potionsOff() *valobj.Snapshot {
 	snap := hunting()
 	snap.Party = 2
@@ -497,18 +499,22 @@ func losing() *valobj.Snapshot {
 }
 
 // counted is the session with the mesos box read, and nothing earned long
-// enough for a rate.
+// enough for a rate. The count has started, so the net is known: nothing
+// earned yet.
 func counted() *valobj.Snapshot {
 	snap := tracking()
 	snap.Mesos, snap.MesosKnown, snap.MesosStarted = 318204, true, true
+	snap.Net, snap.NetKnown = snap.MesosGained, true
 
 	return snap
 }
 
-// earning is the session picking up mesos.
+// earning is the session picking up mesos, its net the mesos earned while
+// no priced potion was used.
 func earning() *valobj.Snapshot {
 	snap := tracking()
 	snap.Mesos, snap.MesosKnown, snap.MesosStarted, snap.MesosGained = 284053, true, true, 18090
+	snap.Net, snap.NetKnown = snap.MesosGained, true
 	snap.MesosPerHour, snap.MesosPerHourKnown = 43217, true
 	snap.MesosPerHourRecent, snap.MesosPerHourRecentKnown = 51904, true
 

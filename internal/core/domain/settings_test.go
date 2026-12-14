@@ -581,8 +581,8 @@ func TestLogbook(t *testing.T) {
 		id   int64
 		want string
 	}{
-		// A whole line, every field known.
-		{1, "Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,430exp/hr - 3,211mesos/hr - 25 min"},
+		// A whole line, every field known; no potions, so the net is the mesos.
+		{1, "Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,430exp/hr - 3,211mesos/hr - 1,338net - 25 min"},
 		{2, "Dec 11th, 2026 - Ant Tunnel - Lv ? - 4ppl party - 92,308exp/hr - ?mesos/hr - 1 h 05 min"},
 		{3, "not a day - Somewhere - Lv 30 - 2ppl party - 0exp/hr - ?mesos/hr - 0 min"},
 	}

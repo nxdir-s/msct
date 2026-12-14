@@ -228,19 +228,28 @@ func partyText(party int) string {
 
 // netTotalText is the Net cell: the mesos less what the potions cost over
 // the time the mesos were counted (the cost scaled by MesosSeconds over
-// PotionSeconds). It is empty when no potion cost was counted for the line,
-// or none of the potions used had a price (a line whose potions cost
-// nothing says nothing about them), and "?" when the mesos were not read.
+// PotionSeconds), or the mesos alone when no potion cost was counted for
+// the line or none of the potions used had a price. While the mesos were
+// not read it is "?" when the potions cost something, and empty when they
+// did not: as on the card, there is no net until the mesos count has
+// started. It keeps the rule of domain.EntryNetTotal.
 func netTotalText(e *entity.Entry) string {
-	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
+	priced := e.PotionSeconds > 0 && e.PotionCost > 0
+
+	if e.MesosSeconds <= 0 {
+		if priced {
+			return "?"
+		}
+
 		return ""
 	}
 
-	if e.MesosSeconds <= 0 {
-		return "?"
+	net := float64(e.Mesos)
+	if priced {
+		net -= float64(e.PotionCost) * e.MesosSeconds / e.PotionSeconds
 	}
 
-	return fmtNum(float64(e.Mesos) - float64(e.PotionCost)*e.MesosSeconds/e.PotionSeconds)
+	return fmtNum(net)
 }
 
 // logRow is the log table's cells for an entry: Date, Map, Lv, Class,

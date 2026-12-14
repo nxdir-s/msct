@@ -89,13 +89,13 @@ func TestEntryLineMarksAnEstimate(t *testing.T) {
 		Exp: 51862, Seconds: 3600, Mesos: 32713, MesosSeconds: 3600,
 	}
 
-	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 1 h 00 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 32,713net - 1 h 00 min", EntryLine(&e))
 
 	e.Job = "Bandit"
-	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - Bandit - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 1 h 00 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - Bandit - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 32,713net - 1 h 00 min", EntryLine(&e))
 
 	e.Estimated = true
-	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - Bandit - 4ppl party - ≈51,862exp/hr - 32,713mesos/hr - 1 h 00 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - Bandit - 4ppl party - ≈51,862exp/hr - 32,713mesos/hr - 32,713net - 1 h 00 min", EntryLine(&e))
 
 	// The mark is on the EXP alone, also when nothing else is known.
 	bare := entity.Entry{Date: "2026-03-01", Map: UnknownMap, Exp: 500, Seconds: 300, Estimated: true}

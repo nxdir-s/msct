@@ -11,8 +11,10 @@ import (
 )
 
 // The net mesos: the mesos earned between the first and the latest
-// inventory count, less what the potions used over the same stretch cost.
-// The prices are the test's own, made up.
+// inventory count, less what the priced potions used over the same stretch
+// cost. It is known once the mesos count has started, the mesos earned alone
+// while nothing priced was used in the stretch. The prices are the test's
+// own, made up.
 
 // netStart is a potion session with the given prices, started and
 // counting, its mesos box not looked at yet.
@@ -62,7 +64,8 @@ func TestSessionNetLeavesOutPotionsBeforeTheFirstCount(t *testing.T) {
 
 	snap = s.Snapshot(clock.now)
 	assert.True(t, snap.MesosStarted)
-	assert.False(t, snap.NetKnown, "everything drunk so far came before the first count")
+	require.True(t, snap.NetKnown, "the count has started")
+	assert.Equal(t, snap.MesosGained, snap.Net, "everything drunk so far came before the first count")
 
 	barSeen(s, clock, bar(red(92)), 0.5)
 	hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
@@ -86,7 +89,8 @@ func TestSessionNetTakesPotionsInAtTheNextCount(t *testing.T) {
 
 	snap := s.Snapshot(clock.now)
 	assert.Equal(t, int64(40), snap.PotionCost)
-	assert.False(t, snap.NetKnown, "the inventory has been closed since they were drunk")
+	require.True(t, snap.NetKnown, "the count has started")
+	assert.Equal(t, snap.MesosGained, snap.Net, "the inventory has been closed since they were drunk")
 
 	netLook(s, clock, 3, mesos, bar(red(94)))
 
@@ -127,9 +131,9 @@ func TestSessionNetHoldsStillWhileTheInventoryIsClosed(t *testing.T) {
 	assert.Equal(t, snap.Net, later.Net)
 }
 
-// Only a priced cost over the stretch makes a net: a priced potion drunk
-// before it, and an unpriced one in it, make none.
-func TestSessionNetNeedsAPricedCostInTheStretch(t *testing.T) {
+// Only a priced cost over the stretch comes off the net: a priced potion
+// drunk before it, and an unpriced one in it, leave the mesos earned.
+func TestSessionNetTakesOnlyAPricedCostInTheStretch(t *testing.T) {
 	clock := &sessionClock{now: testTime()}
 	s := netStart(t, clock, map[string]int64{"Blue Potion": 50})
 
@@ -143,7 +147,8 @@ func TestSessionNetNeedsAPricedCostInTheStretch(t *testing.T) {
 	snap := s.Snapshot(clock.now)
 	assert.True(t, snap.PotionCostKnown, "the Blue Potion has a price")
 	assert.Equal(t, int64(50), snap.PotionCost)
-	assert.False(t, snap.NetKnown, "only an unpriced potion was drunk in the stretch")
+	require.True(t, snap.NetKnown, "the count has started")
+	assert.Equal(t, snap.MesosGained, snap.Net, "only an unpriced potion was drunk in the stretch")
 }
 
 // A map change starts the stretch over with the mesos and the potions;
@@ -172,7 +177,8 @@ func TestSessionNetStartsOverOnAnotherMap(t *testing.T) {
 
 	snap = s.Snapshot(clock.now)
 	assert.True(t, snap.MesosStarted)
-	assert.False(t, snap.NetKnown, "nothing drunk on this map yet")
+	require.True(t, snap.NetKnown, "the count has started on this map")
+	assert.Equal(t, snap.MesosGained, snap.Net, "nothing drunk on this map yet")
 
 	barSeen(s, clock, bar(red(98)), 0.5)
 	barSeen(s, clock, bar(red(97)), 3)
@@ -290,4 +296,103 @@ func TestSessionNetWaitsForACountAfterStart(t *testing.T) {
 	hunt(s, clock, 3, 10000, 30, valobj.MoneyNone)
 	assert.True(t, s.Snapshot(clock.now).MesosStarted)
 	assert.True(t, s.netSet)
+}
+
+// With potions not counted the net is the mesos earned: it is known once
+// the mesos count has started, whatever the Potions switch says.
+func TestSessionNetWithPotionsOffIsTheMesosEarned(t *testing.T) {
+	clock := &sessionClock{now: testTime()}
+	s := netStart(t, clock, map[string]int64{"Red Potion": 10})
+	s.SetPotions(false, map[string]int64{"Red Potion": 10})
+
+	snap := s.Snapshot(clock.now)
+	assert.False(t, snap.PotionsOn)
+	assert.False(t, snap.MesosStarted)
+	assert.False(t, snap.NetKnown, "no count yet")
+
+	mesos := hunt(s, clock, 3, 10000, 30, valobj.MoneyNone)
+	barSeen(s, clock, bar(red(100)), 0.5)
+	barSeen(s, clock, bar(red(95)), 3)
+	hunt(s, clock, 30, mesos, 30, valobj.MoneyNone)
+
+	snap = s.Snapshot(clock.now)
+	assert.False(t, snap.PotionsOn)
+	assert.True(t, snap.MesosStarted)
+	require.Positive(t, snap.MesosGained)
+	require.True(t, snap.NetKnown)
+	assert.Equal(t, snap.MesosGained, snap.Net, "nothing is taken off while potions are not counted")
+}
+
+// With potions counted and none priced the net is the mesos earned too.
+func TestSessionNetWithoutPricesIsTheMesosEarned(t *testing.T) {
+	clock := &sessionClock{now: testTime()}
+	s := netStart(t, clock, nil)
+
+	mesos := hunt(s, clock, 3, 10000, 30, valobj.MoneyNone)
+	barSeen(s, clock, bar(red(100)), 0.5)
+	barSeen(s, clock, bar(red(95)), 3)
+	hunt(s, clock, 30, mesos, 30, valobj.MoneyNone)
+
+	snap := s.Snapshot(clock.now)
+	assert.True(t, snap.PotionsOn)
+	assert.Equal(t, []valobj.PotionUse{{Item: "Red Potion", Count: 5}}, snap.Potions)
+	assert.Zero(t, snap.PotionCost)
+	require.Positive(t, snap.MesosGained)
+	require.True(t, snap.NetKnown)
+	assert.Equal(t, snap.MesosGained, snap.Net, "no price, nothing taken off")
+}
+
+// Before the first mesos count since Start there is no net, with potions
+// counted or not, priced or not.
+func TestSessionNetWaitsForTheFirstCount(t *testing.T) {
+	clock := &sessionClock{now: testTime()}
+
+	switches := []bool{true, false}
+
+	for i := range switches {
+		on := switches[i]
+		s := netStart(t, clock, map[string]int64{"Red Potion": 10})
+		s.SetPotions(on, map[string]int64{"Red Potion": 10})
+
+		barSeen(s, clock, bar(red(100)), 0.5)
+		barSeen(s, clock, bar(red(95)), 3)
+		gains(s, clock, 30)
+
+		snap := s.Snapshot(clock.now)
+		assert.True(t, snap.Started, "potions on: %v", on)
+		assert.False(t, snap.MesosStarted, "potions on: %v", on)
+		assert.False(t, snap.NetKnown, "potions on: %v", on)
+		assert.Zero(t, snap.Net, "potions on: %v", on)
+	}
+}
+
+// Switching Potions off mid-session drops the cost already counted, so the
+// net jumps up to the mesos earned; switching it on again brings the cost
+// back, as the tracker keeps what was used while it is paused.
+func TestSessionNetDropsTheCostWhilePotionsAreOff(t *testing.T) {
+	clock := &sessionClock{now: testTime()}
+	prices := map[string]int64{"Red Potion": 10}
+	s := netStart(t, clock, prices)
+
+	mesos := hunt(s, clock, 3, 10000, 30, valobj.MoneyNone)
+	barSeen(s, clock, bar(red(100)), 0.5)
+	barSeen(s, clock, bar(red(97)), 3)
+	hunt(s, clock, 30, mesos, 30, valobj.MoneyNone)
+
+	snap := s.Snapshot(clock.now)
+	require.True(t, snap.NetKnown)
+	require.Equal(t, snap.MesosGained-30, snap.Net, "the three drunk in the stretch")
+
+	s.SetPotions(false, prices)
+
+	off := s.Snapshot(clock.now)
+	require.True(t, off.NetKnown)
+	assert.Equal(t, off.MesosGained, off.Net, "the cost counts only while potions are counted")
+	assert.Equal(t, snap.Net+30, off.Net, "the net jumps up by the cost")
+
+	s.SetPotions(true, prices)
+
+	on := s.Snapshot(clock.now)
+	require.True(t, on.NetKnown)
+	assert.Equal(t, snap.Net, on.Net, "the cost comes back")
 }

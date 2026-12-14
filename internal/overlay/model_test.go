@@ -578,8 +578,10 @@ func TestNewCardParty(t *testing.T) {
 	assert.NotEqual(t, NewCard(a), NewCard(b), "a new party size is drawn again")
 }
 
-// The potions on the Card: what was used, what it cost with the note after
-// it, and the net mesos, all dashes while potions are not counted.
+// The potions on the Card: what was used and what it cost with the note
+// after it, dashes while potions are not counted, and the net mesos,
+// whenever it is known (once the mesos count has started), potions counted
+// or not.
 func TestNewCardPotions(t *testing.T) {
 	priced := valobj.Snapshot{
 		State: valobj.StateTracking, Started: true, MesosKnown: true, MesosStarted: true, MesosPerHour: 43217, MesosPerHourKnown: true,
@@ -600,16 +602,18 @@ func TestNewCardPotions(t *testing.T) {
 		{"priced, the net known", func(*valobj.Snapshot) {}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567", "+1.23M", false},
 		{"the note after the cost", func(s *valobj.Snapshot) { s.PotionNote = "No price for: White Potion" },
 			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · No price for: White Potion", "1,234,567", "+1.23M", false},
-		{"a cost of 0 is the note alone", func(s *valobj.Snapshot) {
+		{"a cost of 0 is the note alone, the net still shown", func(s *valobj.Snapshot) {
 			s.Potions = []valobj.PotionUse{{Item: "Red Potion", Count: 12}}
-			s.PotionCost, s.PotionCostKnown, s.NetKnown = 0, false, false
+			s.PotionCost, s.PotionCostKnown = 0, false
 			s.PotionNote = "No price for: Red Potion"
-		}, "Red Potion ×12", "No price for: Red Potion", dash, "", false},
+		}, "Red Potion ×12", "No price for: Red Potion", "1,234,567", "+1.23M", false},
 		{"the bar not seen", func(s *valobj.Snapshot) { s.PotionBarSeen, s.PotionNote = false, "Potion bar not seen" },
 			"Blue Potion ×3 · Red Potion ×1,200", "1,080 · Potion bar not seen", "1,234,567", "+1.23M", false},
-		{"nothing used yet", func(s *valobj.Snapshot) {
-			s.Potions, s.PotionCost, s.PotionCostKnown, s.NetKnown = nil, 0, false, false
-		}, "none", "0", dash, "", false},
+		{"nothing used yet, the net still shown", func(s *valobj.Snapshot) {
+			s.Potions, s.PotionCost, s.PotionCostKnown = nil, 0, false
+		}, "none", "0", "1,234,567", "+1.23M", false},
+		{"the net not known yet", func(s *valobj.Snapshot) { s.MesosStarted, s.Net, s.NetKnown = false, 0, false },
+			"Blue Potion ×3 · Red Potion ×1,200", "1,080", dash, "", false},
 		{"a net of 0 is no loss", func(s *valobj.Snapshot) { s.Net = 0 },
 			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "0", "+0", false},
 		{"an item counted zero times is not named", func(s *valobj.Snapshot) {
@@ -617,7 +621,14 @@ func TestNewCardPotions(t *testing.T) {
 		}, "Blue Potion ×3 · Red Potion ×1,200", "1,080", "1,234,567", "+1.23M", false},
 		{"costing more than the mesos come to", func(s *valobj.Snapshot) { s.Net = -40720 },
 			"Blue Potion ×3 · Red Potion ×1,200", "1,080", "-40,720", "-40.7K", true},
-		{"not counted", func(s *valobj.Snapshot) { s.PotionsOn = false }, dash, dash, dash, "", false},
+		{"not counted, the net still shown", func(s *valobj.Snapshot) { s.PotionsOn = false }, dash, dash, "1,234,567", "+1.23M", false},
+		{"potions off, the net is the mesos earned", func(s *valobj.Snapshot) {
+			s.PotionsOn, s.Potions, s.PotionCost, s.PotionCostKnown = false, nil, 0, false
+			s.MesosGained, s.Net = 18090, 18090
+		}, dash, dash, "18,090", "+18.1K", false},
+		{"potions off, the net not known yet", func(s *valobj.Snapshot) {
+			s.PotionsOn, s.MesosStarted, s.Net, s.NetKnown = false, false, 0, false
+		}, dash, dash, dash, "", false},
 	}
 
 	for i := range tests {

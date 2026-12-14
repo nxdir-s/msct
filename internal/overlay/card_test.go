@@ -218,6 +218,31 @@ func TestRegularCard(t *testing.T) {
 	assert.NotContains(t, labelTexts(early), card.Mesos+" mesos/h")
 }
 
+// The bottom line at the regular 283-point strip with the longest strings it
+// takes in play (a level that was not read, three digits of it, the percent,
+// and mesos and net in the millions) still has room for the net.
+func TestRegularCardFitsTheNet(t *testing.T) {
+	snap := hunting()
+	snap.Level, snap.LevelEstimated, snap.Percent = 199, true, 99.99
+	snap.Mesos, snap.MesosKnown, snap.MesosStarted = 1, true, true
+	snap.MesosPerHour, snap.MesosPerHourKnown = 12_345_678, true
+	snap.Net, snap.NetKnown = -12_345_678, true
+
+	card := NewCard(snap)
+	require.Equal(t, "LV ≈199 · 99.99%", card.Level+" · "+card.Percent)
+	require.Equal(t, "12.3M mesos/h", card.Mesos+" mesos/h")
+	require.Equal(t, "net -12.3M", "net "+card.Net)
+
+	scene := cardScene(t, snap, someDock(283, 768), 100, nil)
+	assert.Equal(t, 263.0, scene.W)
+	assert.Subset(t, labelTexts(scene), []string{card.Level + " · " + card.Percent, card.Mesos + " mesos/h", "net " + card.Net},
+		"the level, the mesos and the net all fit")
+
+	net := labelWith(t, scene, "net "+card.Net)
+	assert.Equal(t, kit.DefaultTheme().Bad, net.Color)
+	assert.LessOrEqual(t, net.Rect.Right(), scene.W-cardPadSide+0.01, "inside the card")
+}
+
 // cardGround is the card's own panel: the one that reaches the bottom of
 // the window.
 func cardGround(t *testing.T, scene *Scene) kit.Panel {

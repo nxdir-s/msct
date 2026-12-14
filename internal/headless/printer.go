@@ -85,8 +85,9 @@ func (s Summary) String() string {
 // potion_cost what the potions used cost at the prices set ("-": potions
 // are not counted), potions the potions used ("-": none), net the mesos
 // earned between the first and the latest inventory count less what the
-// potions used over the same stretch cost ("-" until a priced potion was
-// used in it).
+// priced potions used over the same stretch cost while potions are counted,
+// the mesos earned alone when none is priced or potions are not counted
+// ("-" until the mesos count has started).
 //
 // Like every Watcher it is called from the engine goroutine only; Summary
 // is for after the engine has stopped.

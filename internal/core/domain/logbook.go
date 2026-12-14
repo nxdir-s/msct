@@ -130,12 +130,18 @@ func (l *Logbook) Line(ctx context.Context, id int64) (string, error) {
 // EntryLine is one log entry as the line that is copied to the clipboard,
 // such as
 //
-//	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - 3,210mesos/hr - 25 min
+//	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - 3,210mesos/hr - 1,338net - 25 min
 //
-// A line whose potions were counted and cost something carries its net
-// mesos in all too, after the mesos/hr ("1,234,567net", EntryNetTotal). A
-// line that used potions carries their counts after that and before the time
-// (EntryPotions), such as
+// A line whose mesos were counted carries its net mesos in all, after the
+// mesos/hr ("1,234,567net", EntryNetTotal): its mesos less what its priced
+// potions cost, or its mesos alone when none cost anything. A line whose
+// mesos were not read has no net, unless its potions cost something
+// ("?net"), such as
+//
+//	Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,429exp/hr - ?mesos/hr - 25 min
+//
+// A line that used potions carries their counts after
+// that and before the time (EntryPotions), such as
 //
 //	Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 27,913net - Red Potion x300 - 1 h 00 min
 //
@@ -214,20 +220,26 @@ func EntryPotions(e *entity.Entry) string {
 // what its potions cost, the cost taken over the time its mesos were counted
 // (PotionCost × MesosSeconds / PotionSeconds). Its potions run over the whole
 // stretch while its mesos may cover a few minutes of it, so the cost is scaled
-// rather than taken in full. It is "?" when its mesos were not read, and empty
-// when no potion cost was counted or the potions it counted cost nothing (no
-// price was set for them): only a priced cost makes a net, so a cost of 0
-// does not show a net equal to the mesos.
+// rather than taken in full. When no potion cost was counted, or the potions
+// it counted cost nothing (no price was set for them), the net is its mesos.
+// While its mesos were not read it is "?" when its potions cost something,
+// and empty when they did not: as on the card, there is no net until the
+// mesos count has started. The overlay's netTotalText keeps the same rule.
 func EntryNetTotal(e *entity.Entry) string {
-	if e.PotionSeconds <= 0 || e.PotionCost <= 0 {
+	priced := e.PotionSeconds > 0 && e.PotionCost > 0
+
+	if e.MesosSeconds <= 0 {
+		if priced {
+			return "?"
+		}
+
 		return ""
 	}
 
-	if e.MesosSeconds <= 0 {
-		return "?"
+	net := float64(e.Mesos)
+	if priced {
+		net -= float64(e.PotionCost) * e.MesosSeconds / e.PotionSeconds
 	}
-
-	net := float64(e.Mesos) - float64(e.PotionCost)*e.MesosSeconds/e.PotionSeconds
 
 	return groupDigits(int64(math.RoundToEven(net)))
 }

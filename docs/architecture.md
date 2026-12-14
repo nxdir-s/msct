@@ -195,9 +195,10 @@ Scene ──► painter (draw.go) over kit.Canvas ──► the ebiten.Game (she
   close while it shows, and it starts at the main display's top right corner.
 - Settings are stored read-modify-write through the API, because the API adapter stores two
   of them itself: the application of the picked window and the selected area.
-- Mesos per hour stand on the card's bottom line, with the net mesos once potions are
-  priced, and "open inventory" in their place until the count has been seen, and while the
-  session runs until it has been seen since Start. The
+- Mesos per hour stand on the card's bottom line, with the net mesos after them (the mesos
+  earned while no potion is priced or potions are not counted), and "open inventory" in
+  their place until the count has been seen, and while the session runs until it has been
+  seen since Start. The
   capture view shows the part of the frame the mesos were read on, with the box drawn in.
 - The log has a Net column; Settings has a Potions switch and a price editor
   (`prices.go`) that stores the prices through `API.SaveSettings`, and the session's No
@@ -425,14 +426,17 @@ run reader; a slot whose icon is not clearly an item's gives no count. `PotionTr
 the counts into potions used: a drop is use while the session's clock runs, a rise (buying)
 is not, and a drop while a shop, storage or trade window is open is not use. The prices are
 the user's own: msct ships none, so every item costs 0 until a price is typed in Settings,
-and with no price there is no cost and no net. The net mesos are the mesos earned
-(`MesoTracker.Gained`) less what the potions used between the first inventory count after
-Start and the latest one cost: `Session` takes the potions used at those two counts, so
-potions drunk while the inventory is closed join at the next count, with the mesos earned
-meanwhile, so the net holds still while the inventory is closed. A net is known only when
-the cost over that stretch is above 0. Each line of the log keeps the potions of its
-stretch and their cost; the log shows Net (the mesos less the cost scaled to the time the
-mesos were counted) next to the mesos. `Entry.PotionsUsed` lists a line's counts by name,
+and with no price there is no cost. The net mesos are the mesos earned
+(`MesoTracker.Gained`) less what the priced potions used between the first inventory count
+after Start and the latest one cost: `Session` takes the potions used at those two counts,
+so potions drunk while the inventory is closed join at the next count, with the mesos
+earned meanwhile, so the net holds still while the inventory is closed. The net is known
+once the mesos count has started (`Session.netSnapshot`), whatever the Potions switch says;
+the cost counts only while Potions is on, so with no price, or Potions off, the net is the
+mesos earned. Each line of the log keeps the potions of its stretch and their cost; the log
+shows Net (the mesos less the cost scaled to the time the mesos were counted, the mesos
+alone without a cost) next to the mesos, "?" only for a line with a cost whose mesos were
+not read; `domain.EntryNetTotal` and the overlay's `netTotalText` keep the same rule. `Entry.PotionsUsed` lists a line's counts by name,
 so the two places that show them agree without the overlay importing the domain: the
 copied line (`domain.EntryLine`, through `EntryPotions`, "Red Potion x300" after the net)
 and the log panel, which shows the selected row's counts under its buttons (every party

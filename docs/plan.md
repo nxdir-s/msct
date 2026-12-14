@@ -797,6 +797,11 @@ Phase 9 must know:
   around).
 - **Prices:** every shipped price is 0. Net mesos per hour is shown only when a used potion
   has a price the user typed. A log line's net is empty when its potion cost is 0.
+  (Later changed: the net mesos show once the mesos count has started, the mesos earned
+  less the cost of the priced potions used, so the mesos earned alone with no price or
+  Potions off. A log line's net is its mesos when its potion cost is 0; it is empty only
+  when its mesos were not read and nothing was priced, and "?" when they were not read and
+  something was.)
 - **An unread party (0) counts as alone in the log**; `Snapshot.Party` 0 means "not read
   yet". The earlier replays' entries now say party 1.
 - **No schema change:** the potion columns were already there. (For the next migration's

@@ -138,19 +138,26 @@ msct reads the items and their counts in your quick slots.
 - A slot whose icon is not clearly an item msct knows gives no count, rather than a wrong
   one.
 - **Prices are yours.** msct ships no potion prices: every item costs 0 until you type a
-  price under Settings > Prices. Without a price there is no cost and no net figure.
+  price under Settings > Prices. Without a price there is no cost, and the net is the mesos
+  earned.
 - **Net mesos** are the mesos earned between the first look at the inventory after Start
-  and the latest one, less what the potions used over the same stretch cost. Potions drunk
-  before the first look are left out; those drunk while the inventory is closed join at the
-  next look, with the mesos earned meanwhile, so the net holds still while the inventory is
-  closed. A net shows only when the potions used over the stretch cost more than 0.
+  and the latest one, less what the priced potions used over the same stretch cost. Potions
+  drunk before the first look are left out; those drunk while the inventory is closed join at
+  the next look, with the mesos earned meanwhile, so the net holds still while the inventory
+  is closed. The net shows once the mesos count has started, Potions on or off: with no
+  potion priced, or Potions off, it is the mesos earned. Switching Potions off drops the cost
+  counted so far from the net; switching it back on brings it back.
 - Each log line keeps the potions of its stretches and their cost. Its **Net** is its mesos
-  less the potion cost over the time its mesos were counted.
+  less the potion cost over the time its mesos were counted, or its mesos alone when its
+  potions cost nothing or were not counted. A line whose mesos were not read shows "?" when
+  its potions cost something, and nothing when they did not.
 - Click a log line to see how many of each potion it used, under its buttons, by name. A
   party row shows every party size together; an opened party size shows its own. A line
   whose potions were counted with none seen used says "No potions counted"; a line whose
   potions were not counted says nothing about them.
-- **Copy line** carries the counts ("Red Potion x300"), after the net and before the time.
+- **Copy line** carries the net ("27,913net") after the mesos per hour, whenever the log's
+  Net column shows one, and the counts ("Red Potion x300") after the net and before the
+  time.
   On a party row it copies one size, the smallest unless one is picked, as it always has.
 - **Potions** in Settings switches the counting off; what is used meanwhile is not counted
   when it is switched back on.

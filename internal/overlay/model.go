@@ -128,9 +128,11 @@ type Card struct {
 	MesosAsk    bool
 
 	// Net is the net mesos (the mesos earned between the first and the
-	// latest inventory count, less what the potions used over the same
-	// stretch cost), signed and shortened as Mesos is (three figures), and
-	// empty while it is not known: the card then has no place for it.
+	// latest inventory count, less what the priced potions used over the
+	// same stretch cost while potions are counted; the mesos earned alone
+	// when none is priced or potions are not counted), signed and shortened
+	// as Mesos is (three figures). It is known once the mesos count has
+	// started, and empty before: the card then has no place for it.
 	// NetLoss is true when it is below zero.
 	Net     string
 	NetLoss bool
@@ -138,9 +140,10 @@ type Card struct {
 	// The Details rows. MesosCount is the count in the inventory with what
 	// the session earned, and MesosLeftOut what came in and went out
 	// without being earned. Potions is what was drunk ("Red Potion ×12 ·
-	// Blue Potion ×3"), PotionCost what it cost with what is to be said
-	// about that, and NetMesos the net mesos in full; each is a dash while
-	// potions are not counted.
+	// Blue Potion ×3") and PotionCost what it cost with what is to be said
+	// about that, each a dash while potions are not counted. NetMesos is
+	// the net mesos in full (as Net), a dash until the mesos count has
+	// started.
 	PercentPerHour string
 	Current        string
 	Levels         string
@@ -269,7 +272,7 @@ func NewCard(snap *valobj.Snapshot) Card {
 		card.PotionCost = potionCostText(snap.PotionCost, snap.PotionNote)
 	}
 
-	if snap.PotionsOn && snap.NetKnown {
+	if snap.NetKnown {
 		card.Net, card.NetLoss = fmtCompact(float64(snap.Net)), snap.Net < 0
 		card.NetMesos = fmtNum(float64(snap.Net))
 

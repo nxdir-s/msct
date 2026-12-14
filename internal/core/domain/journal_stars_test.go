@@ -142,7 +142,7 @@ func TestEntryLineCarriesTheStars(t *testing.T) {
 		Stars: 1234, StarSeconds: 1500,
 	}
 
-	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - Orange Potion x25 - Stars x1234 - 25 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - 1,337net - Orange Potion x25 - Stars x1234 - 25 min", EntryLine(&e))
 
 	e.Stars = 0
 	assert.Contains(t, EntryLine(&e), " - Stars x0 - ", "counted and none thrown")

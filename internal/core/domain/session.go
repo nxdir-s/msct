@@ -197,9 +197,11 @@ type Session struct {
 	barUnseenAt time.Time
 	// netBase and netEnd are what the potion tracker had used at the first
 	// confirmed mesos count since the session started and at the latest
-	// one: the net counts the potions used between the two, over the same
-	// stretch as the mesos earned. netReadAt is the counted time of the
-	// latest count, and netSet is true once netBase was taken.
+	// one: the net counts the priced potions used between the two (while
+	// Potions is on), over the same stretch as the mesos earned. netReadAt
+	// is the counted time of the latest count, and netSet is true once
+	// netBase was taken, which is when the mesos count starts, whatever the
+	// Potions switch says: from then on the net is known.
 	netBase   map[string]int
 	netEnd    map[string]int
 	netReadAt float64
@@ -1050,6 +1052,7 @@ func (s *Session) Snapshot(now time.Time) valobj.Snapshot {
 	snap.Window = s.window
 
 	s.potionSnapshot(now, &snap)
+	s.netSnapshot(&snap)
 
 	if s.partyRead {
 		snap.Party, snap.PartyHeld = s.party, s.partyHeld
@@ -1093,9 +1096,7 @@ func (s *Session) Snapshot(now time.Time) valobj.Snapshot {
 }
 
 // potionSnapshot puts the potions in the Snapshot: what was used and what it
-// cost, the note about the cost, and the net mesos. The net is the mesos
-// earned less what the potions used between the first and the latest mesos
-// count cost.
+// cost, and the note about the cost. The net mesos is netSnapshot's.
 func (s *Session) potionSnapshot(now time.Time, snap *valobj.Snapshot) {
 	snap.PotionsOn = s.potionsOn
 	if !s.potionsOn {
@@ -1116,14 +1117,23 @@ func (s *Session) potionSnapshot(now time.Time, snap *valobj.Snapshot) {
 			snap.PotionNote += " +" + strconv.Itoa(len(names)-2)
 		}
 	}
+}
 
-	// Only a priced cost makes a net worth showing.
-	netCost := s.prices.Cost(usedFrom(s.netBase, s.netEnd))
-	if !s.netSet || netCost <= 0 {
+// netSnapshot puts the net mesos in the Snapshot: the mesos earned less what
+// the priced potions used between the first and the latest mesos count cost.
+// It is known once the mesos count has started, whatever the Potions switch
+// says; the cost is 0 while Potions is off or no potion used is priced.
+func (s *Session) netSnapshot(snap *valobj.Snapshot) {
+	if !s.netSet {
 		return
 	}
 
-	snap.Net, snap.NetKnown = snap.MesosGained-netCost, true
+	cost := int64(0)
+	if s.potionsOn {
+		cost = s.prices.Cost(usedFrom(s.netBase, s.netEnd))
+	}
+
+	snap.Net, snap.NetKnown = snap.MesosGained-cost, true
 }
 
 // toLevel is the time to the next level at the recent rate, or at the

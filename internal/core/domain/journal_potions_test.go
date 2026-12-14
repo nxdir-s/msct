@@ -94,8 +94,9 @@ func TestJournalTakesAnUnreadPartyForAlone(t *testing.T) {
 	assert.Len(t, r.db.list(), 2)
 }
 
-// The line that is copied carries the net mesos in all
-// when its potions cost something, with the test's own prices.
+// The line that is copied carries the net mesos in all whenever its mesos
+// were counted: less what its potions cost, with the test's own prices, or
+// the mesos alone when they cost nothing.
 func TestEntryLineCarriesTheNet(t *testing.T) {
 	e := entity.Entry{
 		Date: "2026-10-11", Map: "The Vale of Wild Geese II", Level: 29, Party: 4,
@@ -116,18 +117,34 @@ func TestEntryLineCarriesTheNet(t *testing.T) {
 	e.PotionCost = 80000
 	assert.Equal(t, "-127,287", EntryNetTotal(&e), "more spent than earned")
 
+	// A cost of 0 (no price was set), or potions not counted: the net is
+	// the mesos.
+	free := e
+	free.PotionCost = 0
+	assert.Equal(t, "32,713", EntryNetTotal(&free), "a cost of 0: no price was set")
+	assert.Contains(t, EntryLine(&free), " - 32,713mesos/hr - 32,713net - Red Potion x300 - ")
+
+	uncounted := e
+	uncounted.Potions, uncounted.PotionSeconds = nil, 0
+	assert.Equal(t, "32,713", EntryNetTotal(&uncounted), "potions were not counted")
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - 32,713mesos/hr - 32,713net - 1 h 00 min", EntryLine(&uncounted))
+
+	// The mesos not read: "?" with a priced cost, no net without one.
 	e.MesosSeconds = 0
 	assert.Equal(t, "?", EntryNetTotal(&e), "the mesos were not read")
 	assert.Contains(t, EntryLine(&e), " - ?mesos/hr - ?net - ")
 
 	e.PotionCost = 0
-	assert.Empty(t, EntryNetTotal(&e), "a cost of 0: no price was set")
+	assert.Empty(t, EntryNetTotal(&e), "the mesos were not read and the potions cost nothing")
+	assert.Equal(t, "Oct 11th, 2026 - The Vale of Wild Geese II - Lv 29 - 4ppl party - 51,862exp/hr - ?mesos/hr - Red Potion x300 - 1 h 00 min", EntryLine(&e))
 
 	e.PotionCost, e.PotionSeconds = 2400, 0
-	assert.Empty(t, EntryNetTotal(&e), "potions were not counted")
+	assert.Empty(t, EntryNetTotal(&e), "the mesos were not read and the potions were not counted")
+	assert.NotContains(t, EntryLine(&e), "net")
 }
 
-// Potions with no price make no net, but the line still says what was used.
+// Potions with no price take nothing off the net, and the line still says
+// what was used.
 func TestEntryLineCarriesPotionsWithoutAPrice(t *testing.T) {
 	e := entity.Entry{
 		Date: "2026-10-11", Map: "Rocky Road II", Level: 27, Job: "Bandit", Party: 1,
@@ -135,11 +152,11 @@ func TestEntryLineCarriesPotionsWithoutAPrice(t *testing.T) {
 		Potions: map[string]int{"Orange Potion": 25}, PotionSeconds: 1500,
 	}
 
-	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - Orange Potion x25 - 25 min", EntryLine(&e))
+	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - 1,337net - Orange Potion x25 - 25 min", EntryLine(&e))
 }
 
 // A line that used no potions has no potions part, whether its potions were
-// counted or not.
+// counted or not; its net is its mesos.
 func TestEntryLineWithoutPotions(t *testing.T) {
 	e := entity.Entry{
 		Date: "2026-10-08", Map: "Rocky Road II", Level: 27, Job: "Bandit", Party: 1,
@@ -147,7 +164,7 @@ func TestEntryLineWithoutPotions(t *testing.T) {
 		Potions: map[string]int{}, PotionSeconds: 1500,
 	}
 
-	want := "Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,430exp/hr - 3,209mesos/hr - 25 min"
+	want := "Oct 8th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 15,430exp/hr - 3,209mesos/hr - 1,337net - 25 min"
 	assert.Equal(t, want, EntryLine(&e))
 	assert.Empty(t, EntryPotions(&e))
 

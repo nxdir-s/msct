@@ -59,17 +59,21 @@ func scenarios() []scenario {
 		"needs and that nothing under it is pushed out of the window or over something else when it is."
 
 	// The scenarios above never saw the mesos box: the card asks for the
-	// inventory. These have.
+	// inventory. These have, so their net is known: the mesos earned, no
+	// potion being priced.
 	earning := tracking()
 	earning.Mesos, earning.MesosKnown, earning.MesosStarted, earning.MesosGained = 318204, true, true, 2400
 	earning.MesosPerHour, earning.MesosPerHourKnown = 43200, true
 	earning.MesosPerHourRecent, earning.MesosPerHourRecentKnown = 51900, true
+	earning.Net, earning.NetKnown = earning.MesosGained, true
 
 	counted := tracking()
 	counted.Mesos, counted.MesosKnown, counted.MesosStarted = 318204, true, true
+	counted.Net, counted.NetKnown = counted.MesosGained, true
 
 	shopping := tracking()
 	shopping.Mesos, shopping.MesosKnown, shopping.MesosStarted, shopping.MesosGained = 7400, true, true, -600
+	shopping.Net, shopping.NetKnown = shopping.MesosGained, true
 	shopping.MesosPerHour, shopping.MesosPerHourKnown = -1200, true
 	shopping.MesosLeftIn, shopping.MesosLeftOut, shopping.Window = 3000, 5000, valobj.MoneyShop
 	shopping.Detail = "Tracking your EXP.\nNPC shop window open.\nLeft out -5,000 mesos (the NPC shop, not earned)."
@@ -130,7 +134,8 @@ func scenarios() []scenario {
 	unpriced := potioned()
 	unpriced.Party = 1
 	unpriced.Potions = []valobj.PotionUse{{Item: "Red Potion", Count: 12}}
-	unpriced.PotionCost, unpriced.PotionCostKnown, unpriced.NetKnown = 0, false, false
+	unpriced.PotionCost, unpriced.PotionCostKnown = 0, false
+	unpriced.Net, unpriced.NetKnown = unpriced.MesosGained, true
 	unpriced.PotionNote = "No price for: Red Potion"
 
 	losing := potioned()
@@ -138,7 +143,7 @@ func scenarios() []scenario {
 
 	off := potioned()
 	off.PotionsOn, off.Potions, off.PotionCost, off.PotionCostKnown = false, nil, 0, false
-	off.NetKnown = false
+	off.Net, off.NetKnown = off.MesosGained, true
 
 	huge.PartyHeld, huge.PotionsOn, huge.PotionBarSeen, huge.PotionCostKnown = true, true, true, true
 	huge.NetKnown = true
@@ -1137,8 +1142,8 @@ func TestLogPanelLayout(t *testing.T) {
 	assert.Equal(t, logW-2*side, list.Rect.W)
 	require.Len(t, list.Columns, 10)
 	require.Len(t, list.Rows, 2)
-	assert.Equal(t, []string{"Sep 30", "Windy Ridge", "58", "Bandit", "2–4ppl ▸", "30m", "≈360,000", "60,000", "", "✎"}, list.Rows[0].Cells)
-	assert.Equal(t, []string{"Sep 29", "Mushroom Meadow II", "57", "Bandit", "Solo", "25m", "37,030", "3,209", "", "✎"}, list.Rows[1].Cells)
+	assert.Equal(t, []string{"Sep 30", "Windy Ridge", "58", "Bandit", "2–4ppl ▸", "30m", "≈360,000", "60,000", "15,000", "✎"}, list.Rows[0].Cells)
+	assert.Equal(t, []string{"Sep 29", "Mushroom Meadow II", "57", "Bandit", "Solo", "25m", "37,030", "3,209", "1,337", "✎"}, list.Rows[1].Cells)
 	assert.False(t, list.Rows[0].Selected)
 	assert.Equal(t, -1, list.Hover)
 

@@ -131,8 +131,10 @@ type Snapshot struct {
 	PotionNote      string
 	// Net is the mesos earned between the first and the latest inventory
 	// count, less what the potions used over the same stretch cost. It is
-	// only meaningful when NetKnown is true: potions are counted, and the
-	// potions used over that stretch cost more than nothing.
+	// only meaningful when NetKnown is true: once the mesos count has
+	// started since Start or Reset. The potion cost counts only while
+	// potions are counted, and only for priced potions; without one, Net
+	// is the mesos earned.
 	Net      int64
 	NetKnown bool
 	// StarsOn is true while throwing stars are counted (Settings >

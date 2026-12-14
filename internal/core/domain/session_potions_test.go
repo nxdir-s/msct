@@ -194,8 +194,8 @@ func TestSessionPotionsOutOfSightAcrossACut(t *testing.T) {
 }
 
 // What the Snapshot says of the potions: the uses at their prices, the cost
-// and its note, and the net mesos, shown only when a potion used has a
-// price. The prices are the test's own, made up.
+// and its note, and the net mesos, less the cost of the priced potions
+// while potions are counted. The prices are the test's own, made up.
 func TestSessionPotionCostAndNet(t *testing.T) {
 	clock := &sessionClock{now: testTime()}
 	s := potionSession(t, clock, map[string]int64{"Red Potion": 7})
@@ -234,13 +234,14 @@ func TestSessionPotionCostAndNet(t *testing.T) {
 	assert.Equal(t, "No price for: Lemon", snap.PotionNote)
 	assert.True(t, snap.NetKnown)
 
-	// Only unpriced potions used: a cost of 0 is no net.
+	// Only unpriced potions used: a cost of 0 leaves the mesos earned.
 	s.SetPotions(true, nil)
 
 	snap = s.Snapshot(clock.now)
 	assert.Zero(t, snap.PotionCost)
 	assert.False(t, snap.PotionCostKnown)
-	assert.False(t, snap.NetKnown, "no price, no net")
+	require.True(t, snap.NetKnown, "no price, the net is the mesos earned")
+	assert.Equal(t, snap.MesosGained, snap.Net)
 	assert.Equal(t, "No price for: Lemon, Red Potion", snap.PotionNote)
 
 	// Off: nothing about potions, and the log counts none.
@@ -249,7 +250,8 @@ func TestSessionPotionCostAndNet(t *testing.T) {
 	snap = s.Snapshot(clock.now)
 	assert.False(t, snap.PotionsOn)
 	assert.Empty(t, snap.Potions)
-	assert.False(t, snap.NetKnown)
+	require.True(t, snap.NetKnown, "potions off, the net is the mesos earned")
+	assert.Equal(t, snap.MesosGained, snap.Net)
 	assert.False(t, snap.Log.Potions.Counted)
 }
 
