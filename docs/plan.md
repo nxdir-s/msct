@@ -1342,13 +1342,13 @@ gain comes in. So it holds still while no EXP comes in, and a change of map
 - **The row.** A new row between the rate row and the level bar, on **regular and wide cards
   only**: the narrow card leaves it out, as it leaves out the bottom line. With `cardGap`
   above it, the row holds, left to right:
-  - "5 MIN" at 9 pt ExtraBold in `Dim`;
+  - "LAST 5 MIN" at 9 pt ExtraBold in `Dim`;
   - the 5-minute rate, three figures (`est + fmtCompact`), at 11 pt ExtraBold in `Text`;
   - "EXP/h" at 10 pt ExtraBold in `Dim`;
   - the trend at 10 pt ExtraBold: ▲ and the percentage in `Good` when rising, ▼ and the
     percentage in `Down` when falling, "steady" in `Dim`.
 
-  While the rate is not known yet, the row shows "5 MIN" and a dash in `Ghost`, with no
+  While the rate is not known yet, the row shows "LAST 5 MIN" and a dash in `Ghost`, with no
   unit and no trend. While paused, every coloured part goes to `Faint` through `b.paint`,
   and the value it holds stays shown.
 

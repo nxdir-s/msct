@@ -76,7 +76,7 @@ const (
 	// recentGap is the room between the parts of the card's row of the
 	// last five minutes, and textFiveMin the words in front of it.
 	recentGap   float64 = 6
-	textFiveMin string  = "5 MIN"
+	textFiveMin string  = "LAST 5 MIN"
 
 	textPickWindow string = "Pick window"
 	// textSaveShort is the drawer's "Save to log" button, textSaveLog the
@@ -357,9 +357,9 @@ type recentPart struct {
 }
 
 // recentRow puts the EXP per hour of the last five minutes on the scene with
-// the top of its line at y, all on one baseline: "5 MIN", the rate in three
+// the top of its line at y, all on one baseline: "LAST 5 MIN", the rate in three
 // figures, "EXP/h", and how it compares with the session's rate. While the
-// rate is not known it is "5 MIN" and a dash, with no unit and no trend.
+// rate is not known it is "LAST 5 MIN" and a dash, with no unit and no trend.
 // What does not fit is left out from the end, the trend first, then the
 // unit. It returns the y under the row.
 func (b *builder) recentRow(y, left, right float64) float64 {

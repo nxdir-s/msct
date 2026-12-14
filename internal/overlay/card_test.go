@@ -570,7 +570,7 @@ func labelsWith(scene *Scene, part string) []kit.Label {
 }
 
 // The row of the last five minutes, as the RecentRate board's row A has it:
-// between the rate row and the bar, "5 MIN", the rate, "EXP/h" and the
+// between the rate row and the bar, "LAST 5 MIN", the rate, "EXP/h" and the
 // trend, left to right on one baseline.
 func TestRecentRow(t *testing.T) {
 	fonts := testFonts(t)
@@ -677,7 +677,7 @@ func TestRecentRowTrend(t *testing.T) {
 	assert.Empty(t, labelsWith(scene, textSteady))
 }
 
-// Not known yet: "5 MIN" and a dash in Ghost, no unit and no trend.
+// Not known yet: "LAST 5 MIN" and a dash in Ghost, no unit and no trend.
 func TestRecentRowUnknown(t *testing.T) {
 	th := kit.DefaultTheme()
 	snap := hunting()
