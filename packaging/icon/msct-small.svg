@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+<linearGradient id="es-ground" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#171a21"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>
+<linearGradient id="es-rim" x1="0" y1="100" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+<linearGradient id="es-gold" x1="0" y1="860" x2="0" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e9c15a"/><stop offset="1" stop-color="#ffcc33"/></linearGradient>
+<filter id="es-shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.38"/></filter>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="#000000" filter="none"/>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#es-ground)"/>
+<rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="url(#es-rim)" stroke-width="3"/>
+<path d="M512.0 234.0 L551.4 319.7 L611.3 311.6 L576.9 387.7 L576.1 479.4 L659.2 411.6 L672.6 378.9 L804.2 387.7 L764.2 477.0 L801.9 522.3 L717.3 556.4 L638.4 611.1 L734.0 647.2 L750.5 706.2 L663.9 718.7 L548.6 663.4 L521.8 675.6 L529.1 783.0 L509.6 783.0 L502.2 675.6 L475.4 663.4 L360.1 718.7 L273.5 706.2 L290.0 647.2 L385.6 611.1 L306.7 556.4 L222.1 522.3 L259.8 477.0 L219.8 387.7 L351.4 378.9 L364.8 411.6 L447.9 479.4 L447.1 387.7 L412.7 311.6 L472.6 319.7 Z" fill="#ffcc33" stroke="#ffcc33" stroke-width="26.8" stroke-linejoin="round"/></svg>

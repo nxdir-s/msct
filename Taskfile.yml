@@ -54,8 +54,42 @@ tasks:
     cmds:
       - sh tools/arch.sh
 
-  # msct.app in build/: the binary, packaging/Info.plist with the version, and
-  # an ad-hoc signature (codesign -s -), which needs no certificate and no
+  # packaging/icon/AppIcon.icns from the two SVGs beside it: msct-small.svg
+  # for 16, 16@2x and 32 px, msct.svg for the rest. The .icns is checked in,
+  # so `task app` needs neither tool. The iconset is scratch work in build/.
+  icon:
+    desc: Render packaging/icon/AppIcon.icns from the SVGs (needs rsvg-convert, brew install librsvg)
+    silent: true
+    preconditions:
+      - sh: command -v rsvg-convert
+        msg: 'rsvg-convert is missing: brew install librsvg'
+      - sh: command -v iconutil
+        msg: iconutil is missing (it comes with macOS)
+    cmds:
+      - |
+        set -eu
+        dir="build/AppIcon.iconset"
+        rm -rf "$dir"
+        trap 'rm -rf "$dir"' EXIT
+        mkdir -p "$dir"
+        for spec in 16x16:16:small 16x16@2x:32:small 32x32:32:small \
+          32x32@2x:64:master 128x128:128:master 128x128@2x:256:master \
+          256x256:256:master 256x256@2x:512:master 512x512:512:master \
+          512x512@2x:1024:master; do
+          name="${spec%%:*}"
+          rest="${spec#*:}"
+          px="${rest%%:*}"
+          src=packaging/icon/msct.svg
+          if [ "${rest#*:}" = small ]; then
+            src=packaging/icon/msct-small.svg
+          fi
+          rsvg-convert -w "$px" -h "$px" -o "$dir/icon_$name.png" "$src"
+        done
+        iconutil -c icns "$dir" -o packaging/icon/AppIcon.icns
+        echo "wrote packaging/icon/AppIcon.icns"
+
+  # msct.app in build/: the binary, packaging/Info.plist with the version, the
+  # icon from packaging/icon, and an ad-hoc signature (codesign -s -), which needs no certificate and no
   # keychain. Nothing is installed anywhere; README.md says how to use it, and
   # what a rebuild does to the Screen Recording grant.
   app:
@@ -66,6 +100,9 @@ tasks:
       - rm -rf {{.APP}}
       - mkdir -p {{.APP}}/Contents/MacOS
       - '{{.GO}} build -trimpath -o {{.APP}}/Contents/MacOS/msct ./cmd/msct'
+      # -X leaves out extended attributes, which codesign --strict rejects.
+      - mkdir -p {{.APP}}/Contents/Resources
+      - cp -X packaging/icon/AppIcon.icns {{.APP}}/Contents/Resources/AppIcon.icns
       - sed 's/@VERSION@/{{.VERSION}}/g' packaging/Info.plist > {{.APP}}/Contents/Info.plist
       - plutil -lint {{.APP}}/Contents/Info.plist
       - codesign --force --sign - --identifier io.github.nxdir-s.msct {{.APP}}

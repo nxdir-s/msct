@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+<linearGradient id="e-ground" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#171a21"/><stop offset="1" stop-color="#0b0c10"/></linearGradient>
+<linearGradient id="e-rim" x1="0" y1="100" x2="0" y2="520" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+<linearGradient id="e-gold" x1="0" y1="860" x2="0" y2="200" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#e9c15a"/><stop offset="1" stop-color="#ffcc33"/></linearGradient>
+<filter id="e-shadow" x="0" y="0" width="1024" height="1024" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.38"/></filter>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="#000000" filter="url(#e-shadow)"/>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#e-ground)"/>
+<rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="url(#e-rim)" stroke-width="3"/>
+<mask id="e-leaf" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><path d="M512.0 282.0 L544.3 352.3 L593.4 345.6 L565.2 408.0 L564.6 483.1 L632.7 427.5 L643.7 400.8 L751.5 408.0 L718.7 481.2 L749.6 518.3 L680.2 546.2 L615.6 591.1 L693.9 620.7 L707.5 669.0 L636.5 679.3 L542.0 634.0 L520.0 644.0 L526.0 732.0 L510.0 732.0 L504.0 644.0 L482.0 634.0 L387.5 679.3 L316.5 669.0 L330.1 620.7 L408.4 591.1 L343.8 546.2 L274.4 518.3 L305.3 481.2 L272.5 408.0 L380.3 400.8 L391.3 427.5 L459.4 483.1 L458.8 408.0 L430.6 345.6 L479.7 352.3 Z" fill="#ffffff" stroke="#ffffff" stroke-width="22" stroke-linejoin="round"/></mask>
+<g mask="url(#e-leaf)"><path d="M512.0 582.0 L183.4 -36.1 L288.0 -81.2 L398.5 -108.7 L512.0 -118.0 L625.5 -108.7 L736.0 -81.2 L840.6 -36.1 Z" fill="#ffcc33"/><path d="M512.0 582.0 L840.6 -36.1 L954.1 39.3 L1050.8 135.2 L1127.2 248.0 L1180.2 373.4 L1207.9 506.8 L1209.3 643.0 Z" fill="#ffc64a"/><path d="M512.0 582.0 L-185.3 643.0 L-183.9 506.8 L-156.2 373.4 L-103.2 248.0 L-26.8 135.2 L69.9 39.3 L183.4 -36.1 Z" fill="#ffd866"/><path d="M512.0 582.0 L1209.3 643.0 L1173.2 811.8 L1096.8 966.7 L984.9 1098.1 L844.2 1198.1 L683.3 1260.7 L512.0 1282.0 Z" fill="#e9c15a"/><path d="M512.0 582.0 L512.0 1282.0 L340.7 1260.7 L179.8 1198.1 L39.1 1098.1 L-72.8 966.7 L-149.2 811.8 L-185.3 643.0 Z" fill="#f1cf6e"/>
+<path d="M512 582 L700 229 M512 582 L910 617 M512 582 L324 229 M512 582 L114 617 M512 582 L512 782" fill="none" stroke="#0b0c10" stroke-width="14" stroke-linecap="round"/>
+</g></svg>

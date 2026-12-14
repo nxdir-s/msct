@@ -26,9 +26,11 @@ open build/msct.app
 ```
 
 `task app` builds `build/msct.app` inside the repository (git-ignored), with its
-`Info.plist` (bundle id `io.github.nxdir-s.msct`) and an ad-hoc signature (`codesign -s -`).
-It installs nothing: copy the bundle to `/Applications` yourself if you want it there. You
-can also run msct without the bundle, with `task run`.
+`Info.plist` (bundle id `io.github.nxdir-s.msct`), the app icon and an ad-hoc signature
+(`codesign -s -`). It installs nothing: copy the bundle to `/Applications` yourself if you
+want it there. You can also run msct without the bundle, with `task run`. The icon is the
+checked-in `packaging/icon/AppIcon.icns`; after editing its SVGs, `task icon` renders it
+again (it needs `rsvg-convert`, `brew install librsvg`).
 
 ### Permissions
 
@@ -282,6 +284,7 @@ task fmt     # fails if a file is not gofmt-formatted
 task arch    # the dependency rule of docs/architecture.md
 task run     # start msct
 task app     # build/msct.app, signed ad hoc
+task icon    # packaging/icon/AppIcon.icns from its SVGs (needs rsvg-convert)
 ```
 
 `msct` takes `-headless` (no overlay, see below), `-exit-after DURATION` (stop by itself)

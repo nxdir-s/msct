@@ -2,7 +2,8 @@
 
 msct is licensed under the GNU Affero General Public License v3.0 (see `LICENSE` at the
 repository root). It contains material from other projects under their own terms, listed
-here. This file is embedded in the program together with the assets it covers.
+here. This file is embedded in the program together with the assets it covers. The app icon
+(`packaging/icon`) is original artwork made for msct.
 
 ## Manrope (SIL Open Font License 1.1)
 

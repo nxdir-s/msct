@@ -20,6 +20,8 @@ drops every macOS adapter from the build. `GOOS=darwin` restores the native buil
 - Run: `task run` (`GOOS=darwin go run ./cmd/msct`)
 - App bundle: `task app` (builds `build/msct.app`, git-ignored, ad-hoc signed; installs
   nothing)
+- App icon: `task icon` (renders `packaging/icon/AppIcon.icns` from the SVGs beside it;
+  needs `rsvg-convert` from Homebrew; the `.icns` is checked in)
 - Stub build check: `GOOS=linux go vet ./...` must pass too. It compiles the
   `!darwin || !cgo` side of every platform pair.
 
