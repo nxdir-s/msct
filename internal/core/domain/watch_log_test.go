@@ -482,17 +482,29 @@ func TestWatchApplySettingsNoReset(t *testing.T) {
 // logTestWatch is a Watch over the real session, the real journal on a
 // fakeLogDatabase and the real board; only the screen is a fake.
 type logTestWatch struct {
-	t      *testing.T
-	watch  *Watch
-	screen *fakeScreen
-	db     *fakeLogDatabase
-	board  *Board
-	now    time.Time
+	t       *testing.T
+	watch   *Watch
+	session *Session
+	screen  *fakeScreen
+	db      *fakeLogDatabase
+	board   *Board
+	now     time.Time
 	// exp is what the EXP bar shows, and readMap a map name the next look
 	// reads, empty for none.
 	exp     int64
 	readMap string
+	// mesos is what the inventory's mesos box shows, read while inventory
+	// is true; stars is what the one star slot of its Use tab shows, read
+	// while useTab is true too. A kill adds logTestKillMesos and throws a
+	// star.
+	mesos     int64
+	inventory bool
+	useTab    bool
+	stars     int
 }
+
+// logTestKillMesos is the mesos a kill of farm drops.
+const logTestKillMesos int64 = 37
 
 func newLogTestWatch(t *testing.T) *logTestWatch {
 	t.Helper()
@@ -501,13 +513,15 @@ func newLogTestWatch(t *testing.T) *logTestWatch {
 	log := &[]string{}
 
 	w := &logTestWatch{t: t, screen: &fakeScreen{log: log}, db: newFakeLogDatabase(), board: NewBoard(), now: logTestTime(), exp: 60000}
-	w.watch = NewWatch(rules, w.screen, NewSession(rules, testLevels()), NewJournal(rules, w.db), w.board, nil)
+	w.session = NewSession(rules, testLevels())
+	w.watch = NewWatch(rules, w.screen, w.session, NewJournal(rules, w.db), w.board, nil)
 
 	return w
 }
 
 // look is one look, half a second after the last: the EXP bar, the class,
-// the minimap's box in sight, and the map name when one is to be read.
+// the minimap's box in sight, the map name when one is to be read, and the
+// mesos and the Use tab's stars while the inventory is open on them.
 func (w *logTestWatch) look() {
 	w.t.Helper()
 
@@ -517,12 +531,21 @@ func (w *logTestWatch) look() {
 	r.Job, r.MapSeenAt = "Bandit", w.now
 	r.Map, w.readMap = w.readMap, ""
 
+	if w.inventory {
+		r.Mesos = valobj.MesosLook{Status: valobj.LookOK, Value: w.mesos}
+	}
+
+	if w.inventory && w.useTab {
+		r.Stars = valobj.StarLook{Status: valobj.LookOK, Slots: []valobj.StarSlot{{Index: 0, Kind: "Subi Throwing-Stars", Count: w.stars}}, Total: w.stars}
+	}
+
 	w.screen.reading = r
 
 	require.NoError(w.t, w.watch.HandleLook(context.Background(), w.now))
 }
 
-// farm is seconds of looks with a kill worth 100 EXP every three seconds.
+// farm is seconds of looks with a kill worth 100 EXP every three seconds,
+// each dropping logTestKillMesos mesos and taking one star thrown.
 func (w *logTestWatch) farm(seconds float64) {
 	w.t.Helper()
 
@@ -533,6 +556,11 @@ func (w *logTestWatch) farm(seconds float64) {
 		if !w.now.Add(500 * time.Millisecond).Before(next) {
 			next = next.Add(3 * time.Second)
 			w.exp += 100
+			w.mesos += logTestKillMesos
+
+			if w.stars > 0 {
+				w.stars--
+			}
 		}
 
 		w.look()
@@ -737,4 +765,67 @@ func TestWatchRenameMapWithTheRealObjects(t *testing.T) {
 	require.NoError(t, w.watch.HandleCommand(ctx, valobj.Command{Kind: valobj.CommandDeleteEntry, EntryID: id}, w.now))
 	assert.Empty(t, w.db.rows)
 	assert.Equal(t, version+1, w.board.Snapshot().Journal.Version)
+}
+
+// The owner's symptom, with the real objects: the inventory opened on the
+// Use tab only now and then, as a player does, never within seconds of a
+// stretch's end. The line written over the run still holds every mesos the
+// card counted, the same net, and every star the session counted: what was
+// earned or thrown while the inventory was closed lands in the stretch
+// where it is next read.
+func TestWatchLogsTheMesosAndStarsTheCardCounted(t *testing.T) {
+	ctx := context.Background()
+	w := newLogTestWatch(t)
+	w.session.SetStars(true)
+	w.mesos, w.stars = 500000, 800
+
+	w.readMap = logTestA
+	w.look()
+	w.look()
+
+	require.NoError(t, w.watch.HandleCommand(ctx, valobj.Command{Kind: valobj.CommandStart}, w.now))
+
+	// The first kill starts the stretch, and the inventory is opened on
+	// the Use tab right after it.
+	w.farm(3)
+
+	start := w.now
+
+	open := func() {
+		w.inventory, w.useTab = true, true
+		w.farm(3)
+		w.inventory, w.useTab = false, false
+	}
+
+	open()
+
+	// Every two or three minutes after that, and never within ten seconds
+	// before a stretch is written (300, 600 and 900 s in).
+	opens := []float64{140, 260, 400, 530, 680, 820, 950}
+	for i := range opens {
+		w.farm(opens[i] - w.now.Sub(start).Seconds())
+		open()
+	}
+
+	w.farm(990 - w.now.Sub(start).Seconds())
+
+	snap := w.board.Snapshot()
+	require.True(t, snap.MesosStarted)
+	require.True(t, snap.NetKnown)
+	require.True(t, snap.StarsOn)
+	require.True(t, snap.Log.Stars.Known)
+	require.Positive(t, snap.MesosGained)
+	require.Positive(t, snap.Log.Stars.Used)
+	require.Len(t, w.db.rows, 1, "three stretches and the one going on, on one line")
+
+	require.NoError(t, w.watch.HandleStop(ctx, w.now))
+
+	require.Len(t, w.db.rows, 1)
+
+	line := w.db.rows[0]
+	assert.Equal(t, snap.MesosGained, line.Mesos, "the line holds every mesos the card counted")
+	assert.Equal(t, groupDigits(snap.Net), EntryNetTotal(&line), "and the same net, with no potion priced")
+	assert.Equal(t, snap.Log.Stars.Used, line.Stars, "and every star the session counted")
+	assert.Positive(t, line.MesosSeconds)
+	assert.Positive(t, line.StarSeconds)
 }

@@ -1531,12 +1531,17 @@ there while the inventory is open, and a stack's count going down is stars throw
 - **Session.** Holds the tracker and `SetStars(on)` (`Watch.applySettings` calls it next
   to `SetPotions`); `LogFeed.Stars = valobj.LogStars{Counted, Known, Used, SeenAt, Epoch}`
   and `Snapshot.StarsOn`. The card does not change.
-- **Journal.** `star0` is taken at the stretch's start in the mesos windows
-  (`MesoStartSeconds`, `MesoKeepSeconds`) and dropped at an epoch change or when the stars
-  stop being counted. At a write, within one epoch and a later look, `Stars = Used −
-  star0.Used` and `StarSeconds = SeenAt − star0.SeenAt`; `add` and the rename merge add
-  them up; `ResetClock` clears `star0`. Stars thrown while the inventory is closed land in
-  the stretch where it is next read, as mesos do.
+- **Journal.** `star0` is taken at the stretch's start in the mesos window
+  (`MesoStartSeconds`) and dropped at an epoch change or when the stars stop being counted.
+  At a write, within one epoch and a later look, `Stars = Used − star0.Used` and
+  `StarSeconds = SeenAt − star0.SeenAt`; `add` and the rename merge add them up;
+  `ResetClock` clears `star0`. Stars thrown while the inventory is closed land in the
+  stretch where it is next read, as mesos do.
+  (Later changed: the look that ends a stretch starts the next one's mesos and stars
+  whatever its age, as long as the run had accepted a look, so a run's stretches add up to
+  what the trackers counted between its first look and its last. `MesoKeepSeconds` is
+  gone: it dropped a look older than 10 s at every stretch's end, and what was earned or
+  thrown until the next look never reached the log.)
 - **Entity and SQLite.** `entity.Entry` gains `Stars` and `StarSeconds` (`StarSeconds > 0`
   means counted). The columns go into 0001 (Decisions and corrections).
 - **Settings.** `entity.Settings.StarsOn`, on by default, key `stars_on`; a "Count

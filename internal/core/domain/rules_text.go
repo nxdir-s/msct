@@ -159,12 +159,10 @@ type JobRules struct {
 type JournalRules struct {
 	// BlockSeconds of non-stop EXP gain make one stretch.
 	BlockSeconds float64
-	// A stretch's mesos start at the last look at the mesos box no more
-	// than MesoStartSeconds before the stretch began. The look that ends
-	// a stretch starts the next one's when it is younger than
-	// MesoKeepSeconds.
+	// A stretch's mesos and stars start at the look that ended the
+	// previous stretch of the same run, whatever its age, or else at the
+	// first look no more than MesoStartSeconds before the stretch began.
 	MesoStartSeconds float64
-	MesoKeepSeconds  float64
 	// MaxMapLength is the longest name a line may have; a line over
 	// several maps is cut to it.
 	MaxMapLength int
@@ -287,7 +285,6 @@ func defaultJournalRules() JournalRules {
 	return JournalRules{
 		BlockSeconds:      300,
 		MesoStartSeconds:  2,
-		MesoKeepSeconds:   10,
 		MaxMapLength:      200,
 		MaxNoteLength:     4000,
 		Alike:             0.85,

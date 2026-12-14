@@ -1249,9 +1249,10 @@ func TestJournalMesosOfAStretch(t *testing.T) {
 	assert.InDelta(t, 202.0, entries[0].MesosSeconds, 0)
 }
 
-// The look that ends a stretch starts the next one's mesos when it is
-// younger than Rules.Journal.MesoKeepSeconds, and the mesos of the stretches
-// add up in the line.
+// The look that ends a stretch starts the next one's mesos, however old,
+// within one unbroken run, and the mesos of the stretches add up in the
+// line: a run's stretches hold exactly what was counted between its first
+// look and its last.
 func TestJournalMesosCarryFromStretchToStretch(t *testing.T) {
 	// The inventory open all along: ten mesos a second.
 	steady := func(now time.Time) valobj.LogMesos {
@@ -1271,8 +1272,8 @@ func TestJournalMesosCarryFromStretchToStretch(t *testing.T) {
 	assert.InDelta(t, 600.0, entries[0].MesosSeconds, 0)
 
 	// The inventory closed 20 seconds before the first stretch ended:
-	// that look is too old to start the second one's mesos, which begin
-	// at the next look.
+	// that look still starts the second one's mesos, so what was earned
+	// while it was closed lands in the second stretch.
 	r = newLogTestRun(t)
 	r.mesos = func(now time.Time) valobj.LogMesos {
 		since := now.Sub(logTestTime()).Seconds()
@@ -1291,9 +1292,163 @@ func TestJournalMesosCarryFromStretchToStretch(t *testing.T) {
 
 	entries = r.entries()
 	require.Len(t, entries, 1)
-	// 0 to 280 seconds, and 400 to 600.
-	assert.Equal(t, int64(2800+2000), entries[0].Mesos)
-	assert.InDelta(t, 280.0+200.0, entries[0].MesosSeconds, 0)
+	// 0 to 280 seconds, and 280 to 600.
+	assert.Equal(t, int64(2800+3200), entries[0].Mesos)
+	assert.InDelta(t, 280.0+320.0, entries[0].MesosSeconds, 0)
+}
+
+// A stretch with no new look at the mesos box writes no mesos, and what was
+// earned in it lands in the next stretch that has a look: the line holds
+// all of it from the first look to the last.
+func TestJournalMesosOfAStretchWithoutALook(t *testing.T) {
+	// The inventory read at 1 s, at 100 s and at 700 s only: ten mesos a
+	// second.
+	r := newLogTestRun(t)
+	r.mesos = func(now time.Time) valobj.LogMesos {
+		since := now.Sub(logTestTime()).Seconds()
+
+		at := 700.0
+
+		switch {
+		case since < 1:
+			return valobj.LogMesos{}
+		case since < 100:
+			at = 1
+		case since < 700:
+			at = 100
+		}
+
+		return valobj.LogMesos{Known: true, Gained: int64(at * 10), SeenAt: logTestTime().Add(logTestSeconds(at))}
+	}
+
+	assert.Equal(t, []int{300}, r.farm(302))
+
+	entries := r.entries()
+	require.Len(t, entries, 1)
+	// 1 to 100 seconds.
+	assert.Equal(t, int64(990), entries[0].Mesos)
+	assert.InDelta(t, 99.0, entries[0].MesosSeconds, 0)
+
+	assert.Equal(t, []int{298}, r.farm(300))
+
+	entries = r.entries()
+	require.Len(t, entries, 1)
+	assert.Equal(t, int64(990), entries[0].Mesos, "no look in the second stretch: nothing written for it")
+	assert.InDelta(t, 99.0, entries[0].MesosSeconds, 0)
+
+	assert.Equal(t, []int{298}, r.farm(308))
+
+	entries = r.entries()
+	require.Len(t, entries, 1)
+	// 100 to 700 seconds, in the third stretch: 1 to 700 in all.
+	assert.Equal(t, int64(7000-10), entries[0].Mesos)
+	assert.InDelta(t, 699.0, entries[0].MesosSeconds, 0)
+}
+
+// The look carried from one stretch to the next does not cross a ResetClock:
+// on a new map, the line starts at its own first look.
+func TestJournalMesosCarryStopsAtAMapChange(t *testing.T) {
+	// Ten mesos a second, the inventory closed from 280 s to 500 s.
+	r := newLogTestRun(t)
+	r.mesos = func(now time.Time) valobj.LogMesos {
+		since := now.Sub(logTestTime()).Seconds()
+		if since >= 280 && since < 500 {
+			since = 280
+		}
+
+		return valobj.LogMesos{Known: true, Gained: int64(since * 10), SeenAt: logTestTime().Add(logTestSeconds(since))}
+	}
+
+	assert.Equal(t, []int{300}, r.farm(400))
+
+	// On to another map at 400 s: its clock starts at the next gain, 403 s.
+	r.on(logTestB, logTestB)
+	assert.Equal(t, []int{303}, r.farm(310))
+
+	entries := r.entries()
+	require.Len(t, entries, 2)
+	assert.Equal(t, logTestA, entries[0].Map)
+	assert.Equal(t, int64(2800), entries[0].Mesos)
+	assert.InDelta(t, 280.0, entries[0].MesosSeconds, 0)
+
+	// From the look at 500 s to the one at 703 s: nothing from the 280 s
+	// look on the other map.
+	assert.Equal(t, logTestB, entries[1].Map)
+	assert.Equal(t, int64(2030), entries[1].Mesos)
+	assert.InDelta(t, 203.0, entries[1].MesosSeconds, 0)
+}
+
+// A look from before a run is never carried into it: after an EXP gap, a run
+// whose first stretch had no look of its own does not start its second
+// stretch's mesos at the look from before the gap.
+func TestJournalMesosNotCarriedFromBeforeTheRun(t *testing.T) {
+	// Ten mesos a second, the inventory closed from 100 s to 700 s.
+	r := newLogTestRun(t)
+	r.mesos = func(now time.Time) valobj.LogMesos {
+		since := now.Sub(logTestTime()).Seconds()
+		if since >= 100 && since < 700 {
+			since = 100
+		}
+
+		return valobj.LogMesos{Known: true, Gained: int64(since * 10), SeenAt: logTestTime().Add(logTestSeconds(since))}
+	}
+
+	assert.Empty(t, r.farm(150))
+
+	// No EXP for 20 s: the run is over.
+	r.idle(20)
+	require.False(t, r.j.started)
+
+	// The next run starts at 170 s; its stretches are written at 470 s and
+	// 770 s.
+	assert.Equal(t, []int{300, 600}, r.farm(610))
+
+	entries := r.entries()
+	require.Len(t, entries, 1)
+	// From the look at 700 s to the one at 770 s, not from the one at
+	// 100 s.
+	assert.Equal(t, int64(700), entries[0].Mesos)
+	assert.InDelta(t, 70.0, entries[0].MesosSeconds, 0)
+}
+
+// This documents what happens, rather than asking for it: the inventory
+// read at 10 s and 590 s only, with a level-up at 400 s. The stretch written
+// at 300 s, on the old level's line, has no new look and writes no mesos;
+// the next one, on the new level's line, has all of 10 s to 590 s, over more
+// time than its potions were counted.
+func TestJournalMesosCarriedOverALevelUp(t *testing.T) {
+	r := newLogTestRun(t)
+	r.feed.Potions = valobj.LogPotions{Counted: true}
+	r.mesos = func(now time.Time) valobj.LogMesos {
+		since := now.Sub(logTestTime()).Seconds()
+
+		switch {
+		case since < 10:
+			return valobj.LogMesos{}
+		case since < 590:
+			return valobj.LogMesos{Known: true, Gained: 100, SeenAt: logTestTime().Add(10 * time.Second)}
+		default:
+			return valobj.LogMesos{Known: true, Gained: 5900, SeenAt: logTestTime().Add(590 * time.Second)}
+		}
+	}
+
+	assert.Equal(t, []int{300}, r.farm(400))
+
+	r.feed.Level = 28
+	assert.Equal(t, []int{200}, r.farm(210))
+
+	entries := r.entries()
+	require.Len(t, entries, 2)
+
+	assert.Equal(t, 27, entries[0].Level)
+	assert.Zero(t, entries[0].Mesos)
+	assert.Zero(t, entries[0].MesosSeconds)
+	assert.InDelta(t, 300.0, entries[0].PotionSeconds, 0)
+
+	assert.Equal(t, 28, entries[1].Level)
+	assert.Equal(t, int64(5800), entries[1].Mesos)
+	assert.InDelta(t, 580.0, entries[1].MesosSeconds, 0)
+	assert.InDelta(t, 300.0, entries[1].PotionSeconds, 0)
 }
 
 // msct's own: a look from before the mesos tracker was reset says nothing
@@ -2048,15 +2203,14 @@ func TestNoJournalKeepsNoLog(t *testing.T) {
 }
 
 // The rules the log is kept by: the five minutes of a stretch, the length
-// of a note, the 0.85 a misread name must match a known one by, the 2 and
-// 10 seconds of the mesos looks, the 200 characters of a map's name, the 8
+// of a note, the 0.85 a misread name must match a known one by, the 2
+// seconds of the mesos looks, the 200 characters of a map's name, the 8
 // seconds of "just logged".
 func TestJournalRules(t *testing.T) {
 	rules := DefaultRules().Journal
 
 	assert.InDelta(t, 300.0, rules.BlockSeconds, 0)
 	assert.InDelta(t, 2.0, rules.MesoStartSeconds, 0)
-	assert.InDelta(t, 10.0, rules.MesoKeepSeconds, 0)
 	assert.Equal(t, 200, rules.MaxMapLength)
 	assert.Equal(t, 4000, rules.MaxNoteLength)
 	assert.InDelta(t, 0.85, rules.Alike, 0)

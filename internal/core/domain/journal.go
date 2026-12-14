@@ -54,15 +54,20 @@ type Journal struct {
 	// blockParty is the party size the stretch began with.
 	blockParty int
 	partySet   bool
-	// meso0 is the look at the mesos box as the stretch began.
+	// meso0 is the look at the mesos box the stretch's mesos start at: the
+	// one that ended the previous stretch of the same run, however old, or
+	// else the first look no more than MesoStartSeconds before the stretch
+	// began.
 	meso0    valobj.LogMesos
 	hasMeso0 bool
 	// pot0 is the potions used as the stretch began, while they are
 	// counted.
 	pot0    valobj.LogPotions
 	hasPot0 bool
-	// star0 is the throwing stars look as the stretch began, while they
-	// are counted: as the mesos, a look within MesoStartSeconds of it.
+	// star0 is the throwing stars look the stretch's stars start at, while
+	// they are counted: as the mesos, the one that ended the previous
+	// stretch of the same run, however old, or else the first look no more
+	// than MesoStartSeconds before the stretch began.
 	star0    valobj.LogStars
 	hasStar0 bool
 	// estimated: some of the stretch's EXP was estimated from a % alone.
@@ -337,10 +342,15 @@ func (j *Journal) write(ctx context.Context, feed *valobj.LogFeed, now time.Time
 		j.blockMaps, j.blockReads = []string{j.blockMap}, []string{last}
 	}
 
-	j.meso0, j.hasMeso0 = feed.Mesos, feed.Mesos.Known && now.Sub(feed.Mesos.SeenAt).Seconds() < j.rules.MesoKeepSeconds
+	// The last looks start the next stretch, however old: what is earned
+	// or thrown while the inventory is closed lands in the stretch where
+	// it is next read. Only within the run: a look tick turned down, from
+	// before the run, is never carried in.
+	j.meso0 = feed.Mesos
+	j.hasMeso0 = j.hasMeso0 && feed.Mesos.Known
 	j.pot0, j.hasPot0 = feed.Potions, feed.Potions.Counted
 	j.star0 = feed.Stars
-	j.hasStar0 = feed.Stars.Counted && feed.Stars.Known && now.Sub(feed.Stars.SeenAt).Seconds() < j.rules.MesoKeepSeconds
+	j.hasStar0 = j.hasStar0 && feed.Stars.Counted && feed.Stars.Known
 
 	return backupErr
 }

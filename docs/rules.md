@@ -101,6 +101,11 @@ The log is a list of lines, one per day, map, level, class and party size. It is
 - A line grows in **stretches of five minutes**: five minutes of EXP without a break, on one
   map, at one level, as one class, with one party size. Each finished stretch is added to
   the line it belongs to (its time, its EXP, its mesos and potions).
+- Mesos earned and stars thrown while the inventory is closed join the stretch where it is
+  next read, within one unbroken run. Those between the last look and a break (a map
+  change, a party change or an EXP gap) are not logged, nor are those after the last look
+  when msct stops. A line's net with priced potions counts their cost over the time its
+  mesos cover.
 - A stretch that is broken (the map changes, the party size changes, or no EXP comes in for
   the "Pause after" seconds) starts over, and what it had is not written: a line holds only
   steady farming. With No Reset on, a map change does not break it; the line then names
