@@ -62,6 +62,7 @@ func (f *fakeAPI) change(edit func(s *entity.Settings)) {
 func (f *fakeAPI) Start(context.Context) error            { return nil }
 func (f *fakeAPI) Pause(context.Context) error            { return nil }
 func (f *fakeAPI) Reset(context.Context) error            { return nil }
+func (f *fakeAPI) SaveLog(context.Context) error          { return nil }
 func (f *fakeAPI) SetLevel(context.Context, int) error    { return nil }
 func (f *fakeAPI) CopyEntry(context.Context, int64) error { return nil }
 func (f *fakeAPI) OpenDataFolder(context.Context) error   { return nil }
@@ -298,6 +299,27 @@ func hunting() *valobj.Snapshot {
 	snap.Map, snap.Job, snap.LogRun = "Mushroom Meadow II", "Bandit", true
 	snap.LogWhere, snap.LogStatus = "Mushroom Meadow II · Lv 27 · Bandit · Solo", "Next log in 4:12 of non-stop EXP gain"
 	snap.Journal = valobj.LogState{Open: true, Left: 252 * time.Second, Version: 1}
+
+	return snap
+}
+
+// savedToLog is the session just after a "Save to log": reset, ready to
+// start again, the log saying what came of it.
+func savedToLog() *valobj.Snapshot {
+	snap := hunting()
+	snap.State, snap.Status, snap.Detail = valobj.StateReady, "Ready", "Press Start to begin."
+	snap.Started, snap.Elapsed, snap.ExpGained, snap.ExpPerHourKnown, snap.ExpPerHourRecentKnown = false, 0, 0, false, false
+	snap.LogStatus = "Press Start to log EXP/hr here."
+	snap.Journal = valobj.LogState{Version: 2, JustLogged: true, Note: "Saved to the log. Press Start to track again."}
+
+	return snap
+}
+
+// saveRefused is the session tracking on after a "Save to log" that had
+// too little to save.
+func saveRefused() *valobj.Snapshot {
+	snap := hunting()
+	snap.Journal.Note = "Less than a minute of EXP gain: too short to save."
 
 	return snap
 }

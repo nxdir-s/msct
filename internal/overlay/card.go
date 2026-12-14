@@ -79,9 +79,16 @@ const (
 	textFiveMin string  = "5 MIN"
 
 	textPickWindow string = "Pick window"
-	textOpenLog    string = "Open full log"
-	textNoMaps     string = "Nothing logged yet today."
-	textUse        string = "Use"
+	// textSaveShort is the drawer's "Save to log" button, textSaveLog the
+	// full log's.
+	textSaveShort string = "Save"
+	textSaveLog   string = "Save to log"
+	// subMinW is the least room the drawer's few words beside its title
+	// are shown in.
+	subMinW     float64 = 36
+	textOpenLog string  = "Open full log"
+	textNoMaps  string  = "Nothing logged yet today."
+	textUse     string  = "Use"
 )
 
 // mapsText is "4 maps", or "1 map".
@@ -109,12 +116,13 @@ func (b *builder) placeName() string {
 }
 
 // needsSaying is true when the card says something under its numbers: only
-// when something is wrong or not there yet, or the player is asked for the
-// level.
+// when something is wrong or not there yet, the player is asked for the
+// level, or a "Save to log" just said what came of it.
 func (b *builder) needsSaying() bool {
 	state := b.st.card.State
 
-	return len(b.st.notice) != 0 || state == valobj.StateAlert || state == valobj.StateWaiting || b.st.card.LevelNeeded
+	return len(b.st.notice) != 0 || state == valobj.StateAlert || state == valobj.StateWaiting || b.st.card.LevelNeeded ||
+		len(b.st.card.LogNote) != 0
 }
 
 // card lays out the card docked on the game, d's size, with the tab of the
@@ -217,9 +225,10 @@ func (b *builder) topRow(y, left, right float64, narrow, through bool) float64 {
 	switch {
 	case through:
 		// The key gets what it needs, leaving the map no less than a
-		// few letters.
+		// few letters (22 points: on the narrowest card that leaves
+		// "Shift+6" whole).
 		fnt := kit.Font{Weight: kit.SemiBold, Size: 10}
-		room := right - left - 2*dotR - 6 - min(24, (right-left)/2)
+		room := right - left - 2*dotR - 6 - min(22, (right-left)/2)
 		l := b.label(0, 0, "", fnt, th.Faint)
 		l.Text = b.elide(throughKey(&b.st.settings), fnt, room)
 		l.Rect.W = b.width(l.Text, fnt)
@@ -510,8 +519,13 @@ func (b *builder) bottomLine(y, left, right float64) float64 {
 // notice, or the Snapshot's sentence. It returns the y under it.
 func (b *builder) message(y, left, right float64) float64 {
 	text, clr := b.st.card.Detail, b.theme.Faint
-	if len(b.st.notice) != 0 {
+
+	switch {
+	case len(b.st.notice) != 0:
 		text, clr = b.st.notice, b.theme.Warn
+	case len(b.st.card.LogNote) != 0:
+		// What came of a "Save to log", for its few seconds.
+		text, clr = b.st.card.LogNote, b.theme.Dim
 	}
 
 	fnt := kit.Font{Weight: kit.Regular, Size: 10}
@@ -593,14 +607,33 @@ func (b *builder) drawer(w, room float64, limited, wide bool) float64 {
 	b.button(kit.Button{Rect: kit.Rect{X: right - toolW, Y: y, W: toolW, H: toolH}, ID: idDrawerClose, Icon: kit.IconChevronDown,
 		Kind: kit.ButtonTool, Radius: 6, IconSize: toolIcon})
 
+	// "Save to log", left of the close button, as tall as it.
+	saveFont := kit.Font{Weight: kit.SemiBold, Size: 10}
+	saveW := b.width(textSaveShort, saveFont) + 14
+	saveX := right - toolW - 4 - saveW
+	b.button(kit.Button{Rect: kit.Rect{X: saveX, Y: y, W: saveW, H: toolH}, ID: idSaveLog, Text: textSaveShort,
+		Kind: kit.ButtonSecondary, Font: saveFont, Radius: 6})
+
 	title := b.label(left, 0, "Map log", kit.Font{Weight: kit.ExtraBold, Size: 11}, th.Text).Centered(mid)
 	b.put(title)
 
+	// The few words beside the title: what a "Save to log" just said, or
+	// today's maps. Where too little room is left for them they are left
+	// out, not cut to nothing.
 	subFont := kit.Font{Weight: kit.SemiBold, Size: 10}
-	sub := b.label(title.Rect.Right()+6, 0, "", subFont, th.Faint)
-	sub.Text = b.elide("today · "+mapsText(len(b.st.drawer)), subFont, right-toolW-6-sub.Rect.X)
-	sub.Rect.W = b.width(sub.Text, subFont)
-	b.put(sub.Centered(mid))
+	subText, subInk := "today · "+mapsText(len(b.st.drawer)), th.Faint
+
+	if len(b.st.card.LogNote) != 0 {
+		subText, subInk = b.st.card.LogNote, th.Dim
+	}
+
+	sub := b.label(title.Rect.Right()+6, 0, "", subFont, subInk)
+
+	if room := saveX - 6 - sub.Rect.X; room >= subMinW {
+		sub.Text = b.elide(subText, subFont, room)
+		sub.Rect.W = b.width(sub.Text, subFont)
+		b.put(sub.Centered(mid))
+	}
 
 	y += toolH + 4 + drawerGap
 

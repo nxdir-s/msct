@@ -148,4 +148,36 @@ type LogState struct {
 	// is empty while writing works. The stretch is kept and written when
 	// it works again.
 	Problem string
+	// Note says, for a few seconds, what came of the last "Save to log":
+	// saved, or why nothing was. It is empty otherwise.
+	Note string
+}
+
+// LogSaveWhy says why a "Save to log" saved nothing, or that it did not
+// need to.
+type LogSaveWhy uint8
+
+const (
+	// LogSaveNone: the stretch was saved, or the write failed.
+	LogSaveNone LogSaveWhy = iota
+	// LogSaveSkip: "Log this run" is off.
+	LogSaveSkip
+	// LogSaveTown: in a town, with no farming map timed.
+	LogSaveTown
+	// LogSaveNoStretch: no stretch is being timed.
+	LogSaveNoStretch
+	// LogSaveHidden: the map name is out of sight.
+	LogSaveHidden
+	// LogSaveAlreadySaved: everything is already in the log.
+	LogSaveAlreadySaved
+	// LogSaveTooShort: less than Rules.Journal.FlushMinSeconds of EXP gain.
+	LogSaveTooShort
+)
+
+// LogSave is what came of a "Save to log". Saved is true when the stretch
+// is in the log, or everything already was; Why says why not otherwise
+// (LogSaveNone with an error: the write failed).
+type LogSave struct {
+	Saved bool
+	Why   LogSaveWhy
 }

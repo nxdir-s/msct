@@ -21,6 +21,8 @@ func TestWhatAPressDoes(t *testing.T) {
 		{"start before the first look", nil, entity.HotkeyStart, []string{"start"}},
 		{"start while stopped", &valobj.Snapshot{}, entity.HotkeyStart, []string{"start"}},
 		{"pause while running", &valobj.Snapshot{Started: true}, entity.HotkeyStart, []string{"pause"}},
+		{"save to log", &valobj.Snapshot{Started: true}, entity.HotkeySave, []string{"save-log"}},
+		{"save to log while paused", &valobj.Snapshot{}, entity.HotkeySave, []string{"save-log"}},
 		{"reset", &valobj.Snapshot{Started: true}, entity.HotkeyReset, []string{"reset"}},
 		{"don't log this run", &valobj.Snapshot{LogRun: true}, entity.HotkeySkip, []string{"log-run off"}},
 		{"log this run again", &valobj.Snapshot{LogRun: false}, entity.HotkeySkip, []string{"log-run on"}},
@@ -48,9 +50,10 @@ func TestLogAndClickThroughAreStored(t *testing.T) {
 	api.settings.Opacity = 80
 
 	// The log hotkey is the one that was the compact shape's: its key is
-	// still stored under "compact", and Shift+4 is still its default.
+	// still stored under "compact". Since "Save to log" took Shift+2 its
+	// default is Shift+5.
 	assert.Equal(t, entity.HotkeyAction("compact"), entity.HotkeyLog)
-	assert.Equal(t, "Shift+4", entity.DefaultHotkeys()[entity.HotkeyLog])
+	assert.Equal(t, "Shift+5", entity.DefaultHotkeys()[entity.HotkeyLog])
 
 	require.NoError(t, do(ctx, api, entity.HotkeyLog))
 	assert.True(t, api.settings.LogOpen, "the drawer opens")
@@ -112,10 +115,15 @@ func TestBindings(t *testing.T) {
 	s := entity.DefaultSettings()
 
 	got := bindings(&s)
-	require.Len(t, got, 5, "No Reset has no key at first")
+	require.Len(t, got, 6, "No Reset has no key at first")
 	assert.Equal(t, entity.HotkeyStart, got[0].action)
 	assert.Equal(t, valobj.Hotkey{Shift: true, Key: "1"}, got[0].key)
-	assert.Equal(t, entity.HotkeyClickThrough, got[4].action)
+	assert.Equal(t, entity.HotkeySave, got[1].action)
+	assert.Equal(t, valobj.Hotkey{Shift: true, Key: "2"}, got[1].key)
+	assert.Equal(t, entity.HotkeyReset, got[2].action)
+	assert.Equal(t, valobj.Hotkey{Shift: true, Key: "3"}, got[2].key)
+	assert.Equal(t, entity.HotkeyClickThrough, got[5].action)
+	assert.Equal(t, valobj.Hotkey{Shift: true, Key: "6"}, got[5].key)
 
 	s.HotkeysOn = false
 	assert.Empty(t, bindings(&s))

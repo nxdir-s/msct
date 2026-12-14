@@ -311,7 +311,7 @@ func TestDrawer(t *testing.T) {
 	scene := cardScene(t, hunting(), someDock(283, 768), 100, open)
 	checkScene(t, testFonts(t), scene)
 
-	assert.ElementsMatch(t, []string{idDrawerClose, idLog, idStart, idReset, idSettings}, scene.IDs())
+	assert.ElementsMatch(t, []string{idSaveLog, idDrawerClose, idLog, idStart, idReset, idSettings}, scene.IDs())
 	assert.Subset(t, labelTexts(scene), []string{"Map log", "today · 4 maps", "MAP", "TIME", "EXP/H", "Map 0", "Mushroom Meadow II", "5m", "1.24M"})
 	assert.NotContains(t, labelTexts(scene), "MESO/H")
 	assert.Equal(t, kit.IconChevronDown, buttonByID(t, scene, idDrawerClose).Icon)
@@ -359,6 +359,87 @@ func TestDrawer(t *testing.T) {
 	empty := cardScene(t, hunting(), someDock(283, 768), 100, func(st *state) { st.settings.LogOpen = true })
 	assert.Contains(t, labelTexts(empty), textNoMaps)
 	assert.Contains(t, labelTexts(empty), "today · 0 maps")
+}
+
+// The drawer's "Save to log": a text button as tall as the close button,
+// left of it, at the narrowest card the drawer is shown on and at the usual
+// one. Beside the title the few words take what room is left, and are left
+// out where there is too little; a save's note takes their place.
+func TestDrawerSaveButton(t *testing.T) {
+	open := func(st *state) { st.settings.LogOpen, st.drawer = true, someDrawer(4) }
+
+	// Strips of 190 and 283: cards 170 and 263 wide.
+	strips := []float64{narrowBelow + 2*dockSide, 283}
+
+	for i := range strips {
+		scene := cardScene(t, hunting(), someDock(strips[i], 768), 100, open)
+		checkScene(t, testFonts(t), scene)
+
+		save := buttonByID(t, scene, idSaveLog)
+		closer := buttonByID(t, scene, idDrawerClose)
+
+		assert.Equal(t, textSaveShort, save.Text, "%v", strips[i])
+		assert.Equal(t, kit.ButtonSecondary, save.Kind)
+		assert.InDelta(t, toolH, save.Rect.H, 1e-9)
+		assert.InDelta(t, closer.Rect.Y, save.Rect.Y, 1e-9)
+		assert.Less(t, save.Rect.Right(), closer.Rect.X)
+		assert.Greater(t, save.Rect.X, labelWith(t, scene, "Map log").Rect.Right())
+	}
+
+	// At 170 the few words do not fit: left out, not cut to nothing.
+	narrow := cardScene(t, hunting(), someDock(narrowBelow+2*dockSide, 768), 100, open)
+	assert.InDelta(t, narrowBelow, narrow.W, 1e-9)
+
+	for i := range narrow.Labels {
+		assert.NotContains(t, narrow.Labels[i].Text, "today", "%q", narrow.Labels[i].Text)
+		assert.NotEqual(t, "…", narrow.Labels[i].Text)
+	}
+
+	// At 263 they do, and a save's note takes their place.
+	regular := cardScene(t, hunting(), someDock(283, 768), 100, open)
+	assert.Contains(t, labelTexts(regular), "today · 4 maps")
+
+	noted := cardScene(t, hunting(), someDock(283, 768), 100, func(st *state) {
+		open(st)
+		st.card.LogNote = "Saved to the log. Press Start to track again."
+	})
+	checkScene(t, testFonts(t), noted)
+	assert.NotContains(t, labelTexts(noted), "today · 4 maps")
+
+	note := labelWith(t, noted, "Saved")
+	assert.Less(t, note.Rect.Right(), buttonByID(t, noted, idSaveLog).Rect.X)
+
+	// A narrow card has no drawer: the button is in the full log.
+	assert.NotContains(t, cardScene(t, hunting(), someDock(150, 768), 100, open).IDs(), idSaveLog)
+}
+
+// A save's note is said on the card for its few seconds, in Ready and in
+// Tracking, where Detail would only be said when something is wrong.
+func TestCardSaysTheLogNote(t *testing.T) {
+	const said = "Saved to the log. Press Start to track again."
+
+	snaps := []*valobj.Snapshot{
+		{State: valobj.StateReady, Status: "Ready", Detail: "Press Start to begin.", LogRun: true},
+		hunting(),
+	}
+
+	for i := range snaps {
+		quiet := cardScene(t, snaps[i], someDock(283, 768), 100, nil)
+		assert.False(t, hasLabel(quiet, snaps[i].Detail), "%v: nothing wrong, nothing said", snaps[i].State)
+
+		scene := cardScene(t, snaps[i], someDock(283, 768), 100, func(st *state) { st.card.LogNote = said })
+		checkScene(t, testFonts(t), scene)
+
+		note := labelWith(t, scene, "Saved to the log.")
+		assert.Equal(t, kit.DefaultTheme().Dim, note.Color, "%v", snaps[i].State)
+		assert.False(t, hasLabel(scene, snaps[i].Detail), "in Detail's place")
+		assert.Greater(t, scene.H, quiet.H)
+	}
+
+	// From the Snapshot.
+	snap := hunting()
+	snap.Journal.Note = said
+	assert.Equal(t, said, NewCard(snap).LogNote)
 }
 
 // The drawer never reaches over the top of the game's picture: on a game

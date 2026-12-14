@@ -42,6 +42,8 @@ func hotkeyName(action entity.HotkeyAction) string {
 	switch action {
 	case entity.HotkeyStart:
 		return "Start / Pause"
+	case entity.HotkeySave:
+		return "Save to log"
 	case entity.HotkeyReset:
 		return "Reset"
 	case entity.HotkeySkip:

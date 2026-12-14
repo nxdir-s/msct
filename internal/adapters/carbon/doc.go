@@ -1,7 +1,7 @@
 // Package carbon is the inbound adapter for global hotkeys on macOS: Carbon's
 // RegisterEventHotKey, with its own shim_darwin.{h,m}. A press calls
-// ports.API: Start or Pause, Reset, "Log this run", "No Reset", the map log
-// and click-through.
+// ports.API: Start or Pause, "Save to log", Reset, "Log this run", "No
+// Reset", the map log and click-through.
 //
 // A Carbon hotkey is system-wide: while it is registered the key does not
 // reach any other application, so "!" (Shift+1) could not be typed anywhere.

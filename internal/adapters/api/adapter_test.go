@@ -191,6 +191,7 @@ func TestWritesBecomeCommands(t *testing.T) {
 		{"start", func(a *Adapter) error { return a.Start(ctx) }, valobj.Command{Kind: valobj.CommandStart}},
 		{"pause", func(a *Adapter) error { return a.Pause(ctx) }, valobj.Command{Kind: valobj.CommandPause}},
 		{"reset", func(a *Adapter) error { return a.Reset(ctx) }, valobj.Command{Kind: valobj.CommandReset}},
+		{"save log", func(a *Adapter) error { return a.SaveLog(ctx) }, valobj.Command{Kind: valobj.CommandSaveLog}},
 		{"no reset on", func(a *Adapter) error { return a.SetNoReset(ctx, true) }, valobj.Command{Kind: valobj.CommandSetNoReset, On: true}},
 		{"log run off", func(a *Adapter) error { return a.SetLogRun(ctx, false) }, valobj.Command{Kind: valobj.CommandSetLogRun}},
 		{"level", func(a *Adapter) error { return a.SetLevel(ctx, 61) }, valobj.Command{Kind: valobj.CommandSetLevel, Level: 61}},

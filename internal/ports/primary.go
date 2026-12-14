@@ -25,6 +25,10 @@ type API interface {
 	Start(ctx context.Context) error
 	Pause(ctx context.Context) error
 	Reset(ctx context.Context) error
+	// SaveLog writes the log's stretch going on now, even a short one,
+	// then clears the session as Reset does when it was saved. What came of
+	// it is the published Snapshot's Journal.Note.
+	SaveLog(ctx context.Context) error
 	// SetNoReset switches "No Reset": the numbers carry on across maps.
 	SetNoReset(ctx context.Context, on bool) error
 	// SetLogRun switches "Log this run".

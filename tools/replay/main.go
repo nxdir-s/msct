@@ -2,7 +2,7 @@
 // the live game, as fast as the machine goes, and prints one line per look
 // and a summary:
 //
-//	GOOS=darwin go run ./tools/replay DIR [-inset-top N] [-scale S] [-limit N] [-text FILE] [-record-text] [-price ITEM=MESOS ...] [-potion-table FILE]
+//	GOOS=darwin go run ./tools/replay DIR [-inset-top N] [-scale S] [-limit N] [-text FILE] [-record-text] [-price ITEM=MESOS ...] [-potion-table FILE] [-save-at SECONDS]
 //
 // DIR holds the whole-window pictures tools/capture writes
 // ("frame-20060102-150405.000.png"). Each look is stamped with the time in
@@ -40,6 +40,11 @@
 // shipped assets/potion_table.json: drawn sessions use made-up icons, which
 // testdata/synth/potions/table.json describes.
 //
+// -save-at SECONDS presses "Save to log" at the first look that many seconds
+// into the frames and, when the save stopped the session, Start right after
+// it, as the player would to track again; a "save:" line says what came of
+// it.
+//
 // Pictures of the owner's game show names; this tool prints numbers only.
 package main
 
@@ -54,6 +59,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/nxdir-s/msct/assets"
 	"github.com/nxdir-s/msct/internal/adapters/replay"
@@ -90,7 +96,7 @@ type ErrUsage struct {
 }
 
 func (e *ErrUsage) Error() string {
-	return e.Reason + "\nusage: replay DIR [-inset-top N] [-scale S] [-limit N] [-text FILE] [-record-text] [-price ITEM=MESOS ...] [-potion-table FILE]"
+	return e.Reason + "\nusage: replay DIR [-inset-top N] [-scale S] [-limit N] [-text FILE] [-record-text] [-price ITEM=MESOS ...] [-potion-table FILE] [-save-at SECONDS]"
 }
 
 // ErrScratch is the temporary folder of the replay's log that could not be
@@ -136,6 +142,9 @@ type options struct {
 	// potionTable the file of -potion-table ("": the shipped table).
 	prices      map[string]int64
 	potionTable string
+	// save is true with -save-at, and saveAt its seconds into the frames.
+	save   bool
+	saveAt float64
 }
 
 // textCount is how the recorded text answers served a replay: the pictures
@@ -186,6 +195,16 @@ func parse(args []string) (options, error) {
 	flags.StringVar(&opts.text, "text", "", "the recorded answers of the text recognizer (default: text.json in DIR, when it is there)")
 	flags.BoolVar(&opts.recordText, "record-text", false, "ask Vision about the pictures the answers file does not know and write the file (macOS)")
 	flags.StringVar(&opts.potionTable, "potion-table", "", "the potion bar's items (default: the shipped assets/potion_table.json)")
+	flags.Func("save-at", "press Save to log, then Start, at the first look this many seconds into the frames", func(v string) error {
+		seconds, err := strconv.ParseFloat(v, 64)
+		if err != nil || !(seconds >= 0) {
+			return &ErrUsage{Reason: "-save-at wants seconds, 0 or more"}
+		}
+
+		opts.save, opts.saveAt = true, seconds
+
+		return nil
+	})
 	flags.Func("price", "a potion's price as ITEM=MESOS (repeat for more items)", func(v string) error {
 		at := strings.LastIndexByte(v, '=')
 		if at <= 0 {
@@ -417,6 +436,10 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 
 	var watching ports.Watcher = watcher.NewAdapter(logger, watcher.WithWatch(watch))
 
+	if opts.save {
+		watching = &saver{next: watching, board: board, out: out, logger: logger, after: opts.saveAt}
+	}
+
 	printer := headless.NewPrinter(watching, board, out, headless.WithEnd(frames.Ended, cancel))
 	ngin := engine.NewLookEngine(printer, logger, engine.WithClock(clock), engine.WithoutPacing())
 
@@ -467,6 +490,74 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 	}
 
 	return res, nil
+}
+
+// saver is a ports.Watcher that presses "Save to log" at the first look
+// after seconds into the frames, then Start when the save stopped the
+// session, and writes a "save:" line with what the log said about it.
+// Everything else goes to next as it is.
+type saver struct {
+	next   ports.Watcher
+	board  ports.Board
+	out    io.Writer
+	logger *slog.Logger
+	after  float64
+
+	// first is the first look's time, seen once a look was; done once the
+	// save was pressed.
+	first time.Time
+	seen  bool
+	done  bool
+}
+
+func (s *saver) ProcessLook(ctx context.Context, now time.Time) error {
+	if !s.seen {
+		s.first, s.seen = now, true
+	}
+
+	if !s.done && now.Sub(s.first).Seconds() >= s.after {
+		s.done = true
+		s.press(ctx, now)
+	}
+
+	return s.next.ProcessLook(ctx, now)
+}
+
+func (s *saver) ProcessCommand(ctx context.Context, cmd valobj.Command, now time.Time) error {
+	return s.next.ProcessCommand(ctx, cmd, now)
+}
+
+func (s *saver) ProcessStop(ctx context.Context, now time.Time) error {
+	return s.next.ProcessStop(ctx, now)
+}
+
+// press is the save and the Start after it. A command that fails is logged,
+// as the engine logs one; the replay goes on.
+func (s *saver) press(ctx context.Context, now time.Time) {
+	started := false
+	if snap := s.board.Snapshot(); snap != nil {
+		started = snap.Started
+	}
+
+	err := s.next.ProcessCommand(ctx, valobj.Command{Kind: valobj.CommandSaveLog}, now)
+	if err != nil {
+		s.logger.WarnContext(ctx, "the save failed", slog.String("error", err.Error()))
+	}
+
+	note, stopped := "", false
+	if snap := s.board.Snapshot(); snap != nil {
+		note, stopped = snap.Journal.Note, started && !snap.Started
+	}
+
+	fmt.Fprintf(s.out, "save: at=%.1fs note=%s\n", now.Sub(s.first).Seconds(), strconv.Quote(note))
+
+	if !stopped {
+		return
+	}
+
+	if err := s.next.ProcessCommand(ctx, valobj.Command{Kind: valobj.CommandStart}, now); err != nil {
+		s.logger.WarnContext(ctx, "the start after the save failed", slog.String("error", err.Error()))
+	}
 }
 
 // recorded opens the recorded answers of the text recognizer: the file the

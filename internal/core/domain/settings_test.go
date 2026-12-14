@@ -170,7 +170,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 		AreaH:        44,
 		HotkeysOn:    false,
 		Hotkeys: map[entity.HotkeyAction]string{
-			entity.HotkeyStart: "F5", entity.HotkeyReset: "Ctrl+Option+R", entity.HotkeySkip: "",
+			entity.HotkeyStart: "F5", entity.HotkeySave: "Ctrl+S", entity.HotkeyReset: "Ctrl+Option+R", entity.HotkeySkip: "",
 			entity.HotkeyLog: "Shift+4", entity.HotkeyNoReset: "Shift+N", entity.HotkeyClickThrough: "Ctrl+Shift+5",
 		},
 		PotionsOn:    false,
@@ -194,7 +194,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 	assert.Equal(t, "MapleStory Classic World", db.kv["game_owner"])
 	assert.Equal(t, "1200,1480,400,44", db.kv["exp_area"])
 	assert.JSONEq(t, `{"Red Potion":50,"Blue Potion":220}`, db.kv["potion_prices"])
-	assert.JSONEq(t, `{"start":"F5","reset":"Ctrl+Option+R","skip":"","compact":"Shift+4","no_reset":"Shift+N","click_through":"Ctrl+Shift+5"}`,
+	assert.JSONEq(t, `{"start":"F5","save_log":"Ctrl+S","reset":"Ctrl+Option+R","skip":"","compact":"Shift+4","no_reset":"Shift+N","click_through":"Ctrl+Shift+5"}`,
 		db.kv["hotkeys"])
 	assert.Equal(t, "0", db.kv["stars_on"])
 	assert.Len(t, db.kv, 14)
@@ -265,7 +265,7 @@ func TestSettingsDamagedValuesFallBackFieldByField(t *testing.T) {
 		AreaX: 1, AreaY: 2, AreaW: 3, AreaH: 4, HotkeysOn: false, PotionsOn: false, PotionPrices: map[string]int64{"Red Potion": 50},
 		StarsOn: false,
 		Hotkeys: map[entity.HotkeyAction]string{
-			entity.HotkeyStart: "F1", entity.HotkeyReset: "", entity.HotkeySkip: "", entity.HotkeyLog: "",
+			entity.HotkeyStart: "F1", entity.HotkeySave: "", entity.HotkeyReset: "", entity.HotkeySkip: "", entity.HotkeyLog: "",
 			entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "F2",
 		},
 	}
@@ -366,7 +366,8 @@ func TestSettingsSaveRefusesWhatItCouldNotLoad(t *testing.T) {
 
 // A damaged hotkey costs only its own action: that action gets its
 // default, and a key an earlier action already has is taken from the later
-// one.
+// one. An action with nothing stored gets its default only where no stored
+// key has it.
 func TestSettingsHotkeysFallBackActionByAction(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -375,23 +376,39 @@ func TestSettingsHotkeysFallBackActionByAction(t *testing.T) {
 	}{
 		{
 			name:   "every action kept, the modifiers put in their usual order",
-			stored: `{"start":"Shift+Ctrl+1","reset":"","skip":"F3","compact":"Option+C","no_reset":"Shift+N","click_through":"Shift+5"}`,
+			stored: `{"start":"Shift+Ctrl+1","save_log":"F4","reset":"","skip":"F3","compact":"Option+C","no_reset":"Shift+N","click_through":"Shift+5"}`,
 			want: map[entity.HotkeyAction]string{
-				entity.HotkeyStart: "Ctrl+Shift+1", entity.HotkeyReset: "", entity.HotkeySkip: "F3",
+				entity.HotkeyStart: "Ctrl+Shift+1", entity.HotkeySave: "F4", entity.HotkeyReset: "", entity.HotkeySkip: "F3",
 				entity.HotkeyLog: "Option+C", entity.HotkeyNoReset: "Shift+N", entity.HotkeyClickThrough: "Shift+5",
 			},
 		},
 		{
-			name:   "a missing action and a damaged one get their defaults, an unknown one is dropped",
-			stored: `{"start":"Shift+X+1","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","later_action":"F9"}`,
+			name:   "a missing action and a damaged one get their defaults where free, an unknown one is dropped",
+			stored: `{"start":"Shift+X+1","save_log":"Shift+2","reset":"Shift+3","skip":"Shift+4","later_action":"F9"}`,
 			want:   entity.DefaultHotkeys(),
 		},
 		{
-			name:   "a default that another action already has is not given twice",
-			stored: `{"start":"Shift+5","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"nonsense"}`,
+			name:   "a damaged key is no old default: the rest are kept, Save's default is taken",
+			stored: `{"start":"Shift+X+1","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4"}`,
 			want: map[entity.HotkeyAction]string{
-				entity.HotkeyStart: "Shift+5", entity.HotkeyReset: "Shift+2", entity.HotkeySkip: "Shift+3",
-				entity.HotkeyLog: "Shift+4", entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "",
+				entity.HotkeyStart: "Shift+1", entity.HotkeySave: "", entity.HotkeyReset: "Shift+2", entity.HotkeySkip: "Shift+3",
+				entity.HotkeyLog: "Shift+4", entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "Shift+6",
+			},
+		},
+		{
+			name:   "a default that another action already has is not given twice",
+			stored: `{"start":"Shift+5","save_log":"Shift+2","reset":"Shift+3","skip":"Shift+4","compact":"Shift+6","no_reset":"","click_through":"nonsense"}`,
+			want: map[entity.HotkeyAction]string{
+				entity.HotkeyStart: "Shift+5", entity.HotkeySave: "Shift+2", entity.HotkeyReset: "Shift+3", entity.HotkeySkip: "Shift+4",
+				entity.HotkeyLog: "Shift+6", entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "",
+			},
+		},
+		{
+			name:   "a key typed into the store twice goes to the first action, Save before Reset",
+			stored: `{"start":"Shift+1","save_log":"F7","reset":"F7","skip":"Shift+4","compact":"Shift+5","no_reset":"","click_through":"Shift+6"}`,
+			want: map[entity.HotkeyAction]string{
+				entity.HotkeyStart: "Shift+1", entity.HotkeySave: "F7", entity.HotkeyReset: "", entity.HotkeySkip: "Shift+4",
+				entity.HotkeyLog: "Shift+5", entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "Shift+6",
 			},
 		},
 	}
@@ -411,6 +428,94 @@ func TestSettingsHotkeysFallBackActionByAction(t *testing.T) {
 			require.NoError(t, NewSettings(DefaultRules(), db).Save(context.Background(), got))
 		})
 	}
+}
+
+// Keys stored before "Save to log" had one: the old defaults, whole or in
+// part, move to today's; keys the user changed are all kept, a key switched
+// off stays off, and Save gets its default only where it is free.
+func TestSettingsHotkeysMoveFromTheOldDefaults(t *testing.T) {
+	custom := func(changes map[entity.HotkeyAction]string) map[entity.HotkeyAction]string {
+		out := entity.LegacyDefaultHotkeys()
+		out[entity.HotkeySave] = ""
+
+		for action, key := range changes {
+			out[action] = key
+		}
+
+		return out
+	}
+
+	tests := []struct {
+		name   string
+		stored string
+		want   map[entity.HotkeyAction]string
+	}{
+		{
+			name:   "the old defaults, every action",
+			stored: `{"start":"Shift+1","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"Shift+5"}`,
+			want:   entity.DefaultHotkeys(),
+		},
+		{
+			name:   "the old defaults from before click-through had a key",
+			stored: `{"start":"Shift+1","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","no_reset":""}`,
+			want:   entity.DefaultHotkeys(),
+		},
+		{
+			name:   "the old defaults, with an action msct does not know",
+			stored: `{"start":"Shift+1","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"Shift+5","later_action":"F9"}`,
+			want:   entity.DefaultHotkeys(),
+		},
+		{
+			name:   "one key changed: every stored key kept, Shift+2 is Reset's",
+			stored: `{"start":"Shift+1","reset":"Shift+2","skip":"Shift+3","compact":"Ctrl+L","no_reset":"","click_through":"Shift+5"}`,
+			want:   custom(map[entity.HotkeyAction]string{entity.HotkeyLog: "Ctrl+L"}),
+		},
+		{
+			name:   "a key switched off stays off",
+			stored: `{"start":"Shift+1","reset":"","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"Shift+5"}`,
+			want:   custom(map[entity.HotkeyAction]string{entity.HotkeyReset: "", entity.HotkeySave: "Shift+2"}),
+		},
+		{
+			name:   "Reset moved: Save gets the free Shift+2",
+			stored: `{"start":"Shift+1","reset":"F8","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"Shift+5"}`,
+			want:   custom(map[entity.HotkeyAction]string{entity.HotkeyReset: "F8", entity.HotkeySave: "Shift+2"}),
+		},
+		{
+			name:   "a stored Save key is kept, and the rest with it",
+			stored: `{"start":"Shift+1","save_log":"","reset":"Shift+2","skip":"Shift+3","compact":"Shift+4","no_reset":"","click_through":"Shift+5"}`,
+			want:   custom(nil),
+		},
+	}
+
+	for i := range tests {
+		tt := &tests[i]
+
+		t.Run(tt.name, func(t *testing.T) {
+			db := newFakeDatabase()
+			db.kv["hotkeys"] = tt.stored
+
+			got, err := NewSettings(DefaultRules(), db).Load(context.Background())
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got.Hotkeys)
+
+			// Stored again, the keys load as they are: with Save written, they
+			// are never taken for the old defaults again.
+			require.NoError(t, NewSettings(DefaultRules(), db).Save(context.Background(), got))
+
+			again, err := NewSettings(DefaultRules(), db).Load(context.Background())
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, again.Hotkeys)
+		})
+	}
+
+	// No store at all: today's defaults.
+	got, err := NewSettings(DefaultRules(), newFakeDatabase()).Load(context.Background())
+	require.NoError(t, err)
+	assert.Equal(t, entity.DefaultHotkeys(), got.Hotkeys)
+	assert.Equal(t, map[entity.HotkeyAction]string{
+		entity.HotkeyStart: "Shift+1", entity.HotkeySave: "Shift+2", entity.HotkeyReset: "Shift+3", entity.HotkeySkip: "Shift+4",
+		entity.HotkeyLog: "Shift+5", entity.HotkeyNoReset: "", entity.HotkeyClickThrough: "Shift+6",
+	}, got.Hotkeys)
 }
 
 func TestSettingsPassDatabaseErrorsOn(t *testing.T) {

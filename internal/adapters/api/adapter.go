@@ -1,6 +1,6 @@
 // Package api is the inbound adapter behind ports.API, called by
 // internal/overlay and, from Phase 9, adapters/carbon. Writes (Start, Pause,
-// Reset, SetNoReset, SetLogRun, SetLevel, SelectArea, PickWindow, RenameMap,
+// Reset, SaveLog, SetNoReset, SetLogRun, SetLevel, SelectArea, PickWindow, RenameMap,
 // SetNote, DeleteEntry) become valobj.Command values submitted to
 // ports.Mailbox. Reads come from ports.Board (Snapshot, LastCapture),
 // ports.Logbook (Entries), ports.Settings (Settings, SaveSettings) and
@@ -154,6 +154,13 @@ func (a *Adapter) Pause(ctx context.Context) error {
 // Reset clears the session's numbers.
 func (a *Adapter) Reset(ctx context.Context) error {
 	return a.submit(ctx, valobj.Command{Kind: valobj.CommandReset})
+}
+
+// SaveLog asks the engine to write the log's stretch going on now and, when
+// it was saved, to clear the session. What came of it is published on the
+// Board (Snapshot.Journal.Note).
+func (a *Adapter) SaveLog(ctx context.Context) error {
+	return a.submit(ctx, valobj.Command{Kind: valobj.CommandSaveLog})
 }
 
 // SetNoReset switches "No Reset". With the settings wired it is remembered

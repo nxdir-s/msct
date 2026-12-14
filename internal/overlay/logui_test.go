@@ -145,7 +145,7 @@ func TestUILogEmpty(t *testing.T) {
 
 	assert.Empty(t, x.u.scene.Lists)
 	assert.Contains(t, x.words(), textNoLogs)
-	assert.Equal(t, []string{idDone}, x.d.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog}, x.d.IDs())
 
 	x.d.Key(kit.KeyEscape)
 	assert.Equal(t, ViewCard, x.u.st.view)
@@ -580,4 +580,63 @@ func TestUIClickIntoALongNote(t *testing.T) {
 	shown := x.u.scene.Fields[0]
 	assert.LessOrEqual(t, shown.CaretX(x.u.fonts), shown.Rect.Right())
 	assert.GreaterOrEqual(t, shown.CaretX(x.u.fonts), shown.Rect.X)
+}
+
+// "Save to log" in the full log: at the right of the head's first row,
+// whether or not where the log would file is known, never over the status
+// under it; a save's note said under the status.
+func TestLogPanelSaveButton(t *testing.T) {
+	fonts := testFonts(t)
+
+	unknown := hunting()
+	unknown.LogWhere = ""
+
+	long := hunting()
+	long.LogWhere = strings.Repeat("A very long map name · ", 12)
+
+	snaps := []*valobj.Snapshot{hunting(), unknown, long}
+
+	for i := range snaps {
+		scene := logScene(t, snaps[i], logOf(someEntries(3), nil))
+		checkScene(t, fonts, scene)
+
+		save := buttonByID(t, scene, idSaveLog)
+		assert.Equal(t, textSaveLog, save.Text)
+		assert.Equal(t, kit.ButtonSecondary, save.Kind)
+		assert.InDelta(t, logW-side, save.Rect.Right(), 0.01, "at the right")
+		assert.InDelta(t, headH, save.Rect.Y, 0.01, "on the first row")
+
+		status := labelWith(t, scene, "Next log in")
+		assert.GreaterOrEqual(t, status.Rect.Y, save.Rect.Bottom(), "the status under the button")
+
+		if len(snaps[i].LogWhere) != 0 {
+			where := labelWith(t, scene, snaps[i].LogWhere[:10])
+			assert.Less(t, where.Rect.Right(), save.Rect.X, "the place cut short of the button")
+		}
+	}
+
+	noted := hunting()
+	noted.Journal.Note = "Less than a minute of EXP gain: too short to save."
+	scene := logScene(t, noted, logOf(nil, nil))
+	checkScene(t, fonts, scene)
+
+	note := labelWith(t, scene, "too short to save")
+	assert.Greater(t, note.Rect.Y, labelWith(t, scene, "Next log in").Rect.Y, "under the status")
+}
+
+// A click on "Save to log", in the drawer and in the full log, asks the
+// API; one it refuses is said.
+func TestUISaveLog(t *testing.T) {
+	x := newUIUnderTest(t, func(api *fakeAPI) { api.settings.LogOpen = true })
+
+	x.click(idSaveLog)
+	assert.Equal(t, []string{"save-log"}, x.api.calls)
+
+	x.api.err = &valobj.ErrPlatform{Op: "stopped"}
+	x.click(idSaveLog)
+	assert.Equal(t, "Could not save to the log.", x.u.st.notice)
+
+	log := newLogUnderTest(t, someEntries(2))
+	log.click(idSaveLog)
+	assert.Equal(t, []string{"save-log"}, log.api.calls)
 }

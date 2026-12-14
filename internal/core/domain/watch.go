@@ -169,26 +169,47 @@ func (w *Watch) keepViews(reading *valobj.Reading) {
 // session as it stands afterwards. It returns *valobj.ErrBadCommand for a
 // kind it does not know. A level typed in that is not needed, or that the
 // EXP table does not have, is *valobj.ErrBadLevel; a log entry that is not
-// there *valobj.ErrNoEntry. Start, Pause, Reset and "Log this run" drop the
-// stretch the log is timing: nothing from before or during a pause is
-// logged.
+// there *valobj.ErrNoEntry. Reset and "Log this run" drop the stretch the
+// log is timing. Pause keeps it, parked: a "Save to log" may still write it,
+// and the Start that ends the pause writes it when it is long enough (as at
+// a stop) before the clock starts over, so the paused time is never logged.
+// "Save to log" writes it and, when it was saved, clears the session as
+// Reset does; the error is a write that failed (nothing is reset) or the
+// day's copy of the log that failed (the line is written and the session
+// reset).
 func (w *Watch) HandleCommand(ctx context.Context, cmd valobj.Command, now time.Time) error {
 	switch cmd.Kind {
 	case valobj.CommandStart:
+		// The stretch parked by a Pause is written as at a stop. The Start
+		// happens whatever came of it.
+		flushErr := w.journal.Flush(ctx, now)
+
 		w.session.Start(now)
 		// Read the map name now.
 		w.screen.RequestMap()
 		w.journal.ResetClock()
+
+		if flushErr != nil {
+			w.publish(now)
+
+			return flushErr
+		}
 	case valobj.CommandPause:
+		// The stretch stays parked: Tick leaves it while not running.
 		w.session.Pause(now)
-		w.journal.ResetClock()
 	case valobj.CommandReset:
-		// Reset also looks for everything again, and the level read from the
-		// badge is the old session's.
-		w.session.Reset()
-		w.journal.ResetClock()
-		w.screen.Forget()
-		w.screen.ForgetLevel()
+		w.reset()
+	case valobj.CommandSaveLog:
+		res, err := w.journal.Save(ctx, now)
+		if res.Saved {
+			w.reset()
+		}
+
+		if err != nil {
+			w.publish(now)
+
+			return err
+		}
 	case valobj.CommandSetNoReset:
 		w.session.SetNoReset(cmd.On, now)
 	case valobj.CommandSetLogRun:
@@ -262,6 +283,16 @@ func (w *Watch) HandleCommand(ctx context.Context, cmd valobj.Command, now time.
 	w.publish(now)
 
 	return nil
+}
+
+// reset clears the session for Reset and a saved "Save to log": its
+// numbers, the stretch the log is timing, and what the screen knew, which is
+// looked for again (the level read from the badge is the old session's).
+func (w *Watch) reset() {
+	w.session.Reset()
+	w.journal.ResetClock()
+	w.screen.Forget()
+	w.screen.ForgetLevel()
 }
 
 // applySettings reads the stored settings again and applies what the engine

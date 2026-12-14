@@ -332,10 +332,17 @@ type Journal interface {
 	// (Snapshot.Log) and writes a line when a stretch is complete. An
 	// error is a write that failed: the stretch is kept and tried again.
 	Tick(ctx context.Context, s valobj.Snapshot, now time.Time) error
-	// Flush writes the open stretch, on shutdown.
+	// Flush writes the open stretch when it is long enough, on shutdown
+	// and at a Start after a Pause.
 	Flush(ctx context.Context, now time.Time) error
+	// Save writes the open stretch now, for "Save to log", even a short
+	// one, and says whether it was saved or why not. The stretch is kept:
+	// the caller resets the clock when it was saved. An error is a write
+	// that failed (Saved false), or a *valobj.ErrLogBackup with Saved true.
+	Save(ctx context.Context, now time.Time) (valobj.LogSave, error)
 	// ResetClock drops the open stretch: nothing from before is logged
-	// (Start, Pause, Reset, "Log this run").
+	// (Start, Reset, "Log this run", a saved "Save to log"). A Pause keeps
+	// it.
 	ResetClock()
 	// Canonical is the name to log a map under: a rename applied, and a
 	// small misread of a name the log already has (or of one of also, such

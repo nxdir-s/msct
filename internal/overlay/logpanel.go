@@ -210,14 +210,24 @@ func (b *builder) logPanel() {
 
 	y := headH
 
+	// The first row: where the log would file this moment, and "Save to
+	// log" at its right whether or not that is known.
+	const saveH float64 = 26
+
+	saveW := b.width(textSaveLog, kit.Font{Weight: kit.SemiBold, Size: 11.5}) + 22
+	b.textButton(side+room-saveW, y, saveH, idSaveLog, textSaveLog, kit.ButtonSecondary)
+
 	whereFont := kit.Font{Weight: kit.SemiBold, Size: 12.5}
-	if where := b.elide(card.LogWhere, whereFont, room-6); len(where) != 0 {
-		l := b.label(side+3, y, where, whereFont, b.theme.Text)
-		b.put(l)
-		y = max(y+18, l.Rect.Bottom()+2)
+	if where := b.elide(card.LogWhere, whereFont, room-6-saveW-8); len(where) != 0 {
+		b.put(b.label(side+3, 0, where, whereFont, b.theme.Text).Centered(y + saveH/2))
 	}
 
+	y += saveH + 4
 	y = b.paragraph(side+3, y, room-6, card.LogStatus, b.theme.Dim)
+
+	if len(card.LogNote) != 0 {
+		y = b.paragraph(side+3, y, room-6, card.LogNote, b.theme.Text)
+	}
 
 	if len(card.LogProblem) != 0 {
 		y = b.paragraph(side+3, y, room-6, card.LogProblem, b.theme.Warn)

@@ -341,10 +341,15 @@ func pricesField(key string, at *map[string]int64) field {
 }
 
 // hotkeysField is the key of each hotkey action, a JSON object of action to
-// key ("Shift+1", or "" for none), every action written. A key that is
-// missing or does not parse costs only its own action, which gets its
-// default; an action msct does not know is left out; and a key that an
-// earlier action already has is taken from the later one. Only a value that
+// key ("Shift+1", or "" for none), every action written. Keys stored before
+// "Save to log" had one that are the old defaults (legacyHotkeys) move to
+// today's defaults whole. Otherwise every stored key is kept: a key that does
+// not parse costs only its own action, which gets its default, an action msct
+// does not know is left out, and a key that an earlier action already has is
+// taken from the later one (with Save before Reset, a duplicate typed into the
+// store between them goes to Save). An action with nothing stored gets its
+// default only when no stored key has it, and none otherwise, so a new
+// action's default never takes a key the user gave another. Only a value that
 // is no JSON object spoils the whole setting.
 func hotkeysField(key string, at *map[entity.HotkeyAction]string) field {
 	return field{
@@ -368,40 +373,102 @@ func hotkeysField(key string, at *map[entity.HotkeyAction]string) field {
 				return false
 			}
 
-			actions := entity.HotkeyActions()
-			defaults := entity.DefaultHotkeys()
-			out := make(map[entity.HotkeyAction]string, len(actions))
-			taken := map[string]bool{}
-
-			for i := range actions {
-				text, ok := stored[actions[i]]
-
-				hotkey, valid := valobj.ParseHotkey(text)
-
-				switch {
-				case !ok || (len(text) != 0 && !valid):
-					text = defaults[actions[i]]
-				case valid:
-					// The modifiers in their usual order.
-					text = hotkey.String()
-				}
-
-				if taken[text] {
-					text = ""
-				}
-
-				if len(text) != 0 {
-					taken[text] = true
-				}
-
-				out[actions[i]] = text
-			}
-
-			*at = out
+			*at = storedHotkeys(stored)
 
 			return true
 		},
 	}
+}
+
+// storedHotkeys is the key of every action from the keys stored, as
+// hotkeysField says.
+func storedHotkeys(stored map[entity.HotkeyAction]string) map[entity.HotkeyAction]string {
+	if legacyHotkeys(stored) {
+		return entity.DefaultHotkeys()
+	}
+
+	actions := entity.HotkeyActions()
+	defaults := entity.DefaultHotkeys()
+	out := make(map[entity.HotkeyAction]string, len(actions))
+	taken := map[string]bool{}
+
+	claim := func(action entity.HotkeyAction, text string) {
+		if taken[text] {
+			text = ""
+		}
+
+		if len(text) != 0 {
+			taken[text] = true
+		}
+
+		out[action] = text
+	}
+
+	// First the keys stored, in the order of the actions.
+	for i := range actions {
+		text, ok := stored[actions[i]]
+		if !ok {
+			continue
+		}
+
+		hotkey, valid := valobj.ParseHotkey(text)
+
+		switch {
+		case len(text) != 0 && !valid:
+			text = defaults[actions[i]]
+		case valid:
+			// The modifiers in their usual order.
+			text = hotkey.String()
+		}
+
+		claim(actions[i], text)
+	}
+
+	// Then the defaults of the actions with nothing stored, where free.
+	for i := range actions {
+		if _, ok := stored[actions[i]]; ok {
+			continue
+		}
+
+		claim(actions[i], defaults[actions[i]])
+	}
+
+	return out
+}
+
+// legacyHotkeys is true when the keys stored are the defaults from before
+// "Save to log" had a key: no key for it, and every known action that is
+// stored has its old default. An action not stored counts as one (older
+// stores have no click-through), an action msct does not know is ignored.
+func legacyHotkeys(stored map[entity.HotkeyAction]string) bool {
+	if _, ok := stored[entity.HotkeySave]; ok {
+		return false
+	}
+
+	actions := entity.HotkeyActions()
+	legacy := entity.LegacyDefaultHotkeys()
+
+	for i := range actions {
+		text, ok := stored[actions[i]]
+		if !ok {
+			continue
+		}
+
+		if len(text) != 0 {
+			hotkey, valid := valobj.ParseHotkey(text)
+			if !valid {
+				return false
+			}
+
+			text = hotkey.String()
+		}
+
+		if text != legacy[actions[i]] {
+			return false
+		}
+	}
+
+	return true
 }
 
 // badHotkey is the first key of hotkeys that cannot be stored: one that

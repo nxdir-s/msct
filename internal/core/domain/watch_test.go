@@ -182,10 +182,24 @@ type fakeJournal struct {
 	deleted   []int64
 	// cmdErr is what Rename, SetNote and Delete answer.
 	cmdErr error
+	// saved is what Save answers, with saveErr, and saves how often it was
+	// asked. calls is Flush, Save and ResetClock in the order they came.
+	saved   valobj.LogSave
+	saveErr error
+	saves   int
+	calls   []string
 }
 
 func (f *fakeJournal) ResetClock() {
 	f.resets++
+	f.calls = append(f.calls, "reset-clock")
+}
+
+func (f *fakeJournal) Save(context.Context, time.Time) (valobj.LogSave, error) {
+	f.saves++
+	f.calls = append(f.calls, "save")
+
+	return f.saved, f.saveErr
 }
 
 func (f *fakeJournal) Canonical(_ context.Context, name string, _ []string) string {
@@ -230,6 +244,7 @@ func (f *fakeJournal) Tick(_ context.Context, s valobj.Snapshot, _ time.Time) er
 func (f *fakeJournal) Flush(_ context.Context, now time.Time) error {
 	*f.log = append(*f.log, "flush")
 	f.flushes = append(f.flushes, now)
+	f.calls = append(f.calls, "flush")
 
 	return f.err
 }
@@ -472,7 +487,7 @@ func TestWatchHandleCommand(t *testing.T) {
 		cmd  valobj.Command
 		log  []string
 	}{
-		{"start", valobj.Command{Kind: valobj.CommandStart}, []string{"start", "snapshot", "publish"}},
+		{"start writes the stretch a pause parked first", valobj.Command{Kind: valobj.CommandStart}, []string{"flush", "start", "snapshot", "publish"}},
 		{"pause", valobj.Command{Kind: valobj.CommandPause}, []string{"pause", "snapshot", "publish"}},
 		{"reset also looks for everything again, the badge's level too", valobj.Command{Kind: valobj.CommandReset}, []string{"reset", "forget", "forget level", "snapshot", "publish"}},
 		{"a level typed in goes to the session", valobj.Command{Kind: valobj.CommandSetLevel, Level: 61}, []string{"level", "snapshot", "publish"}},

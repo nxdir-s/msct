@@ -18,7 +18,8 @@ func (e *ErrUnknownAction) Error() string {
 }
 
 // do is what a press of action's key does, through the API: Start or Pause
-// as the session stands, Reset, and "Log this run" and "No Reset" switched.
+// as the session stands, "Save to log", Reset, and "Log this run" and "No
+// Reset" switched.
 // The log hotkey and click-through switch a stored setting, which the
 // overlay follows: the log's drawer (LogOpen; where the card has no room for
 // the drawer, the overlay opens its full log instead) and click-through.
@@ -38,6 +39,8 @@ func do(ctx context.Context, api ports.API, action entity.HotkeyAction) error {
 		}
 
 		return api.Start(ctx)
+	case entity.HotkeySave:
+		return api.SaveLog(ctx)
 	case entity.HotkeyReset:
 		return api.Reset(ctx)
 	case entity.HotkeySkip:

@@ -35,6 +35,9 @@ const (
 	// CommandApplySettings tells the engine that the stored settings
 	// changed; it reads them again through the Settings domain.
 	CommandApplySettings
+	// CommandSaveLog writes the log's stretch going on now, even a short
+	// one, then clears the session as CommandReset does.
+	CommandSaveLog
 )
 
 // String names the kind, for logs and errors.
@@ -64,6 +67,8 @@ func (k CommandKind) String() string {
 		return "delete-entry"
 	case CommandApplySettings:
 		return "apply-settings"
+	case CommandSaveLog:
+		return "save-log"
 	default:
 		return "none"
 	}

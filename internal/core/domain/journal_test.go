@@ -2061,6 +2061,8 @@ func TestJournalRules(t *testing.T) {
 	assert.Equal(t, 4000, rules.MaxNoteLength)
 	assert.InDelta(t, 0.85, rules.Alike, 0)
 	assert.InDelta(t, 8.0, rules.JustLoggedSeconds, 0)
+	assert.InDelta(t, 60.0, rules.FlushMinSeconds, 0)
+	assert.InDelta(t, 8.0, rules.SaveNoteSeconds, 0)
 	assert.Equal(t, "/", MapsJoin)
 	assert.Equal(t, "Unknown map", UnknownMap)
 

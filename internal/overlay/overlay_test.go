@@ -124,6 +124,7 @@ func (f *fakeAPI) note(call string) error {
 func (f *fakeAPI) Start(context.Context) error          { return f.note("start") }
 func (f *fakeAPI) Pause(context.Context) error          { return f.note("pause") }
 func (f *fakeAPI) Reset(context.Context) error          { return f.note("reset") }
+func (f *fakeAPI) SaveLog(context.Context) error        { return f.note("save-log") }
 func (f *fakeAPI) OpenDataFolder(context.Context) error { return f.note("open-data-folder") }
 
 func (f *fakeAPI) PotionItems(context.Context) ([]entity.PotionItem, error) {

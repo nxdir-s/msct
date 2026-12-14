@@ -89,9 +89,11 @@ func DefaultSettings() Settings {
 type HotkeyAction string
 
 const (
-	// HotkeyStart is Start or Pause, HotkeyReset Reset, HotkeySkip "Log
-	// this run" switched, and HotkeyNoReset "No Reset" switched.
+	// HotkeyStart is Start or Pause, HotkeySave "Save to log", HotkeyReset
+	// Reset, HotkeySkip "Log this run" switched, and HotkeyNoReset "No
+	// Reset" switched.
 	HotkeyStart   HotkeyAction = "start"
+	HotkeySave    HotkeyAction = "save_log"
 	HotkeyReset   HotkeyAction = "reset"
 	HotkeySkip    HotkeyAction = "skip"
 	HotkeyNoReset HotkeyAction = "no_reset"
@@ -106,15 +108,31 @@ const (
 )
 
 // HotkeyActions lists every action a hotkey can have, in the order the
-// settings show them.
+// settings show them. Where two stored keys clash, the first action in this
+// order keeps its key.
 func HotkeyActions() []HotkeyAction {
-	return []HotkeyAction{HotkeyStart, HotkeyReset, HotkeySkip, HotkeyLog, HotkeyNoReset, HotkeyClickThrough}
+	return []HotkeyAction{HotkeyStart, HotkeySave, HotkeyReset, HotkeySkip, HotkeyLog, HotkeyNoReset, HotkeyClickThrough}
 }
 
-// DefaultHotkeys is the key of each action at a first launch: Shift+1 to 4,
-// No Reset without one, and Shift+5 for click-through, so that it can
-// always be switched off again.
+// DefaultHotkeys is the key of each action at a first launch: Shift+1 to 5
+// in the order of HotkeyActions, No Reset without one, and Shift+6 for
+// click-through, so that it can always be switched off again.
 func DefaultHotkeys() map[HotkeyAction]string {
+	return map[HotkeyAction]string{
+		HotkeyStart:        "Shift+1",
+		HotkeySave:         "Shift+2",
+		HotkeyReset:        "Shift+3",
+		HotkeySkip:         "Shift+4",
+		HotkeyLog:          "Shift+5",
+		HotkeyNoReset:      "",
+		HotkeyClickThrough: "Shift+6",
+	}
+}
+
+// LegacyDefaultHotkeys is the key of each action as the defaults were before
+// "Save to log" had one. Stored keys that are exactly these, or a part of
+// them, move to DefaultHotkeys.
+func LegacyDefaultHotkeys() map[HotkeyAction]string {
 	return map[HotkeyAction]string{
 		HotkeyStart:        "Shift+1",
 		HotkeyReset:        "Shift+2",

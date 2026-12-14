@@ -14,7 +14,8 @@
 // game's interface, also at Size 200% on a 1280 x 720 game, and in the log
 // a party row and then a line of its own selected, to show their potion
 // counts, and a line that counted throwing stars; the row of the last five minutes not known yet, falling and
-// steady. The script
+// steady; "Save to log" in the drawer and the full log, and the note a save
+// leaves. The script
 // clicks through the views the way a user would, from inside the overlay
 // (no input is sent to the system), and after each step takes a picture of
 // msct's own window through the capture adapter and writes it as a PNG.
@@ -309,6 +310,31 @@ func scenes() []scene {
 
 			return ""
 		}},
+		// "Save to log": the drawer's button on the narrowest card that
+		// has a drawer (170 points) and on the usual one, the note of a
+		// save in the drawer's heading, on the card, while tracking, and
+		// in the full log a narrow card opens.
+		{"52-narrowest-regular-card", func(api *fakeAPI, d *overlay.Director) string {
+			home(d)
+			api.setDock(stripDock(190))
+			api.snap = hunting()
+			api.change(func(s *entity.Settings) { s.UIScale = 100 })
+
+			return ""
+		}},
+		{"53-narrowest-regular-drawer-save", show(nil, "drawer")},
+		{"54-narrowest-regular-drawer-save-note", show(savedToLog)},
+		{"55-regular-drawer-save-note", on(regular, savedToLog)},
+		{"56-regular-card-save-note", show(nil, "drawer-close")},
+		{"57-regular-card-tracking-save-refused", show(saveRefused)},
+		{"58-narrow-log-save", func(api *fakeAPI, _ *overlay.Director) string {
+			api.setDock(narrow)
+			api.snap = hunting()
+
+			return ""
+		}},
+		{"59-narrow-log-save-opened", stored(func(s *entity.Settings) { s.LogOpen = true })},
+		{"60-narrow-log-save-note", show(savedToLog)},
 	}
 }
 

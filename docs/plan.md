@@ -926,6 +926,19 @@ archive also gives their names and item IDs. `assets/star_table.json` lists all 
 "Star table"). Nothing in it comes from NiaDB, so the NiaDB decision above is unchanged:
 `maps.txt` and the potion prices stay unshipped.
 
+**Owner decision (2026-12-13, Phase 15): "Save to log".** Users could not tell how a
+session gets into the log: a line is written only after five minutes of non-stop EXP gain,
+and Start, Pause, Reset and "Log this run" dropped the open stretch. A **Save to log** action
+(a hotkey, a button in the drawer and one in the full EXP log) writes what is still unsaved
+now and then resets the session (the card shows Start). **Reset** does not save and is
+unchanged. **Pause keeps the open stretch**: a Save after it still writes it, quitting while
+paused writes it through Flush, and the Start after a Pause writes it (Flush's rules) before
+it starts fresh, so pausing never loses farming time and paused time is never counted. The
+default keys become Start Shift+1, **Save Shift+2**, Reset Shift+3, Don't log Shift+4, Map
+log Shift+5, No Reset none, Click-through Shift+6. Stored keys that are exactly the old
+defaults move to the new layout; settings where any key was changed keep every stored key,
+and Save gets Shift+2 only when it is free.
+
 ## Phase 0: Clean slate and hexagonal skeleton
 
 1. Delete `cmd/`, `internal/`, `docs/`, `go.mod`, `go.sum`. Keep `LICENSE` and `.git`.
@@ -1564,6 +1577,39 @@ embed lists, replay, readframe and docs added.
 7,342 stars. The owner's live check: open the inventory on Use, farm a stretch throwing
 stars, then open it again; the line's detail says "Throwing stars used: N", N is the drop
 in the counts, and a recharge at a shop adds nothing.
+
+---
+
+## Phase 15: Save to log (valobj, entity, ports, domain, adapters, internal/overlay, tools)
+
+The owner decision of 2026-12-13 above. `Journal.Save(ctx, now) (valobj.LogSave, error)`
+looks, in this order, at: "Log this run" off (refused), a town with no farming map timed
+(refused; a stretch timed on a farming map is saved under it after the player walked into
+town), no stretch (refused), the map name out of sight (refused), every line of the run
+already written (counts as saved, nothing written), less than `FlushMinSeconds` of EXP gain
+in the whole unbroken run, `chainStart` to the last gain (refused, so a short remainder after
+an automatic line is saved onto it), and otherwise writes the stretch ending at its last gain.
+Save clears `retryAt` first, so a write that failed a moment ago is tried at once; a write
+that fails is `Saved=false` with `retryAt` from the command's time and the stretch kept; an
+`ErrLogBackup` is `Saved=true`. What came of it is the log's note (`LogState.Note`) for
+`Rules.Journal.SaveNoteSeconds` (8 s); `ResetClock` leaves it. `Watch` runs
+`CommandSaveLog`: saved, the Reset steps (`Watch.reset`); refused, nothing. `CommandPause`
+no longer resets the clock, and `CommandStart` calls `Flush` before it (an error is
+published and returned, the Start happens). The card says `LogNote` in place of `Detail`
+(`needsSaying`), the drawer in its heading in place of "today · N maps", the full log under
+its status. Hotkeys gain `save_log`; `hotkeysField` moves a legacy store to the new defaults
+and otherwise keeps every stored key, then gives the missing actions their defaults only
+where free. `tools/replay -save-at SECONDS` presses Save at that look (and Start when it
+stopped the session) and prints a `save:` line.
+
+**Exit:** `build`, `vet`, `test`, `task fmt`, `task arch` and the Linux vet all pass; the
+`tools/shot` pictures of the drawer and the full log with Save at the narrow and the regular
+width, the card with a save note and the Hotkeys panel with seven rows are looked at; and
+`tools/replay -save-at 120` over the drawn two-map session writes one line for its first two
+minutes, after which a new stretch starts. The owner's live check: farm for more than a
+minute and press Shift+2 (a line in the drawer, the "Saved" note, the card stops); press it
+again ("Nothing to save yet", nothing resets); farm, Pause, then Save (the stretch is
+written).
 
 ---
 

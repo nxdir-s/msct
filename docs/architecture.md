@@ -512,7 +512,7 @@ Checked by `task arch` in every phase.
   `Desktop` (list windows, the dock from a window's live bounds and a published
   `GameGeometry`, copy text, open the data folder).
 - The UI never touches a domain object. Writes are `valobj.Command` values submitted to the
-  engine's mailbox (`Start`, `Pause`, `Reset`, `SetNoReset`, `SetLogRun`, `SetLevel`,
+  engine's mailbox (`Start`, `Pause`, `Reset`, `SaveLog`, `SetNoReset`, `SetLogRun`, `SetLevel`,
   `SelectArea`, `PickWindow`, `RenameMap`, `SetNote`, `DeleteEntry`, `ApplySettings`). The engine runs them between looks, stamped
   with its own clock, so they take effect within one frame, not one look: while it waits
   for the next tick it runs each command the moment it arrives, and the ones sent during a

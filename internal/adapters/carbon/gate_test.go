@@ -60,14 +60,14 @@ func (s *stepper) look(d time.Duration) []string {
 }
 
 func defaults() []string {
-	return []string{"Shift+1", "Shift+2", "Shift+3", "Shift+4", "Shift+5"}
+	return []string{"Shift+1", "Shift+2", "Shift+3", "Shift+4", "Shift+5", "Shift+6"}
 }
 
 func TestHotkeysWhileTheGameIsInFront(t *testing.T) {
 	s := newStepper(t)
 	s.windows.set(gameWindow(), gameWindow())
 
-	assert.Equal(t, defaults(), s.look(0), "Shift+1 to 4, and click-through")
+	assert.Equal(t, defaults(), s.look(0), "Shift+1 to 5, and click-through")
 
 	status := s.api.reported()
 	assert.True(t, status.Supported)
@@ -157,17 +157,17 @@ func TestNoHotkeysOnceTheGameIsGone(t *testing.T) {
 
 func TestARegistrationThatFails(t *testing.T) {
 	s := newStepper(t)
-	s.reg.taken["Shift+2"] = true
+	s.reg.taken["Shift+3"] = true
 	s.windows.set(gameWindow(), gameWindow())
 
-	assert.Equal(t, []string{"Shift+1", "Shift+3", "Shift+4", "Shift+5"}, s.look(0), "the others are registered")
+	assert.Equal(t, []string{"Shift+1", "Shift+2", "Shift+4", "Shift+5", "Shift+6"}, s.look(0), "the others are registered")
 
 	status := s.api.reported()
 	assert.True(t, status.Active)
 	assert.Equal(t, []string{"reset"}, status.Failed)
 
 	// Once the other application lets go, the next registration takes it.
-	delete(s.reg.taken, "Shift+2")
+	delete(s.reg.taken, "Shift+3")
 	s.windows.set(otherApp(), gameWindow())
 	s.look(DefaultEvery)
 	assert.Equal(t, []string{"reset"}, s.api.reported().Failed, "the last attempt is what is said")
@@ -181,15 +181,15 @@ func TestARegistrationThatFails(t *testing.T) {
 		s.reg.taken[defaults()[i]] = true
 	}
 
-	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyNoReset] = "Shift+6" })
-	assert.Equal(t, []string{"Shift+6"}, s.look(DefaultEvery))
-
-	s.reg.taken["Shift+6"] = true
 	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyNoReset] = "Shift+7" })
+	assert.Equal(t, []string{"Shift+7"}, s.look(DefaultEvery))
+
 	s.reg.taken["Shift+7"] = true
+	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyNoReset] = "Shift+8" })
+	s.reg.taken["Shift+8"] = true
 	assert.Empty(t, s.look(DefaultEvery))
 	assert.False(t, s.api.reported().Active)
-	assert.Len(t, s.api.reported().Failed, 6)
+	assert.Len(t, s.api.reported().Failed, 7)
 }
 
 // A main thread too busy to answer (the overlay starting) is no key taken:
@@ -218,7 +218,7 @@ func TestARegistrationNotAnsweredInTime(t *testing.T) {
 
 	// Late, then off: the late one is let go too.
 	s.reg.late["Shift+1"] = true
-	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyNoReset] = "Shift+6" })
+	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyNoReset] = "Shift+7" })
 	s.look(DefaultEvery)
 	s.windows.set(otherApp(), gameWindow())
 	assert.Empty(t, s.look(DefaultEvery))
@@ -298,11 +298,11 @@ func TestHeldOffSwitchedOffAndRebound(t *testing.T) {
 		st.Hotkeys[entity.HotkeyStart] = "F5"
 		st.Hotkeys[entity.HotkeyClickThrough] = ""
 	})
-	assert.Equal(t, []string{"F5", "Shift+2", "Shift+3", "Shift+4"}, s.look(DefaultEvery))
+	assert.Equal(t, []string{"F5", "Shift+2", "Shift+3", "Shift+4", "Shift+5"}, s.look(DefaultEvery))
 
 	// A key that does not parse is left out.
 	s.api.store(func(st *entity.Settings) { st.Hotkeys[entity.HotkeyReset] = "Cmd+R" })
-	assert.Equal(t, []string{"F5", "Shift+3", "Shift+4"}, s.look(DefaultEvery))
+	assert.Equal(t, []string{"F5", "Shift+2", "Shift+4", "Shift+5"}, s.look(DefaultEvery))
 }
 
 // A window picked for the game changes the rule the game is looked for by.
@@ -342,7 +342,7 @@ func TestStopUnregisters(t *testing.T) {
 
 	require.NoError(t, adapter.Start(context.Background()))
 
-	require.Eventually(t, func() bool { return len(reg.keys()) == 5 }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return len(reg.keys()) == 6 }, 5*time.Second, 5*time.Millisecond)
 
 	require.NoError(t, adapter.Stop())
 	assert.Empty(t, reg.keys())
@@ -367,10 +367,10 @@ func TestAPressDoesItsAction(t *testing.T) {
 
 	defer func() { require.NoError(t, adapter.Stop()) }()
 
-	require.Eventually(t, func() bool { return len(reg.keys()) == 5 }, 5*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return len(reg.keys()) == 6 }, 5*time.Second, 5*time.Millisecond)
 
-	// Shift+2 is the second action, Reset, under id 2.
-	reg.presses <- 2
+	// Shift+3 is the third action, Reset, under id 3.
+	reg.presses <- 3
 
 	require.Eventually(t, func() bool { return len(api.noted()) == 1 }, 5*time.Second, 5*time.Millisecond)
 	assert.Equal(t, []string{"reset"}, api.noted())
@@ -382,6 +382,12 @@ func TestAPressDoesItsAction(t *testing.T) {
 
 	require.Eventually(t, func() bool { return len(api.noted()) == 2 }, 5*time.Second, 5*time.Millisecond)
 	assert.Equal(t, []string{"reset", "start"}, api.noted())
+
+	// Shift+2 is "Save to log", under id 2.
+	reg.presses <- 2
+
+	require.Eventually(t, func() bool { return len(api.noted()) == 3 }, 5*time.Second, 5*time.Millisecond)
+	assert.Equal(t, []string{"reset", "start", "save-log"}, api.noted())
 }
 
 func TestStartWithoutHotkeys(t *testing.T) {

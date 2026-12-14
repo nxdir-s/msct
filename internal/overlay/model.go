@@ -183,6 +183,10 @@ type Card struct {
 	LogWhere   string
 	LogStatus  string
 	LogProblem string
+	// LogNote is, for a few seconds, what came of the last "Save to log".
+	// The card says it in place of Detail, the log panel under LogStatus
+	// and the drawer in its heading.
+	LogNote string
 }
 
 // NewCard writes a Snapshot out. A nil Snapshot is the engine's first
@@ -227,6 +231,7 @@ func NewCard(snap *valobj.Snapshot) Card {
 		LogWhere:       snap.LogWhere,
 		LogStatus:      snap.LogStatus,
 		LogProblem:     snap.Journal.Problem,
+		LogNote:        snap.Journal.Note,
 	}
 
 	if !snap.LogRun {

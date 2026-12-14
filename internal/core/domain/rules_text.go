@@ -183,6 +183,9 @@ type JournalRules struct {
 	// RetrySeconds is how long a write that failed waits before it is
 	// tried again.
 	RetrySeconds float64
+	// SaveNoteSeconds is how long the log says what came of a "Save to
+	// log".
+	SaveNoteSeconds float64
 }
 
 func defaultTextRules() TextRules {
@@ -291,5 +294,6 @@ func defaultJournalRules() JournalRules {
 		FlushMinSeconds:   60,
 		JustLoggedSeconds: 8,
 		RetrySeconds:      30,
+		SaveNoteSeconds:   8,
 	}
 }

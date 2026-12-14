@@ -28,6 +28,11 @@ func (j *NoJournal) Flush(context.Context, time.Time) error {
 	return nil
 }
 
+// Save has no stretch to save.
+func (j *NoJournal) Save(context.Context, time.Time) (valobj.LogSave, error) {
+	return valobj.LogSave{Why: valobj.LogSaveNoStretch}, nil
+}
+
 // ResetClock does nothing.
 func (j *NoJournal) ResetClock() {}
 

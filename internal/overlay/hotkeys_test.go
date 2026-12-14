@@ -145,14 +145,14 @@ func TestUIClickThrough(t *testing.T) {
 	assert.True(t, x.lastSaved().ClickThrough)
 	assert.Equal(t, ViewCard, x.u.st.view, "clicks pass through now, so the card shows")
 	assert.True(t, x.u.st.clickingThrough())
-	assert.Contains(t, labelTexts(x.u.scene), "Shift+5")
+	assert.Contains(t, labelTexts(x.u.scene), "Shift+6")
 	assert.Empty(t, x.d.IDs(), "nothing to click")
 
 	// The hotkey stores it off; the overlay reads that and the key goes.
 	x.api.store(func(s *entity.Settings) { s.ClickThrough = false })
 	x.idle()
 	assert.False(t, x.u.st.clickingThrough())
-	assert.NotContains(t, labelTexts(x.u.scene), "Shift+5")
+	assert.NotContains(t, labelTexts(x.u.scene), "Shift+6")
 	assert.Contains(t, x.d.IDs(), idStart)
 
 	// The hotkey stores it on again, from the settings: the card shows.

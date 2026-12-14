@@ -133,18 +133,20 @@ func TestWatchRunsTheLogsCommands(t *testing.T) {
 }
 
 // Start asks the screen for the map name at once ("read the map name
-// now"), and Start, Pause and Reset drop the stretch the log is timing:
-// nothing from before or during a pause is logged.
+// now"). Start and Reset drop the stretch the log is timing; Pause keeps it
+// parked, and the Start after it writes it first (Flush, as at a stop), so
+// nothing of a pause is logged and nothing before it is lost.
 func TestWatchStartPauseAndResetDropTheStretch(t *testing.T) {
 	ctx := context.Background()
 
 	tests := []struct {
 		kind        valobj.CommandKind
 		mapRequests int
+		calls       []string
 	}{
-		{valobj.CommandStart, 1},
-		{valobj.CommandPause, 0},
-		{valobj.CommandReset, 0},
+		{valobj.CommandStart, 1, []string{"flush", "reset-clock"}},
+		{valobj.CommandPause, 0, nil},
+		{valobj.CommandReset, 0, []string{"reset-clock"}},
 	}
 
 	for i := range tests {
@@ -152,7 +154,7 @@ func TestWatchStartPauseAndResetDropTheStretch(t *testing.T) {
 
 		require.NoError(t, w.watch.HandleCommand(ctx, valobj.Command{Kind: tests[i].kind}, testTime()))
 
-		assert.Equal(t, 1, w.journal.resets, tests[i].kind.String())
+		assert.Equal(t, tests[i].calls, w.journal.calls, tests[i].kind.String())
 		assert.Equal(t, tests[i].mapRequests, w.screen.mapRequests, tests[i].kind.String())
 	}
 
@@ -171,8 +173,97 @@ func TestWatchStartPauseAndResetDropTheStretch(t *testing.T) {
 		require.NoError(t, w.watch.HandleCommand(ctx, others[i], testTime()))
 
 		assert.Zero(t, w.journal.resets, others[i].Kind.String())
+		assert.Empty(t, w.journal.flushes, others[i].Kind.String())
 		assert.Zero(t, w.screen.mapRequests, others[i].Kind.String())
 	}
+}
+
+// A Start whose Flush failed still starts, and the clock still starts over:
+// the error is published and returned.
+func TestWatchStartAfterAFlushThatFailed(t *testing.T) {
+	w := newWatchUnderTest()
+	w.journal.err = &valobj.ErrPlatform{Op: "save entry"}
+
+	err := w.watch.HandleCommand(context.Background(), valobj.Command{Kind: valobj.CommandStart}, testTime())
+
+	var database *valobj.ErrPlatform
+
+	require.ErrorAs(t, err, &database)
+	assert.Equal(t, []string{"flush", "start", "snapshot", "publish"}, *w.log)
+	assert.Equal(t, []string{"flush", "reset-clock"}, w.journal.calls)
+	assert.Equal(t, 1, w.screen.mapRequests)
+}
+
+// "Save to log": a stretch that was saved clears the session as Reset does,
+// and the journal's note about it is published; one that was not leaves
+// everything as it was; a day's copy that failed still resets, and is the
+// error.
+func TestWatchSaveLog(t *testing.T) {
+	ctx := context.Background()
+	now := testTime().Add(42 * time.Second)
+	cmd := valobj.Command{Kind: valobj.CommandSaveLog}
+
+	t.Run("saved: the session and the screen start over", func(t *testing.T) {
+		w := newWatchUnderTest()
+		w.journal.saved = valobj.LogSave{Saved: true}
+		w.journal.state = valobj.LogState{Version: 2, Note: "Saved to the log. Press Start to track again."}
+
+		require.NoError(t, w.watch.HandleCommand(ctx, cmd, now))
+
+		assert.Equal(t, []string{"save", "reset-clock"}, w.journal.calls)
+		assert.Equal(t, []string{"reset", "forget", "forget level", "snapshot", "publish"}, *w.log)
+		assert.Equal(t, "Saved to the log. Press Start to track again.", w.board.Snapshot().Journal.Note)
+	})
+
+	t.Run("already saved counts as saved", func(t *testing.T) {
+		w := newWatchUnderTest()
+		w.journal.saved = valobj.LogSave{Saved: true, Why: valobj.LogSaveAlreadySaved}
+
+		require.NoError(t, w.watch.HandleCommand(ctx, cmd, now))
+
+		assert.Equal(t, []string{"save", "reset-clock"}, w.journal.calls)
+		assert.Equal(t, []string{"reset", "forget", "forget level", "snapshot", "publish"}, *w.log)
+	})
+
+	t.Run("refused: nothing is reset, the note is published", func(t *testing.T) {
+		w := newWatchUnderTest()
+		w.journal.saved = valobj.LogSave{Why: valobj.LogSaveTooShort}
+		w.journal.state = valobj.LogState{Open: true, Note: "Less than a minute of EXP gain: too short to save."}
+
+		require.NoError(t, w.watch.HandleCommand(ctx, cmd, now))
+
+		assert.Equal(t, []string{"save"}, w.journal.calls)
+		assert.Equal(t, []string{"snapshot", "publish"}, *w.log)
+		assert.Zero(t, w.screen.forgets)
+		assert.Equal(t, "Less than a minute of EXP gain: too short to save.", w.board.Snapshot().Journal.Note)
+	})
+
+	t.Run("a write that failed: nothing is reset, and it is the error", func(t *testing.T) {
+		w := newWatchUnderTest()
+		w.journal.saveErr = &valobj.ErrPlatform{Op: "save entry"}
+
+		err := w.watch.HandleCommand(ctx, cmd, now)
+
+		var database *valobj.ErrPlatform
+
+		require.ErrorAs(t, err, &database)
+		assert.Equal(t, []string{"save"}, w.journal.calls)
+		assert.Equal(t, []string{"snapshot", "publish"}, *w.log, "published once")
+	})
+
+	t.Run("the day's copy failed: saved and reset, and it is the error", func(t *testing.T) {
+		w := newWatchUnderTest()
+		w.journal.saved = valobj.LogSave{Saved: true}
+		w.journal.saveErr = &valobj.ErrLogBackup{Err: &valobj.ErrPlatform{Op: "backup"}}
+
+		err := w.watch.HandleCommand(ctx, cmd, now)
+
+		var backup *valobj.ErrLogBackup
+
+		require.ErrorAs(t, err, &backup)
+		assert.Equal(t, []string{"save", "reset-clock"}, w.journal.calls)
+		assert.Equal(t, []string{"reset", "forget", "forget level", "snapshot", "publish"}, *w.log, "published once")
+	})
 }
 
 // A map name a look read goes through the journal before the session sees

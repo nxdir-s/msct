@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"errors"
 	"sort"
 	"strings"
 	"time"
@@ -66,6 +67,12 @@ type Journal struct {
 	hasStar0 bool
 	// estimated: some of the stretch's EXP was estimated from a % alone.
 	estimated bool
+	// chainStart is when the unbroken run of stretches the open one belongs
+	// to began: the start of its first stretch, kept when a line is written
+	// and the next stretch starts. chainLogged is true once a line of the
+	// run was written.
+	chainStart  time.Time
+	chainLogged bool
 
 	// last is the last feed taken in, which Flush files the open stretch
 	// under.
@@ -78,6 +85,10 @@ type Journal struct {
 	// while writing works, and retryAt when it may be tried again.
 	problem string
 	retryAt time.Time
+	// note is what came of the last Save, said until noteAt plus
+	// Rules.Journal.SaveNoteSeconds. ResetClock leaves it.
+	note   string
+	noteAt time.Time
 
 	// names is the maps the log has lines for and aliases the renames,
 	// read from the database once and kept up to date; loaded says they
@@ -95,9 +106,11 @@ func NewJournal(rules Rules, database ports.Database) *Journal {
 	return &Journal{rules: rules.Journal, database: database}
 }
 
-// ResetClock drops the open stretch: nothing from before is logged.
+// ResetClock drops the open stretch: nothing from before is logged. What
+// the last Save said is still said.
 func (j *Journal) ResetClock() {
 	j.started, j.start, j.lastGain = false, time.Time{}, time.Time{}
+	j.chainStart, j.chainLogged = time.Time{}, false
 	j.blockExp, j.blockMap, j.blockMaps, j.blockReads = 0, "", nil, nil
 	j.blockParty, j.partySet = 0, false
 	j.meso0, j.hasMeso0 = valobj.LogMesos{}, false
@@ -115,7 +128,7 @@ func (j *Journal) gain(now time.Time, amount int64) {
 	switch {
 	case amount > 0 && !j.started:
 		j.started, j.start, j.blockExp = true, now, 0
-		j.lastGain = now
+		j.lastGain, j.chainStart, j.chainLogged = now, now, false
 	case amount > 0:
 		j.blockExp += amount
 		j.lastGain = now
@@ -304,6 +317,7 @@ func (j *Journal) write(ctx context.Context, feed *valobj.LogFeed, now time.Time
 
 	j.problem, j.retryAt = "", time.Time{}
 	j.loggedAt, j.logged = now, true
+	j.chainLogged = true
 	j.version++
 
 	if j.loaded && !strings.Contains(name, MapsJoin) {
@@ -494,6 +508,92 @@ func (j *Journal) Flush(ctx context.Context, now time.Time) error {
 	j.ResetClock()
 
 	return err
+}
+
+// Save writes the open stretch now, for "Save to log": even one shorter than
+// Rules.Journal.BlockSeconds, ending at its last gain. It refuses, in this
+// order, while the run is not logged, in a town with no farming map timed,
+// with no stretch, while the map name is out of sight, and when the run has
+// had less than Rules.Journal.FlushMinSeconds of EXP gain; a run whose lines
+// are all written already counts as saved. A remainder after a line written
+// on its own is saved however short: it joins that line. The stretch is
+// kept: the caller clears it (ResetClock) when it was saved. A write that
+// fails is the error, with Saved false, and is tried again after
+// Rules.Journal.RetrySeconds from now. A *valobj.ErrLogBackup comes with
+// Saved true: the line is written, only the day's copy failed. What came of
+// it is the log's note (State) for Rules.Journal.SaveNoteSeconds.
+func (j *Journal) Save(ctx context.Context, now time.Time) (valobj.LogSave, error) {
+	res, err := j.save(ctx, now)
+	j.note, j.noteAt = saveNote(res, err), now
+
+	return res, err
+}
+
+// save is Save without the note.
+func (j *Journal) save(ctx context.Context, now time.Time) (valobj.LogSave, error) {
+	// Tick counts a gain before it looks at Skip and the town, so a
+	// stretch may be open in either.
+	switch {
+	case j.last.Skip:
+		return valobj.LogSave{Why: valobj.LogSaveSkip}, nil
+	case j.last.Town && len(j.blockMaps) == 0:
+		return valobj.LogSave{Why: valobj.LogSaveTown}, nil
+	case !j.started:
+		return valobj.LogSave{Why: valobj.LogSaveNoStretch}, nil
+	case j.last.Hidden:
+		return valobj.LogSave{Why: valobj.LogSaveHidden}, nil
+	case j.blockExp <= 0 && j.chainLogged:
+		return valobj.LogSave{Saved: true, Why: valobj.LogSaveAlreadySaved}, nil
+	case j.lastGain.Sub(j.chainStart).Seconds() < j.rules.FlushMinSeconds:
+		return valobj.LogSave{Why: valobj.LogSaveTooShort}, nil
+	case j.blockExp <= 0:
+		// Gains taken back as misreads: nothing was gained after all.
+		return valobj.LogSave{Why: valobj.LogSaveNoStretch}, nil
+	}
+
+	feed := j.last
+	// A save is asked for: a write that failed a moment ago is tried now.
+	j.retryAt = time.Time{}
+
+	// The stretch ends at its last gain: what came after it was waiting.
+	err := j.write(ctx, &feed, j.lastGain)
+
+	var backup *valobj.ErrLogBackup
+
+	if err != nil && !errors.As(err, &backup) {
+		// Not written: the stretch is kept and tried again a while from
+		// now, not from its end.
+		j.retryAt = now.Add(time.Duration(j.rules.RetrySeconds * float64(time.Second)))
+
+		return valobj.LogSave{}, err
+	}
+
+	return valobj.LogSave{Saved: true}, err
+}
+
+// saveNote is the sentence the log says after a Save.
+func saveNote(res valobj.LogSave, err error) string {
+	switch {
+	case res.Why == valobj.LogSaveAlreadySaved:
+		return "Everything is already in the log."
+	case res.Saved:
+		return "Saved to the log. Press Start to track again."
+	case err != nil:
+		return "Couldn't save to the log right now. The stretch is kept."
+	}
+
+	switch res.Why {
+	case valobj.LogSaveSkip:
+		return "This run isn't being logged, so nothing was saved."
+	case valobj.LogSaveTown:
+		return "In a town: nothing is logged here."
+	case valobj.LogSaveHidden:
+		return "The map name is out of sight, so this stretch can't be saved yet."
+	case valobj.LogSaveTooShort:
+		return "Less than a minute of EXP gain: too short to save."
+	default:
+		return "Nothing to save yet: the log starts timing at your first EXP gain."
+	}
 }
 
 // load reads the log's map names and the renames once.
@@ -823,7 +923,8 @@ func (j *Journal) Delete(ctx context.Context, id int64, now time.Time) error {
 
 // State is the log as the overlay shows it under its title: whether a
 // stretch is being timed and how much of it is left, whether a line was just
-// written, and the last write's problem.
+// written, the last write's problem, and for a few seconds what came of the
+// last Save.
 func (j *Journal) State(now time.Time) valobj.LogState {
 	state := valobj.LogState{Open: j.started, Version: j.version, Problem: j.problem}
 
@@ -833,6 +934,10 @@ func (j *Journal) State(now time.Time) valobj.LogState {
 	}
 
 	state.JustLogged = j.logged && now.Sub(j.loggedAt).Seconds() < j.rules.JustLoggedSeconds
+
+	if len(j.note) != 0 && now.Sub(j.noteAt).Seconds() < j.rules.SaveNoteSeconds {
+		state.Note = j.note
+	}
 
 	return state
 }

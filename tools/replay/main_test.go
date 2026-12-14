@@ -110,6 +110,7 @@ func TestParse(t *testing.T) {
 		{"flags after the folder", []string{"frames", "-inset-top", "56"}, options{dir: "frames", insetTop: 56}},
 		{"flags before the folder", []string{"-scale", "2", "-limit=5", "frames"}, options{dir: "frames", insetTop: insetMeasured, scale: 2, limit: 5}},
 		{"no title bar", []string{"frames", "-inset-top=0"}, options{dir: "frames", insetTop: 0}},
+		{"a save to log", []string{"frames", "-save-at", "120"}, options{dir: "frames", insetTop: insetMeasured, save: true, saveAt: 120}},
 	}
 
 	for i := range cases {
@@ -127,6 +128,8 @@ func TestParse(t *testing.T) {
 		{"frames", "-limit", "-1"},
 		{"frames", "-limit", "many"},
 		{"frames", "-no-such-flag"},
+		{"frames", "-save-at", "-5"},
+		{"frames", "-save-at", "soon"},
 	}
 
 	for i := range bad {

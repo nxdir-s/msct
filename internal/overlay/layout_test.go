@@ -537,12 +537,13 @@ func layoutCases(snap *valobj.Snapshot, scale int) []layoutCase {
 
 	st = base()
 	st.view = ViewHotkeys
-	st.hotkeys = valobj.HotkeyStatus{Supported: true, Active: true, Failed: []string{"start", "reset", "skip", "compact", "no_reset", "click_through"}}
+	st.hotkeys = valobj.HotkeyStatus{Supported: true, Active: true}
 	st.settings.Hotkeys = map[entity.HotkeyAction]string{}
 	actions := entity.HotkeyActions()
 
 	for i := range actions {
-		st.settings.Hotkeys[actions[i]] = "Ctrl+Option+Shift+F" + strconv.Itoa(i+7)
+		st.hotkeys.Failed = append(st.hotkeys.Failed, string(actions[i]))
+		st.settings.Hotkeys[actions[i]] = "Ctrl+Option+Shift+F" + strconv.Itoa(i+6)
 	}
 
 	cases = append(cases, layoutCase{name: "hotkeys, every long key taken", st: st})
@@ -1109,14 +1110,14 @@ func logScene(t *testing.T, snap *valobj.Snapshot, log logState) *Scene {
 // selected line.
 func TestLogPanelLayout(t *testing.T) {
 	// An empty log: the head and the hint, nothing to click
-	// but Done.
+	// but Done and "Save to log".
 	empty := logScene(t, hunting(), logOf(nil, nil))
 
 	assert.Equal(t, logW, empty.W)
 	assert.Subset(t, labelTexts(empty), []string{"EXP log", "Mushroom Meadow II · Lv 27 · Bandit · Solo",
 		"Next log in 4:12 of non-stop EXP gain", textNoLogs})
 	assert.Empty(t, empty.Lists)
-	assert.Equal(t, []string{idDone}, empty.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog}, empty.IDs())
 	assert.NotContains(t, labelTexts(empty), "Date")
 
 	// The Journal's problem is said under the status.
@@ -1171,7 +1172,7 @@ func TestLogPanelLayout(t *testing.T) {
 
 	assert.Greater(t, list.Columns[logMapColumn].W, fonts.Width(list.Font, "Mushroom Meadow II"))
 	assert.Contains(t, strings.Join(labelTexts(rows), " "), "Click a line to write a note about it")
-	assert.ElementsMatch(t, []string{idDone, "row:0", "row:1"}, rows.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog, "row:0", "row:1"}, rows.IDs())
 
 	// A long log keeps to eight rows and scrolls, the offset in range.
 	long := logOf(someEntries(40), nil)
@@ -1220,7 +1221,7 @@ func TestLogPanelSelection(t *testing.T) {
 	assert.False(t, list.Rows[4].Quiet)
 
 	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge (kept on this Mac only)")
-	assert.ElementsMatch(t, []string{idDone, "row:0", "row:1", "row:2", "row:3", "row:4", idNote, idNoteSave, idCopy, idRename, idDelete}, scene.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog, "row:0", "row:1", "row:2", "row:3", "row:4", idNote, idNoteSave, idCopy, idRename, idDelete}, scene.IDs())
 	assert.Equal(t, "Delete all 3 party sizes", buttonByID(t, scene, idDelete).Text)
 	assert.Equal(t, "Copy line", buttonByID(t, scene, idCopy).Text)
 	assert.Equal(t, "Rename map", buttonByID(t, scene, idRename).Text)
@@ -1290,7 +1291,7 @@ func TestLogPanelSelection(t *testing.T) {
 	log.nameField.Focus()
 	scene = logScene(t, hunting(), log)
 
-	assert.ElementsMatch(t, []string{idDone, "row:0", "row:1", "row:2", "row:3", "row:4", idMapName, idRenameOK, idCancel}, scene.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog, "row:0", "row:1", "row:2", "row:3", "row:4", idMapName, idRenameOK, idCancel}, scene.IDs())
 	require.Len(t, scene.Fields, 1)
 	assert.Equal(t, "Windy Ridge", scene.Fields[0].Text())
 	assert.True(t, scene.Fields[0].Focused())
@@ -1303,7 +1304,7 @@ func TestLogPanelSelection(t *testing.T) {
 	log.sel = 0
 	scene = logScene(t, hunting(), log)
 
-	assert.ElementsMatch(t, []string{idDone, "row:0", "row:1", "row:2", "row:3", "row:4", idDeleteOK, idCancel}, scene.IDs())
+	assert.ElementsMatch(t, []string{idDone, idSaveLog, "row:0", "row:1", "row:2", "row:3", "row:4", idDeleteOK, idCancel}, scene.IDs())
 	assert.Empty(t, scene.Fields)
 	assert.Contains(t, strings.Join(labelTexts(scene), " "), "Delete these 3 log entries? The notes on them will be deleted too.")
 

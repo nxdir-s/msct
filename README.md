@@ -105,6 +105,15 @@ clock is running, until it has seen the count while it runs).
   of steady farming at a time. Lines that differ only in party size fold into one row.
   Click a line to write a note about it, copy it as text, rename its map (every line of
   that map is renamed, and the name is remembered when it is read again) or delete it.
+- **When a line is written.** The log times a stretch from your first EXP gain and adds
+  it to the day's line after five minutes of steady farming, then starts the next five.
+  What is still open when you quit is written if it is at least a minute long. **Save to
+  log** (the button in the drawer and in the EXP log, or Shift+2) writes what is open now,
+  however short once the run has a minute of EXP gain in it, then stops the session as
+  Reset does; the card says what happened. **Reset** does not save. **Pause** keeps the
+  open stretch: Save to log still writes it, and Start writes it (if it is a minute long)
+  before it starts again, so paused time is never counted. Nothing is logged in a town,
+  while "Log this run" is off, or while the minimap's name is out of sight.
 - **View capture** shows the last picture msct read, with a box around each digit it found,
   and under it the mesos box as it was read. If it cannot find the EXP numbers, the picture
   is the whole game window and **Select area** lets you drag a box around them; **Follow
@@ -145,11 +154,16 @@ msct makes no network calls.
 | Default | Does |
 |---|---|
 | Shift+1 | Start / Pause |
-| Shift+2 | Reset |
-| Shift+3 | Don't log this run (switches "Log this run") |
-| Shift+4 | The map log's drawer open or shut (on a narrow card, the EXP log) |
+| Shift+2 | Save to log (writes what is not in the log yet, then stops the session) |
+| Shift+3 | Reset |
+| Shift+4 | Don't log this run (switches "Log this run") |
+| Shift+5 | The map log's drawer open or shut (on a narrow card, the EXP log) |
 | (off) | No Reset on or off |
-| Shift+5 | Click-through on or off |
+| Shift+6 | Click-through on or off |
+
+Keys stored by an earlier msct that are still the old defaults (Shift+1 to 5 for Start,
+Reset, Don't log, Map log and Click-through) move to these. If you changed any key, every
+key you had is kept, and Save to log gets Shift+2 only when no other action has it.
 Hotkeys work **only while MapleStory or msct is the app in front**: macOS hotkeys are
 system-wide, so msct registers them when the game or msct comes to the front and lets them
 go as soon as another app does (it looks four times a second). `!@#$%` then type normally
@@ -165,7 +179,7 @@ choose another. The switch at the top turns all of them off.
 
 With click-through on, clicks pass through the card to the game, so you can leave the card
 over the playing field. The card shows a mark at its bottom with the key that switches it off
-("Clicks pass through · Shift+5 stops it"), and that hotkey is the only way back. So
+("Clicks pass through · Shift+6 stops it"), and that hotkey is the only way back. So
 click-through can be switched on only while hotkeys are on and the click-through key is set
 and free; switching hotkeys off, or taking the key away, switches click-through off too, and
 at the next launch it stays off unless its hotkey is there. The Dock icon's Quit also always

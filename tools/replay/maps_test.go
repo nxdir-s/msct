@@ -173,3 +173,36 @@ func TestParseTextFlags(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, options{dir: "frames", insetTop: insetMeasured, text: "answers.json", recordText: true}, got)
 }
+
+// "Save to log" two minutes into the drawn session on two maps writes what
+// those minutes timed as one line of the first map, then the session starts
+// over: the rest of the first map is too short for a line of its own when
+// the portal comes, and the second map is written as before.
+func TestReplaySaveAt(t *testing.T) {
+	t.Parallel()
+
+	got := replayOf(t, options{dir: drawn + "maps-1x", insetTop: insetMeasured, save: true, saveAt: 120})
+
+	saves := 0
+
+	for i := range got.lines {
+		if strings.HasPrefix(got.lines[i], "save: ") {
+			saves++
+
+			assert.Equal(t, `save: at=120.0s note="Saved to the log. Press Start to track again."`, got.lines[i])
+		}
+	}
+
+	assert.Equal(t, 1, saves)
+	require.Len(t, got.result.Entries, 2)
+
+	first := &got.result.Entries[0]
+	assert.Equal(t, "Quiet Glade", first.Map)
+	assert.Equal(t, int64(800), first.Exp, "the gains of the first two minutes after the one that started the clock")
+	assert.InDelta(t, 80.0, first.Seconds, 0)
+
+	second := &got.result.Entries[1]
+	assert.Equal(t, "Old Stone Bridge", second.Map)
+	assert.Equal(t, int64(3800), second.Exp)
+	assert.Empty(t, got.logs, "nothing went wrong on the way")
+}

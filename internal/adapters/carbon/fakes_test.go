@@ -271,6 +271,8 @@ func (f *fakeAPI) Start(context.Context) error { return f.note("start") }
 func (f *fakeAPI) Pause(context.Context) error { return f.note("pause") }
 func (f *fakeAPI) Reset(context.Context) error { return f.note("reset") }
 
+func (f *fakeAPI) SaveLog(context.Context) error { return f.note("save-log") }
+
 func (f *fakeAPI) SetNoReset(_ context.Context, on bool) error {
 	if on {
 		return f.note("no-reset on")

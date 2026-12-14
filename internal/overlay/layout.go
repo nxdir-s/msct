@@ -72,6 +72,7 @@ const (
 	idLog          string = "log"
 	idDrawer       string = "drawer"
 	idDrawerClose  string = "drawer-close"
+	idSaveLog      string = "save-log"
 	idLogRun       string = "log-run"
 	idNoReset      string = "no-reset"
 	idEntries      string = "entries"

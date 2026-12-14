@@ -844,6 +844,8 @@ func (u *ui) act(ctx context.Context, id string) {
 		u.toggle(ctx)
 	case idReset:
 		u.call(ctx, "Could not reset.", u.api.Reset(ctx))
+	case idSaveLog:
+		u.call(ctx, "Could not save to the log.", u.api.SaveLog(ctx))
 	case idSettings, idMore:
 		u.show(ctx, ViewSettings)
 	case idDrawer:
