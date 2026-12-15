@@ -157,9 +157,10 @@ Commit 28915e6. "Save to log" writes the log's open stretch now, however short o
 has a minute of EXP gain, and then stops the session as Reset does. Built for it:
 `Journal.Save`, answering `valobj.LogSave` (and the same method on `NoJournal`);
 `valobj.CommandSaveLog` and `API.SaveLog`; `Watch.reset`, shared by Reset and a saved Save;
-`LogState.Note` and `Snapshot.LogNote`, shown for `Rules.Journal.SaveNoteSeconds`; the button
-in the drawer and in the log panel; the hotkey `entity.HotkeySave` (Shift+2 by default), with
-`hotkeysField` in `settings.go` moving keys stored as the old defaults
+`LogState.Note` (`Snapshot.Journal.Note`, the overlay's `Card.LogNote`), shown for
+`Rules.Journal.SaveNoteSeconds`; the button in the drawer and in the log panel; the hotkey
+`entity.HotkeySave` (Shift+2 by default), with `hotkeysField` in `settings.go` moving keys
+stored as the old defaults
 (`entity.LegacyDefaultHotkeys`) to the new ones; and `tools/replay -save-at`. The phase also
 changed two commands: Pause keeps the open stretch, parked, and Start writes it (`Flush`)
 before it starts again. See [the farming log](subsystems/journal.md) and "Commands" in

@@ -80,7 +80,10 @@ time=12:00:57.000 status="Tracking · Lv 31" exp=720 pct=0.66 level=31 gained=32
 ```
 
 A number that is not known yet is `-`, and one worked out from a percentage alone has `~`
-in front. What each field means is in [configuration](../reference/configuration.md).
+in front. `exp_hr` and `mesos_hr` are the rates over the time counted, `exp_hr_5m` and
+`mesos_hr_5m` the rates over the last five minutes, and `net` is the mesos earned less what
+the priced items used cost. The format of each field and the `Snapshot` field behind it are
+in [configuration](../reference/configuration.md).
 
 ## tools/doctor
 

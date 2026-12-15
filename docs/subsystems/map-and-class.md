@@ -38,7 +38,8 @@ because both are placed and sized from the EXP digits
 ## The text reader: `TextReader`
 
 `TextReader` (`ports.TextReader`) is the program's only caller of the recognizer, and the
-two readers below are its only callers.
+two readers below are its only callers. (Two tools call a recognizer directly: `tools/doctor`,
+and the recorder of `adapters/textfile` behind `tools/replay -record-text`.)
 
 ```go
 ReadLines(ctx context.Context, images []valobj.Gray, now time.Time) ([]string, error)
@@ -101,7 +102,7 @@ tolerance) that is at least `BoxMinWidth` by `BoxMinHeight` EXP digit heights, c
 the minimap is.
 
 **`Print(frame, box)`** makes a map print: the whiteness of the box shrunk to
-`PrintWidth` by `PrintHeight` (64 by 16) and cut at `PrintWhite`. It is a few hundred
+`PrintWidth` by `PrintHeight` (64 by 16) and cut at `PrintWhite`. It is about a thousand
 pixels, made at every look, and costs almost nothing.
 
 **`Changed(a, b)`** is true when more than `PrintChanged` (4%) of the two prints' pixels

@@ -4,8 +4,9 @@
 // core.go the domain objects themselves, so an adapter or a test can stand in
 // for any of them.
 //
-// This is the first cut from docs/plan.md. An interface may change freely
-// until it has a second implementation.
+// They began as the first cut of docs/plan.md and have changed since: what
+// is here holds. An interface may change freely until it has a second
+// implementation.
 package ports
 
 import (
@@ -59,7 +60,9 @@ type API interface {
 
 	// Settings and SaveSettings go through the Settings domain.
 	// SaveSettings also tells the engine to apply what it owns of them
-	// (the pause-after seconds, the game window, the selected area).
+	// (the pause-after seconds, No Reset, whether quick-slot items and
+	// throwing stars are counted and the items' prices, the game window,
+	// the selected area).
 	Settings(ctx context.Context) (*entity.Settings, error)
 	SaveSettings(ctx context.Context, s *entity.Settings) error
 	// PotionItems is the items whose uses are counted (every potion, food

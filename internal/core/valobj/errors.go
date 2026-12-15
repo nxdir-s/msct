@@ -179,8 +179,8 @@ func (e *ErrNilDomain) Error() string {
 	return "domain '" + e.Domain + "' is not wired"
 }
 
-// ErrBadCommand is a Command the core cannot run: a kind it does not know,
-// or one whose domain object is built in a later phase.
+// ErrBadCommand is a Command the core cannot run: a kind it does not know.
+// Watch.HandleCommand returns it; every kind there is today is handled.
 type ErrBadCommand struct {
 	Kind CommandKind
 }

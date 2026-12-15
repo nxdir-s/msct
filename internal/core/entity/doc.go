@@ -5,7 +5,8 @@
 // Phase 2 added the first catalogue and font: Level with DefaultLevels, and
 // ExpFont with ParseExpFont over the bytes of assets/exp_font.json. Phase 4
 // filled Settings in: what the overlay stores, with DefaultSettings, the
-// shapes, the sizes on offer and the bounds a stored value must keep. Later
+// sizes on offer and the bounds a stored value must keep (the overlay's
+// shapes, which it also held then, went when the overlay was docked). Later
 // phases of docs/plan.md add the rest the same way, each with a Parse
 // constructor over the bytes of its file in assets/ and injected into the
 // domain, never looked up globally: BadgeFont (Phase 5), GlyphFont

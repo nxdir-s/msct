@@ -76,10 +76,9 @@ Errors.
   `*valobj.ErrBadMapName`, `*valobj.ErrLogBackup`) never reaches the API's caller. The engine
   logs it as "the command failed", and the next snapshot says what the user needs to know.
 
-Stale comment: the comment on `SaveSettings` (`primary.go`, lines 61 and 62) says the engine
-applies "the pause-after seconds, the game window, the selected area". `Watch.applySettings`
-also applies No Reset, the counting of quick-slot items with their prices, and the counting
-of throwing stars; the table is in [the engine](../subsystems/engine.md).
+What `SaveSettings` has the engine apply (`Watch.applySettings`): the pause-after seconds, No
+Reset, the counting of quick-slot items with their prices, the counting of throwing stars, the
+game window and the selected area. The table is in [the engine](../subsystems/engine.md).
 
 ### Watcher
 
@@ -104,7 +103,7 @@ Takes commands for the engine goroutine.
 | | |
 |---|---|
 | Implemented by | `engine.LookEngine` |
-| Called by | `adapters/api` (through `api.WithMailbox`). `cmd/msct` and `tools/replay` also call `Submit` on the engine itself, before `Run`, for `CommandApplySettings` and `CommandStart` |
+| Called by | `adapters/api` (through `api.WithMailbox`). `cmd/msct` and `tools/replay` also call `Submit` on the engine itself, before `Run`: `cmd/msct` for `CommandApplySettings` and, with `-headless`, `CommandStart`; `tools/replay` for `CommandStart` alone |
 | Goroutine | Any |
 
 | Method | What it does | Errors |
@@ -153,7 +152,7 @@ Reads free text from pictures: the map name and the class.
 | | |
 |---|---|
 | Implemented by | `adapters/vision.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/textfile.Adapter`, which answers from a recorded `text.json` and can record through a real recognizer behind it |
-| Called by | `domain.TextReader`, and only it. `tools/doctor -ocr` uses the vision adapter directly |
+| Called by | `domain.TextReader`; `adapters/textfile`, which asks the recognizer behind it (`WithRecorder`) for a picture it has no answer for. `tools/doctor -ocr` uses the vision adapter directly |
 | Goroutine | Engine goroutine only |
 
 | Method | What it does | Errors |
@@ -270,8 +269,7 @@ on the picture.
 Notes on the table.
 
 - `cmd/msct` and `tools/replay` both wire the real `Journal`. `NoJournal` is wired only by
-  tests today; the comment on it (`nojournal.go`, lines 12 and 13) still says the tools that
-  only read frames wire it.
+  tests today.
 - `Watch` takes a nil `Settings` in `tools/replay`: a replay has no stored settings, and
   `CommandApplySettings` then returns `*valobj.ErrNilDomain`.
 - `tools/readframe` holds the readers through their ports and calls them itself, without a

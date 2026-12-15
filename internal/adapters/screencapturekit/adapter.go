@@ -7,7 +7,9 @@
 // It is a platform pair: capture.go with shim_darwin.{h,m} on macOS, and
 // capture_other.go, which answers *valobj.ErrUnsupported, everywhere else.
 // CGWindowListCreateImage, which the SDK marks obsoleted, is kept as
-// MethodWindowList, found at run time, for comparison and as a fallback.
+// MethodWindowList, found at run time, for comparison (tools/doctor
+// -legacy). It is used only when asked for with WithMethod: the adapter
+// never falls back to it by itself.
 package screencapturekit
 
 import (

@@ -54,7 +54,8 @@ Some of that order is there for a reason:
 - **`sqlite.NewAdapter` opens the file and brings the schema up to date** before any domain
   object exists; a database that cannot be opened ends the start with exit code 1.
 - **Domain objects are built in dependency order**: `Rules` and `Levels`, `GameWindow` over the
-  window list and the capture, the readers, `Screen` with one option per reader part,
+  window list and the capture, the readers, `Screen` over the EXP reader with one option for
+  each other reader part,
   `Session`, `Journal`, `Board`, `Settings`, then `Watch` over all of them, and the two
   stateless ones the overlay reads through, `Logbook` and `Desktop`.
 - **The engine exists before the API adapter**, because the adapter needs it as its
@@ -128,7 +129,7 @@ When a command runs depends on what the engine is doing:
   (`TestEngineRunsACommandPromptly`). That is most of the time, which is why a click takes
   effect within a frame and not within a look.
 - **During a look**, commands queue up and are run in the order they were sent as soon as the
-  look is over, before the wait begins (`TestEngineRunsCommandsBetweenLooksInOrder`).
+  look is over, before the next look (`TestEngineRunsCommandsBetweenLooksInOrder`).
 
 A command never runs inside a look, so no domain object needs a lock. A command's error does
 not travel back to whoever submitted it: `Submit` returning nil means "queued". The engine logs
@@ -201,7 +202,8 @@ same road from the second arrow on.
 
 Every write is a `valobj.Command`: a `Kind` and the few fields that kind uses. `Kind.String()`
 is the name in the log. `Watch.HandleCommand` runs it and then publishes the session as it
-stands, whatever the command was; an unknown kind (and `CommandNone`) is
+stands, also when the command failed. Two cases publish nothing: a `CommandApplySettings`
+whose settings could not be loaded, and an unknown kind (and `CommandNone`), which is
 `*valobj.ErrBadCommand`.
 
 | `valobj.CommandKind` | Sent by | What `Watch.HandleCommand` does |
@@ -209,7 +211,7 @@ stands, whatever the command was; an unknown kind (and `CommandNone`) is
 | `CommandStart` | `API.Start`: the overlay, the start hotkey while the session is not started; `cmd/msct -headless` and `tools/replay` once at start | `Journal.Flush` writes the stretch a Pause parked, then `Session.Start`, `Screen.RequestMap`, `Journal.ResetClock` |
 | `CommandPause` | `API.Pause`: the overlay, the start hotkey while the session is started | `Session.Pause`; the journal's stretch stays parked |
 | `CommandReset` | `API.Reset`: the overlay, the reset hotkey | `Session.Reset`, `Journal.ResetClock`, `Screen.Forget`, `Screen.ForgetLevel` |
-| `CommandSaveLog` | `API.SaveLog`: the overlay, the save hotkey | `Journal.Save`; when it saved, the same as `CommandReset` |
+| `CommandSaveLog` | `API.SaveLog`: the overlay, the save hotkey; `tools/replay -save-at` hands it, and the `CommandStart` after a save that stopped the session, straight to the Watcher | `Journal.Save`; when it saved, the same as `CommandReset` |
 | `CommandSetNoReset` (`On`) | `API.SetNoReset`: the overlay, the No Reset hotkey | `Session.SetNoReset` |
 | `CommandSetLogRun` (`On`) | `API.SetLogRun`: the overlay, the "Log this run" hotkey | `Session.SetLogRun`, `Journal.ResetClock` |
 | `CommandSetLevel` (`Level`) | `API.SetLevel`: the overlay's Level field | `Session.SetLevel`; a level that is not needed or not in the table is `*valobj.ErrBadLevel` |
@@ -250,7 +252,8 @@ application whose window was picked, `Settings.GameOwner`) and `SetNoReset` (the
 last three are a read-modify-write: load the settings, change the one field, save. Only then is
 the command submitted. `PickWindow` submits two: `CommandApplySettings`, which puts the
 application's rule in force, then `CommandPickWindow` with the window's number, which narrows
-it to that one window while it lives (`TestPickWindow`, `TestSelectArea`,
+it to that one window while it lives; a window with no number (the zero `Window`, which goes
+back to the default rule) gets only the first (`TestPickWindow`, `TestSelectArea`,
 `TestSetNoResetIsRemembered`).
 
 **What the adapter keeps itself** is small, and safe from any goroutine:
@@ -279,10 +282,13 @@ is written. The keys and their formats are in [the database reference](../refere
 
 **The engine never writes settings.** The API adapter stores on the caller's goroutine and then
 tells the engine; the engine only ever reads. So nothing the engine does can overwrite a newer
-value with a stale copy, and no lock is needed between the two.
+value with a stale copy, and no lock is needed between the two. (The one `kv` row written on
+the engine goroutine is not a setting: `Journal` keeps the day of the last backup there, under
+`journal.backup_day`.)
 
 Three callers load the settings: the overlay (its own reads and read-modify-writes), the hotkey
-adapter (when `SettingsVersion` moved) and `Watch`, on `CommandApplySettings`. `API.Dock`,
+adapter (when `SettingsVersion` moved, and before the log and click-through hotkeys store
+theirs) and `Watch`, on `CommandApplySettings`. `API.Dock`,
 which the overlay asks often, loads none: the window layer it needs comes from the window the
 engine found, not from a stored application.
 

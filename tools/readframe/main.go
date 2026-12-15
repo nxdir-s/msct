@@ -1,7 +1,7 @@
 // Command readframe runs the readers on pictures of the game and prints
 // what they read: one JSON object per file.
 //
-//	GOOS=darwin go run ./tools/readframe FILE... [-debug OUT.png] [-inset-top N] [-bands] [-runs N] [-filtered] [-vision] [-text-debug DIR]
+//	GOOS=darwin go run ./tools/readframe FILE... [-debug OUT.png] [-inset-top N] [-bands] [-no-thin] [-runs N] [-filtered] [-vision] [-text-debug DIR]
 //
 // It wires only the domain (the fonts and the status bar picture come from
 // assets.FS), so it needs no game, no permission and no macOS. A picture is
@@ -65,6 +65,10 @@
 // -runs repeats the colour look and reports the median time (the first look
 // also draws the digits it compares with).
 //
+// A picture whose pixels are repeated (a capture from a display with several
+// pixels per point) is thinned to the game's own pixels first, as a look
+// does, and "repeat" says by how much; -no-thin reads it as it is.
+//
 // Pictures of the owner's game show names: write a debug picture of one
 // only under ./frames/.
 package main
@@ -98,7 +102,7 @@ type ErrUsage struct {
 }
 
 func (e *ErrUsage) Error() string {
-	return e.Reason + "\nusage: readframe FILE... [-debug OUT.png] [-inset-top N] [-runs N] [-filtered] [-vision] [-text-debug DIR]"
+	return e.Reason + "\nusage: readframe FILE... [-debug OUT.png] [-inset-top N] [-bands] [-no-thin] [-runs N] [-filtered] [-vision] [-text-debug DIR]"
 }
 
 // ErrAsset is an embedded asset that could not be read.

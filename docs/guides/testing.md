@@ -29,8 +29,8 @@ tests: they log their counts (read right, declined, wrong) with `t.Logf`.
 | Image maths | `internal/pixel` | Each operation is compared with OpenCV's own output, recorded in `testdata/golden/` |
 | Engine | `internal/engine` | The loop over a `fakeWatcher` and a `fakeClock`: ticks, commands, panics, the one flush at stop |
 | Adapters in plain Go | `adapters/api`, `watcher`, `replay`, `textfile`, `sqlite`, `lockfile`, and the `gate` and `actions` of `carbon` | Fakes for the ports they call; `sqlite` opens a real database in `t.TempDir()` |
-| Platform smoke tests | `adapters/quartz`, `screencapturekit`, `vision`, `carbon`, `appkit` (files under `darwin && cgo`) | The real system is called once; each skips itself where it cannot run (below) |
-| Stub tests | `*_other_test.go` beside each platform pair | Every call answers `*valobj.ErrUnsupported`; compiled by `GOOS=linux go vet ./...` |
+| Platform smoke tests | `adapters/quartz`, `screencapturekit`, `vision`, `carbon`, `appkit` (files under `darwin && cgo`) | The real system is called once; each skips itself where it cannot run (below), except `vision`'s `TestReadLinesReadsTheClassName`, which needs only macOS and never skips |
+| Stub tests | `*_other_test.go` in `adapters/quartz`, `screencapturekit`, `vision` and `appkit` (the pairs of `carbon` and of `internal/overlay` have none) | Every call answers `*valobj.ErrUnsupported`; compiled by `GOOS=linux go vet ./...` |
 | Overlay | `internal/overlay` (`layout_test.go`, `card_test.go`, `dock_test.go`, `ui_test.go`, `model_test.go`) | Pure functions over a `fakeAPI`: no window is opened, except by the smoke test |
 | Tools | `tools/replay`, `tools/readframe`, `tools/doctor`, `tools/npz2png`, `tools/internal/frames`, `cmd/msct` | The tool's own functions are called directly; no process is started |
 
@@ -58,10 +58,10 @@ test write"). Each folder's own `README.md` is the detail.
 
 | Folder | What it holds | Who writes it | Which tests read it |
 |---|---|---|---|
-| `testdata/frames/` | Fixtures: cut-outs of real screenshots with the name strips blacked out (EXP bars at six window sizes, status bars, inventories, party rows, Use tabs), and `screen_parts.json` and `usetab.json`, which say what is where on them | Checked in by hand; no script makes them | The reader tests of `core/domain`, `tools/readframe` |
-| `testdata/synth/` | Synth scenes: drawn pictures of one part of the game's interface, each with what it must read as in `scenes.json`. One folder per part: `exp`, `badge`, `percent_only`, `filter`, `mesos`, `glyphs`, `money`, `party`, `potions` | `tools/parity` | The reader tests of `core/domain` |
-| `testdata/golden/` | Recorded outputs: OpenCV's for `internal/pixel` (`pixel`, `shape`, `glyph`), the reference's answers on 21 of the 25 fixtures (`readers.json`; the four `usetab_gh*.png` are not in it), and the icon matcher's fingerprints (`potion_icons.json`) | `tools/parity`; `potion_icons.json` by a Go test, below | `internal/pixel`, and `expshape_test.go`, `levelbadge_test.go`, `mesosbox_test.go`, `potionicon_golden_test.go` in `core/domain` |
-| `testdata/replay/` | Six drawn sessions: folders of whole-window pictures named by time, each with an `expected.json` | `tools/parity`; `maps-1x/text.json` by `tools/replay -record-text` | `tools/replay`, `tools/readframe`, `adapters/replay` |
+| `testdata/frames/` | Fixtures: cut-outs of real screenshots with the name strips blacked out (EXP bars at six window sizes, status bars, inventories, party rows, Use tabs), and `screen_parts.json` and `usetab.json`, which say what is where on them | Checked in by hand; no script makes them | The reader tests of `core/domain`, `tools/readframe`, `tools/internal/frames`, `adapters/vision` |
+| `testdata/synth/` | Synth scenes: drawn pictures of one part of the game's interface, each with what it must read as in `scenes.json`. One folder per part: `exp`, `badge`, `percent_only`, `filter`, `mesos`, `glyphs`, `money`, `party`, `potions` | `tools/parity` | The reader tests of `core/domain`; a few tests of `tools/readframe`; `tools/replay` (`potions/table.json`) |
+| `testdata/golden/` | Recorded outputs: OpenCV's for `internal/pixel` (`pixel`, `shape`, `glyph`), the reference's answers on 21 of the 25 fixtures (`readers.json`; the four `usetab_gh*.png` are not in it), and the icon matcher's fingerprints (`potion_icons.json`) | `tools/parity`; `potion_icons.json` by a Go test, below | `internal/pixel`, and `exppaint_test.go`, `expshape_test.go`, `levelbadge_test.go`, `mesosbox_test.go`, `partybars_test.go`, `potionicon_golden_test.go` in `core/domain` |
+| `testdata/replay/` | Six drawn sessions: folders of whole-window pictures named by time, each with an `expected.json` | `tools/parity`; `maps-1x/text.json` by `tools/replay -record-text` | `tools/replay`, `tools/readframe`, `adapters/replay`, and two files of `core/domain` (`desktop_dock_test.go`, `screen_text_bench_test.go`) |
 
 The READMEs: [synth/exp](../../testdata/synth/exp/README.md),
 [synth/badge](../../testdata/synth/badge/README.md),
@@ -203,9 +203,10 @@ GOOS=darwin go test -run '^$' -bench 'BenchmarkScreenLook$' ./internal/core/doma
 | `BenchmarkScreenLook` | One whole look with every part on: `first`, a `Screen` that knows nothing yet, and `steady`, the mean over later looks, each part at its own pace |
 | `BenchmarkScreenLookWithText` | The same with the map name and the class wired |
 
-Each runs on drawn windows the size of the owner's. The sub-benchmarks named `capture`,
-`window` and `fullscreen` run on real captures and only when `frames/` is there. What the
-numbers mean for the pacing of a look is in [one look](../subsystems/one-look.md).
+Each runs on drawn windows, all but one (`maps`, 800 x 600) the size of the owner's. The
+sub-benchmarks named `capture`, `window` and `fullscreen` run on real captures and only when
+`frames/` is there. What the numbers mean for the pacing of a look is in
+[one look](../subsystems/one-look.md).
 
 ## The race detector
 

@@ -76,8 +76,8 @@ One row per stored value, as text. The table is `WITHOUT ROWID`.
 
 ### entries
 
-The farming log, one row per line. Every column is `NOT NULL`. `Database.Entries` returns the
-rows `ORDER BY date DESC, id DESC`: the newest day first.
+The farming log, one row per line. Every column but `id` is declared `NOT NULL`.
+`Database.Entries` returns the rows `ORDER BY date DESC, id DESC`: the newest day first.
 
 | Column | Type | Default | `entity.Entry` field | Meaning |
 |---|---|---|---|---|
@@ -135,7 +135,7 @@ top of `domain/settings.go`. A bool is stored as `1` or `0`.
 | `position` | `x,y` in global points, each within 100000 of zero, or empty for "not placed" | empty | `X`, `Y`, `Placed` | `Settings.Save` |
 | `click_through` | Bool | `0` | `ClickThrough` | `Settings.Save` |
 | `log_open` | Bool | `0` | `LogOpen` | `Settings.Save` |
-| `game_owner` | An application's name: one line, at most 200 characters. Empty for the usual rule | empty | `GameOwner` | `Settings.Save` |
+| `game_owner` | An application's name: one line, at most 200 bytes. Empty for the usual rule | empty | `GameOwner` | `Settings.Save` |
 | `exp_area` | `x,y,w,h` in frame pixels, x and y not negative, w and h above zero, or empty for none | empty | `AreaX`, `AreaY`, `AreaW`, `AreaH` | `Settings.Save` |
 | `hotkeys_on` | Bool | `1` | `HotkeysOn` | `Settings.Save` |
 | `hotkeys` | A JSON object, action name to key (`"Shift+1"`), empty text for no key. Every action is written | `entity.DefaultHotkeys()` | `Hotkeys` | `Settings.Save` |

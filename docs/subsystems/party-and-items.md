@@ -255,8 +255,8 @@ Read(frame *valobj.Frame, box valobj.MesosSpot, filtered bool) valobj.StarLook
    (`ThumbShare`). Otherwise the 30 slots seen are not the first 30: `LookNotFound`
    (`TestUseTabScrolledIsNotFound`).
 5. **Colours are brought to the table's.** The gutters should be `GutterWhite`; what they
-   measure gives a gain for the whole grid. One of the owner's captures was about 0.93
-   times darker all over.
+   measure gives a gain for the whole grid. `docs/plan.md` records one of the owner's
+   captures as about 0.93 times darker all over.
 6. **Each slot is told** by the same icon print as the quick slots, with the whole plate as
    the icon. The corner where the selection frame puts its marker is painted with the
    plate's colour first.

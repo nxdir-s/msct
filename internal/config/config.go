@@ -70,8 +70,8 @@ const (
 
 type Config struct {
 	// DataDir is the absolute path of the folder holding overlay.db,
-	// overlay.log, frames/ and backups/. New only names it; whoever first
-	// writes there creates it.
+	// backups/ and msct.lock. New only names it; whoever first writes
+	// there creates it.
 	DataDir string
 
 	// Tick is the time between two looks at the game window.

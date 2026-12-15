@@ -32,11 +32,12 @@
 // standard output (the log goes to standard error), with a summary at the
 // end:
 //
-//	time=12:00:01.500 status="Tracking · Lv 30" exp=68601 pct=71.68 level=30 gained=0 exp_hr=- exp_hr_5m=- to_level=- elapsed=1.5s detail="Tracking your EXP." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=-
+//	time=12:00:01.500 status="Tracking · Lv 30" exp=68601 pct=71.68 level=30 gained=0 exp_hr=- exp_hr_5m=- to_level=- elapsed=1.5s detail="Tracking your EXP." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=- map=- job=- party=- potion_cost=0 potions=- net=-
 //
 // msct's data is in the data directory (MSCT_DATA_DIR, by default msct
 // under os.UserConfigDir()), made on first run for the owner alone:
-// overlay.db, and backups/ for the database's backups.
+// overlay.db, backups/ for the database's backups, and msct.lock, the
+// single-instance lock.
 package main
 
 import (

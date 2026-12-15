@@ -61,7 +61,7 @@ Go tests only read these files. Nothing under `testdata/` is written by `task te
    `PartyBars` takes a pure black block over the bar column for msct's own window and
    answers unclear, so the paint must stay off the HP bar column.
 5. **Name it** after what it shows and where it came from: `exp_win-1920x1080.png`,
-   `status_gh28.png`, `inventory_gh7.png`, `party_row_gh11_2.png`, `usetab_gh1.png`.
+   `status_gh28.png`, `inventory_gh7.png`, `party_row_gh28_2.png`, `usetab_gh1.png`.
 6. **Record the answer** where the test for that reader keeps it:
    - an EXP bar: the list `expFixtures()` in `internal/core/domain/helpers_test.go`. Every
      bar there shows the same reading, and the tests that range over the list assert it; a

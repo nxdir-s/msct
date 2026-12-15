@@ -9,8 +9,8 @@ import (
 
 // NoJournal is a ports.Journal that keeps no log: nothing is written, a
 // map name is logged as it is read, and no entry can be renamed, noted or
-// deleted. The tools that only read frames wire it where production wires
-// Journal.
+// deleted. No program wires it: cmd/msct and tools/replay both wire Journal.
+// The tests use it where a look needs a journal and no log.
 type NoJournal struct{}
 
 // NewNoJournal builds the journal that keeps no log.

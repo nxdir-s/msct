@@ -55,12 +55,15 @@ method on it (`ports.Windows` has five). A new port is for a new kind of thing o
    implements three ports. `SetText` does everything that needs no system call in plain Go,
    on both sides of the pair: it checks the context, refuses a zero byte with `*ErrBadText`,
    then calls the one function the pair provides, `setPasteboard`.
-4. **The platform pair.** Two files with the same functions:
+4. **The platform pair.** Two files with the functions `adapter.go` calls (`setPasteboard`,
+   `openFolder`):
    - `desktop.go`, `//go:build darwin && cgo`: includes `shim_darwin.h`, turns Go strings
      into C strings (`C.CString`, freed with `defer C.free`), calls the shim and turns its
-     result code into a typed error with a `switch`;
-   - `desktop_other.go`, `//go:build !darwin || !cgo`: the same function names, each
-     returning `&valobj.ErrUnsupported{Feature: "clipboard"}`.
+     result code into a typed error with a `switch`. It also has three helpers that only
+     its own darwin tests call (`pasteboard`, `uniquePasteboard`, `releasePasteboard`);
+   - `desktop_other.go`, `//go:build !darwin || !cgo`: the same two function names, each
+     returning `*valobj.ErrUnsupported` (`&valobj.ErrUnsupported{Feature: "clipboard"}` for
+     `setPasteboard`).
 
    `adapter.go` has no build tag and is compiled on both sides, so the adapter's type, its
    constructor and its own errors exist everywhere.

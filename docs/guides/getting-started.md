@@ -102,8 +102,9 @@ With the game open and logged in:
 task run
 ```
 
-The card says "Looking for the game" until it finds the window, then "Ready". With no game
-it shows the pill, with Pick window and a button to quit. The First run section of the
+msct says "Looking for the game" until it finds the window, "Reading your EXP bar" until it
+knows the level, then "Ready". With no game it shows the pill, with Pick window and a button
+to quit. The First run section of the
 [README](../../README.md) carries on from there. The program's log is on standard output;
 `MSCT_LOG_LEVEL=debug task run` makes it say more ([debugging](debugging.md)).
 
@@ -147,7 +148,7 @@ The how-to pages walk through the common kinds of change:
 | `docs/` | These documents; [plan.md](../plan.md) is the build history |
 | `Taskfile.yml` | The tasks above |
 | `CLAUDE.md` | The rules that bind every change: commands, conventions, workflow, limits |
-| `build/` | Git-ignored: what `task app` and `task icon` make |
+| `build/` | Git-ignored: what `task app` makes, and the scratch work of `task icon` |
 | `frames/` | Git-ignored: your own captures of the game. They show names; see the limits |
 
 Under `internal/`:

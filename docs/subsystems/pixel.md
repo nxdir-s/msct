@@ -19,8 +19,8 @@ it is the one sibling package the core may import; an adapter may use it too.
 
 `task arch` (`tools/arch.sh`) holds that rule with two checks on `GOOS=darwin go list -deps
 ./internal/pixel`: nothing outside the standard library but the package itself and
-`core/valobj`, and no cgo. cgo is looked for as `runtime/cgo`, because `go list -deps` never
-prints the pseudo-package `C`.
+`core/valobj`, and no cgo. cgo is looked for as `C` and as `runtime/cgo`; it is the second
+that can match, because `go list -deps` never prints the pseudo-package `C`.
 
 It lives outside the core because it is not a rule of the game: it knows nothing of EXP bars
 or mesos. Keeping it pure is what lets every reader be tested on a plain picture, on any

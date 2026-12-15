@@ -247,7 +247,7 @@ within the larger of `AgreeFloor`, 1,000, and `AgreeShare`, 2%) or exactly the *
 | an ordinary change | `Confirm` (2) near readings |
 | a big one, over the larger of `BigFloor` (10,000) and `BigShare` (5%) | `ConfirmBig` (3) near |
 | a jump, or a change in the number of digits | the same number `ConfirmSame` (3) times |
-| the same, about tenfold or a tenth (`TenfoldMin` to `TenthMax`) | `ConfirmTenfold` (8) |
+| the same, about tenfold or a tenth (`TenfoldMin` to `TenfoldMax`, `TenthMin` to `TenthMax`) | `ConfirmTenfold` (8) |
 
 A **jump** is a change of more than `JumpShare` (half) of the larger of the two counts, or
 more than `JumpShareDigits` (a tenth) when the number of digits changed. Why each rule is as
@@ -278,7 +278,7 @@ flowchart TD
     D -- "yes, no window" --> N["New start, nothing counted"]
     D -- no --> E{"First look after a Pause"}
     E -- "yes, banking" --> G["Earned"]
-    E -- no --> F{"Money window open, or paused by the player"}
+    E -- no --> F{"A money window read before, or a pause that is not idle"}
     F -- yes --> L
     F -- no --> H{"First count, or stale after a Pause"}
     H -- yes --> N
@@ -296,7 +296,8 @@ In words:
   money window open does the same, and adds nothing to the mesos gained or to what was
   left out (`TestMesoTrackerStartsAfreshOnAJump`).
 - **Left out.** A change read at a money window after its first read; a jump at a money
-  window; anything that changes while the player has paused; a drop at a window's first
+  window; anything that changes during a pause that is not an idle one (a Pause, or a wait
+  off the map or without the map's name); a drop at a window's first
   look or at the first look after one (a purchase not read in time: mesos never go down by
   grinding); and the first change after a window that closed without a single count
   (`TestMesoTrackerLeavesOutWhatMovesAtAWindow`, `TestMesoTrackerDoesNotCountWhilePaused`,

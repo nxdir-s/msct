@@ -116,9 +116,10 @@ Everyone asks with the same rule, so they agree:
 - **The permission.** `Windows.ScreenAccess` is asked until a grant was seen, then never
   again, unless a capture is refused.
 - **The window.** `Find` runs once; from then on the window is pictured by its number,
-  without listing the desktop again. Only when `Capture.Window` answers `*valobj.ErrNoWindow`
-  does it look anew, and picture the new window in the same look
-  (`TestGameWindowTakesOneCapturePerLook`).
+  without listing the desktop again (`TestGameWindowTakesOneCapturePerLook`). When
+  `Capture.Window` answers `*valobj.ErrNoWindow` it looks anew, and pictures the new window in
+  the same look (`TestGameWindowWithoutAWindow`). Any other look that gave no picture, and a
+  `Pick`, forget the window too, so the next look finds it again.
 - **The window last found** (`found`), which stays while the window gives no picture and is
   cleared only when no window is the game; and the bands cut off the last picture. Both go
   out through `GameWindow.Geometry`.

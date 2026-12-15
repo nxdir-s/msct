@@ -299,7 +299,7 @@ flowchart TD
     F -- yes --> K{"A trusted reading before this one"}
     K -- no --> N6["Baseline: counting starts from here"]
     K -- yes --> D{"The change since that reading"}
-    D -- "down by 1% to 15% of the level, or to zero" --> P{"Seen twice"}
+    D -- "down by 1% to 15% of the level, or by less to zero" --> P{"Seen twice"}
     P -- no --> N7["DropPending"]
     P -- yes --> N8["Died: the loss is not counted"]
     D -- "right back up after a death" --> N9["Baseline: the death is taken back"]
@@ -316,7 +316,8 @@ misreads below.
 - **A change is confirmed** by the next reading. An ordinary gain needs nothing more than to
   fit the requirement. A change of more than `BigChange` (15% of the level) is believed only
   when `ConfirmReads` (2) readings show it (`TestExpTrackerBelievesABigJumpSeenTwice`).
-- **Deaths.** A drop of `DeathMin` (1%) to `BigChange` of the level, or to zero, seen on two
+- **Deaths.** A drop of `DeathMin` (1%) to `BigChange` of the level, or a smaller one that
+  ends at zero, seen on two
   readings within `Near` (0.5%) of each other, is a death. The tracker carries on from the
   new number and does not count the loss, so a death does not drag the rate down;
   `LastLoss` keeps its size for the status line. **A death is taken back** when, within
