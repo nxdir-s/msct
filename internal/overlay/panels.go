@@ -140,26 +140,27 @@ func gameWindowText(s *entity.Settings) string {
 	return "The game is the window of " + s.GameOwner + ", as you picked. Pick window, then Find automatically, goes back."
 }
 
-// potionsSection puts the settings' potion rows on the scene with their
-// heading at y, the "Potions" section: the switch that counts
-// the potions used and what they cost, and the way to the prices. It
-// returns the y under them.
+// potionsSection puts the settings' quick-slot rows on the scene with
+// their heading at y, the "Quick slot items" section: the switch that
+// counts the items used from the quick slots (potions, foods, pet food,
+// scrolls) and what they cost, and the way to the prices. It returns the y
+// under them.
 func (b *builder) potionsSection(y float64) float64 {
-	head := b.label(side+2, y, "POTIONS", kit.Font{Weight: kit.SemiBold, Size: 9}, b.theme.Dim)
+	head := b.label(side+2, y, "QUICK SLOT ITEMS", kit.Font{Weight: kit.SemiBold, Size: 9}, b.theme.Dim)
 	b.put(head)
 	y = max(y+16, head.Rect.Bottom()+3)
 
 	b.panel(kit.Rect{X: side, Y: y, W: inner, H: 2 * settingsH}, 14)
 	b.hairline(side+16, y+settingsH, side+inner-16, y+settingsH)
 
-	mid := b.settingRow(y, "Count potions used and what they cost")
+	mid := b.settingRow(y, "Count items used and what they cost")
 	b.scene.Toggles = append(b.scene.Toggles, kit.Toggle{Rect: kit.Rect{X: side + inner - 12 - 44, Y: mid - 12, W: 44, H: 24}, ID: idPotions,
 		On: b.st.settings.PotionsOn})
 
 	fnt := kit.Font{Weight: kit.SemiBold, Size: 12}
 	w := b.width("Prices", fnt) + 28
 	x := side + inner - 12 - w
-	mid = b.settingRowTo(y+settingsH, "What each potion costs you", x-8)
+	mid = b.settingRowTo(y+settingsH, "What each item costs you", x-8)
 	b.button(kit.Button{Rect: kit.Rect{X: x, Y: mid - 15, W: w, H: 30}, ID: idPrices, Text: "Prices", Font: fnt, Radius: 10})
 
 	return y + 2*settingsH + 12

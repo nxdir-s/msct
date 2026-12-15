@@ -288,6 +288,49 @@ func TestPotionBarOnTheRecordedScenes(t *testing.T) {
 	assert.Zero(t, printsOff, "every fingerprint is the recorded one")
 }
 
+// TestPotionBarReadsTheReturnScrollsCount holds Phase 16: a return scroll
+// is counted, so its count is read. Every scene draws "500" on its
+// scroll's slot (tools/parity/ref_scenes.py): a count read there is 500,
+// never another number.
+func TestPotionBarReadsTheReturnScrollsCount(t *testing.T) {
+	t.Parallel()
+
+	doc := loadPotionScenes(t)
+	bar := testPotionBar(t)
+	slots, read := 0, 0
+
+	for i := range doc.Scenes {
+		sc := &doc.Scenes[i]
+		frame := loadFrame(t, potionDir+sc.File)
+		pic := valobj.PotionPicture{Frame: frame, At: valobj.Point{X: sc.At[0], Y: sc.At[1]}, Width: sc.Window[0], Height: sc.Window[1]}
+		look := bar.Read(pic, valobj.PotionHint{}, sc.Filtered)
+
+		for j := range look.Slots {
+			s := &look.Slots[j]
+			if s.Item != "Return Scroll" {
+				continue
+			}
+
+			slots++
+
+			assert.Equal(t, valobj.SlotOther, s.Kind, "%s slot %d", sc.File, s.Index)
+
+			if !s.CountRead {
+				continue
+			}
+
+			read++
+
+			assert.Equal(t, 500, s.Count, "%s slot %d", sc.File, s.Index)
+		}
+	}
+
+	t.Logf("%d return scroll slots, %d counts read", slots, read)
+
+	assert.NotZero(t, slots, "the scenes show a return scroll")
+	assert.NotZero(t, read, "a return scroll's count is read")
+}
+
 // sameFingerprint is true when two fingerprints agree to the 4 decimals
 // scenes.json keeps.
 func sameFingerprint(a, b []float32) bool {

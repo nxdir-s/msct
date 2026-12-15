@@ -26,7 +26,8 @@ type fakeAPI struct {
 	entries    []entity.Entry
 	entriesErr error
 
-	// items are the potions whose price can be set: the shipped table's.
+	// items are the items whose price can be set: the shipped table's
+	// counted ones.
 	items []entity.PotionItem
 
 	// version counts the stores of the settings, and hotkeys is what the
@@ -380,12 +381,13 @@ func unwritten() *valobj.Snapshot {
 // two, three and four on one day, solo lines, an estimated one, a line
 // whose party size and mesos were never read, notes, a long name, and a
 // line from last year. The party sizes and the newest solo line had their
-// potions counted, with no price set. Two party sizes and the solo line of
-// Dec 10 counted throwing stars too.
+// potions counted, with no price set; the newest solo line used pet food
+// and a return scroll from the quick slots too. Two party sizes and the
+// solo line of Dec 10 counted throwing stars too.
 func someEntries() []entity.Entry {
 	return []entity.Entry{
 		{ID: 21, Date: "2026-12-12", Map: "Mushroom Meadow II", Level: 27, Job: "Bandit", Party: 1, Exp: 6429, Seconds: 1500, Mesos: 18090, MesosSeconds: 1500,
-			Potions: map[string]int{"Red Potion": 48, "Blue Potion": 12}, PotionSeconds: 1500},
+			Potions: map[string]int{"Red Potion": 48, "Blue Potion": 12, "Pet Food": 3, "Return Scroll - Nearest Town": 1}, PotionSeconds: 1500},
 		{ID: 20, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 4, Exp: 21400, Seconds: 2100, Mesos: 9100, MesosSeconds: 2100,
 			Potions: map[string]int{"Orange Potion": 64, "Blue Potion": 20, "Pizza": 6}, PotionSeconds: 2100, Stars: 1460, StarSeconds: 2100},
 		{ID: 19, Date: "2026-12-11", Map: "Windy Ridge", Level: 26, Job: "Bandit", Party: 2, Exp: 5100, Seconds: 900, Mesos: 4800, MesosSeconds: 900,

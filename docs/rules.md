@@ -137,17 +137,27 @@ name.
 
 msct reads the items and their counts in your quick slots.
 
-- A potion is **used** when its count drops while the session's clock runs. A count that
+- Every item msct knows is counted: potions, foods, **Pet Food** and **Return Scroll -
+  Nearest Town**. Throwing stars on the bar are told apart and **not** counted there: the
+  Use tab counts them (below), so they are never counted twice. Skills, and icons msct does
+  not know, are never counted.
+- An item is **used** when its count drops while the session's clock runs. A count that
   rises (you bought or picked up more) is not use. A drop while a shop, storage or trade
   window is open is not use either.
+- A **Return Scroll** is counted on a best-effort basis: using one takes you to town, and the
+  map change pauses the session. Its use is counted only if a look at the bar sees the lower
+  count before the pause, and the card's net takes uses in only at the next inventory look,
+  which may come too late. A priced scroll shows reliably on the log line (Items used and
+  Net), not always on the card.
 - A slot whose icon is not clearly an item msct knows gives no count, rather than a wrong
   one.
-- **Prices are yours.** msct ships no potion prices: every item costs 0 until you type a
-  price under Settings > Prices. Without a price there is no cost, and the net is the mesos
-  earned.
+- **Prices are yours.** msct ships no prices: every item costs 0 until you type a price
+  under Settings > Prices. An item without a price (or priced 0) never enters the net: it has
+  no cost, and with nothing priced the net is the mesos earned. It is still counted and
+  listed, and the card's note "No price for: …" names it.
 - **Net mesos** are the mesos earned between the first look at the inventory after Start
-  and the latest one, less what the priced potions used over the same stretch cost. Potions
-  drunk before the first look are left out; those drunk while the inventory is closed join at
+  and the latest one, less what the priced items used over the same stretch cost. Items
+  used before the first look are left out; those drunk while the inventory is closed join at
   the next look, with the mesos earned meanwhile, so the net holds still while the inventory
   is closed. The net shows once the mesos count has started, Potions on or off: with no
   potion priced, or Potions off, it is the mesos earned. Switching Potions off drops the cost
@@ -156,16 +166,17 @@ msct reads the items and their counts in your quick slots.
   less the potion cost over the time its mesos were counted, or its mesos alone when its
   potions cost nothing or were not counted. A line whose mesos were not read shows "?" when
   its potions cost something, and nothing when they did not.
-- Click a log line to see how many of each potion it used, under its buttons, by name. A
-  party row shows every party size together; an opened party size shows its own. A line
-  whose potions were counted with none seen used says "No potions counted"; a line whose
-  potions were not counted says nothing about them.
+- Click a log line to see how many of each item it used ("Items used: …"), under its
+  buttons, by name. A party row shows every party size together; an opened party size shows
+  its own. A line whose items were counted with none seen used says "No items counted"; a
+  line whose items were not counted says nothing about them.
 - **Copy line** carries the net ("27,913net") after the mesos per hour, whenever the log's
   Net column shows one, and the counts ("Red Potion x300") after the net and before the
-  time.
+  time. Its fields are split by " - ", and "Return Scroll - Nearest Town x1" holds one too:
+  the line is for people to read, not for parsing.
   On a party row it copies one size, the smallest unless one is picked, as it always has.
-- **Potions** in Settings switches the counting off; what is used meanwhile is not counted
-  when it is switched back on.
+- **Quick slot items** in Settings switches the counting off; what is used meanwhile is not
+  counted when it is switched back on.
 
 ## Throwing stars
 

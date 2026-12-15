@@ -225,7 +225,8 @@ func scenes() []scene {
 		{"32-settings-lifted-open", show(nil, "settings")},
 		{"33-log-lifted", show(nil, "log")},
 		{"34-log-party-row-open", show(nil, "row:1")},
-		// A line of its own selected: its own potions under its buttons.
+		// A line of its own selected: its own items used under its buttons
+		// (potions, pet food and a return scroll).
 		{"35-log-solo-line-potions", show(nil, "row:0")},
 		// A line that counted throwing stars: how many were thrown, under
 		// its potions (none here). The party row is still open from 34, so
@@ -401,8 +402,8 @@ func loadFonts() (*kit.Fonts, error) {
 	return kit.NewFonts(kit.Typeface{Regular: files[0], SemiBold: files[1], Bold: files[2], ExtraBold: files[3]})
 }
 
-// potionItems is what the price editor lists: the potions and foods of the
-// shipped potion table, as the real API hands them out.
+// potionItems is what the price editor lists: the items of the shipped
+// potion table whose uses are counted, as the real API hands them out.
 func potionItems() ([]entity.PotionItem, error) {
 	data, err := assets.FS.ReadFile("potion_table.json")
 	if err != nil {
@@ -414,7 +415,7 @@ func potionItems() ([]entity.PotionItem, error) {
 		return nil, err
 	}
 
-	return table.Consumables(), nil
+	return table.Counted(), nil
 }
 
 // shooter takes pictures of msct's own window.

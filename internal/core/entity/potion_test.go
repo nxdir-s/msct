@@ -38,12 +38,69 @@ func TestParsePotionTableReadsTheShippedTable(t *testing.T) {
 	assert.Equal(t, "Warrior Potion", table.Items[0].Name)
 	assert.Equal(t, map[string]string{"Roger's Apple": "Apple"}, table.Aliases)
 
-	consumables := table.Consumables()
-	assert.Len(t, consumables, 51)
+	counted := table.Counted()
+	require.Len(t, counted, 53)
 
-	for i := range consumables {
-		assert.Equal(t, PotionConsumable, consumables[i].Kind)
+	// Counted keeps the table's order.
+	at := 0
+
+	for i := range table.Items {
+		if table.Items[i].Counted() {
+			assert.Equal(t, table.Items[i].Name, counted[at].Name)
+			at++
+		}
 	}
+
+	names := map[string]bool{}
+
+	for i := range counted {
+		names[counted[i].Name] = true
+	}
+
+	assert.True(t, names["Pet Food"])
+	assert.True(t, names["Return Scroll - Nearest Town"])
+	assert.False(t, names["Subi Throwing Stars"])
+}
+
+func TestPotionItemCountedCountsEveryItemButStarsAndSkills(t *testing.T) {
+	data, err := os.ReadFile(potionTablePath)
+	require.NoError(t, err)
+
+	table, err := ParsePotionTable(data)
+	require.NoError(t, err)
+
+	byName := map[string]*PotionItem{}
+
+	for i := range table.Items {
+		it := &table.Items[i]
+		byName[it.Name] = it
+
+		switch it.Kind {
+		case PotionConsumable:
+			assert.True(t, it.Counted(), it.Name)
+		case PotionSkill:
+			assert.False(t, it.Counted(), it.Name)
+		}
+	}
+
+	require.Contains(t, byName, "Pet Food")
+	require.Contains(t, byName, "Return Scroll - Nearest Town")
+	require.Contains(t, byName, "Subi Throwing Stars")
+
+	assert.True(t, byName["Pet Food"].Counted())
+	assert.True(t, byName["Return Scroll - Nearest Town"].Counted())
+	assert.False(t, byName["Subi Throwing Stars"].Counted())
+
+	// A star is told by its category, or by its item ID, alone.
+	byCategory := PotionItem{Name: "Made-up Stars", ItemID: 2999999, Kind: PotionOther, Category: PotionCategoryStar}
+	byID := PotionItem{Name: "Made-up Stars", ItemID: 2070005, Kind: PotionOther, Category: "Something"}
+	other := PotionItem{Name: "Made-up Scroll", ItemID: 2030001, Kind: PotionOther, Category: "Return Scroll"}
+	skill := PotionItem{Name: "Made-up Skill", Kind: PotionSkill}
+
+	assert.False(t, byCategory.Counted())
+	assert.False(t, byID.Counted())
+	assert.True(t, other.Counted())
+	assert.False(t, skill.Counted())
 }
 
 func TestParsePotionTableRefusesABadTable(t *testing.T) {

@@ -276,7 +276,9 @@ const (
 	SlotUnknown SlotKind = iota
 	// SlotConsumable: a potion or food, whose uses are counted.
 	SlotConsumable
-	// SlotOther: an item that is not drunk (a scroll, stars).
+	// SlotOther: an item that is not drunk (a scroll, pet food, stars):
+	// its uses are counted like a consumable's, except a throwing star's,
+	// which never has a count read (the Use tab counts stars).
 	SlotOther
 	// SlotSkill: a skill icon.
 	SlotSkill

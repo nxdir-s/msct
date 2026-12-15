@@ -62,7 +62,8 @@ type API interface {
 	// (the pause-after seconds, the game window, the selected area).
 	Settings(ctx context.Context) (*entity.Settings, error)
 	SaveSettings(ctx context.Context, s *entity.Settings) error
-	// PotionItems is the potions and foods whose price the player may
+	// PotionItems is the items whose uses are counted (every potion, food
+	// and other item except throwing stars), whose price the player may
 	// set, in the potion table's order, each with its shipped price
 	// (zero: the table's prices are not shipped). A price the player sets
 	// is stored in Settings.PotionPrices.

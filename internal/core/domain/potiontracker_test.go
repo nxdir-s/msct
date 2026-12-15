@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/nxdir-s/msct/internal/core/entity"
 	"github.com/nxdir-s/msct/internal/core/valobj"
@@ -290,6 +291,52 @@ func TestPotionTrackerRefillsAndWindows(t *testing.T) {
 	assert.Empty(t, tr.Used(), "nothing counts while the clock does not run")
 	tr.Observe(plook(kb, potionSlot{0, "Red Potion", 98}), true, now.Add(6*time.Second), false)
 	assert.Equal(t, map[string]int{"Red Potion": 1}, tr.Used(), "counting carries on from the last count")
+}
+
+// otherSlot is a SlotOther read of item in slot index: with a count when
+// count >= 0 (a return scroll, pet food), without one when count < 0 (a
+// throwing star, whose count the bar's reader never reads).
+func otherSlot(index int, item string, count int) valobj.SlotRead {
+	return valobj.SlotRead{Index: index, Item: item, Kind: valobj.SlotOther, Count: max(count, 0), CountRead: count >= 0}
+}
+
+// withSlots is look with reads added to its slots.
+func withSlots(look valobj.PotionLook, reads ...valobj.SlotRead) valobj.PotionLook {
+	look.Slots = append(look.Slots, reads...)
+
+	return look
+}
+
+// TestPotionTrackerCountsOtherItems holds Phase 16: a return scroll or pet
+// food on the bar is counted like a potion, and a throwing star (no count
+// read) is not, and leaves the other slots alone.
+func TestPotionTrackerCountsOtherItems(t *testing.T) {
+	t.Parallel()
+
+	const scroll = "Return Scroll - Nearest Town"
+
+	w := newTrackerWatch()
+	w.look(withSlots(plook(kb), otherSlot(0, scroll, 3)))
+	w.look(withSlots(plook(kb), otherSlot(0, scroll, 2)))
+	assert.Equal(t, map[string]int{scroll: 1}, w.t.Used(), "a scroll going 3 to 2 is one used")
+
+	w = newTrackerWatch()
+	w.look(withSlots(plook(kb), otherSlot(0, "Pet Food", 10)))
+	w.look(withSlots(plook(kb), otherSlot(0, "Pet Food", 9)))
+	w.look(withSlots(plook(kb), otherSlot(0, "Pet Food", 8)))
+	assert.Equal(t, map[string]int{"Pet Food": 2}, w.t.Used(), "pet food is counted")
+
+	w = newTrackerWatch()
+	w.look(withSlots(plook(kb, potionSlot{0, "Red Potion", 100}, potionSlot{1, "Blue Potion", 50}), otherSlot(2, "Subi Throwing Stars", -1)))
+	require.Len(t, w.t.stacks, 2, "no stack is made for a star: only the two potions make stacks")
+
+	w.look(withSlots(plook(kb, potionSlot{0, "Red Potion", 99}, potionSlot{1, "Blue Potion", 48}), otherSlot(2, "Subi Throwing Stars", -1)))
+	assert.Equal(t, map[string]int{"Red Potion": 1, "Blue Potion": 2}, w.t.Used(), "the stars leave the other slots' counts alone")
+	require.Len(t, w.t.stacks, 2)
+
+	for i := range w.t.stacks {
+		assert.NotEqual(t, "Subi Throwing Stars", w.t.stacks[i].item)
+	}
 }
 
 // TestPotionPrices holds the cost to made-up prices (the table's own are

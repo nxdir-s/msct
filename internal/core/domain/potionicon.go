@@ -178,11 +178,14 @@ func (p potionPrint) seenRows(controller, filtered bool) [][]float32 {
 }
 
 // slotItem is what a slot holds: the item's name (empty when it cannot be
-// told), its kind and how far its icon is from the item's.
+// told), its kind, how far its icon is from the item's, and whether its
+// uses are counted (entity.PotionItem.Counted: every named item but
+// skills and throwing stars), so that its count is read.
 type slotItem struct {
-	item string
-	kind valobj.SlotKind
-	dist float64
+	item    string
+	kind    valobj.SlotKind
+	dist    float64
+	counted bool
 }
 
 // newPotionIcons builds the matcher over table.
@@ -513,9 +516,9 @@ func (p *potionIcons) slot(f *valobj.Frame, rect valobj.Rect, controller, filter
 
 		return slotItem{dist: 1}
 	case entity.PotionConsumable:
-		return slotItem{item: p.alias(it.Name), kind: valobj.SlotConsumable, dist: dist}
+		return slotItem{item: p.alias(it.Name), kind: valobj.SlotConsumable, dist: dist, counted: it.Counted()}
 	default:
-		return slotItem{item: p.alias(it.Name), kind: valobj.SlotOther, dist: dist}
+		return slotItem{item: p.alias(it.Name), kind: valobj.SlotOther, dist: dist, counted: it.Counted()}
 	}
 }
 

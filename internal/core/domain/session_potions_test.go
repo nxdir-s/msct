@@ -255,6 +255,83 @@ func TestSessionPotionCostAndNet(t *testing.T) {
 	assert.False(t, snap.Log.Potions.Counted)
 }
 
+// asOther is look with the slots holding item made SlotOther, as the bar's
+// reader reads a return scroll or pet food.
+func asOther(look valobj.PotionLook, item string) valobj.PotionLook {
+	for i := range look.Slots {
+		if look.Slots[i].Item == item {
+			look.Slots[i].Kind = valobj.SlotOther
+		}
+	}
+
+	return look
+}
+
+// Phase 16: a return scroll is counted, and with no price it stays out of
+// the net: the cost is the priced potions', and the note names the scroll.
+// The prices are the test's own, made up.
+func TestSessionLeavesUnpricedItemsOutOfTheNet(t *testing.T) {
+	const scroll = "Return Scroll - Nearest Town"
+
+	clock := &sessionClock{now: testTime()}
+	s := potionSession(t, clock, map[string]int64{"Red Potion": 50})
+
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Start(clock.now)
+
+	mesos := hunt(s, clock, 60, 10000, 30, valobj.MoneyNone)
+	barSeen(s, clock, asOther(bar(red(100), potionSlot{item: scroll, count: 5}), scroll), 0.5)
+	mesos = hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
+	barSeen(s, clock, asOther(bar(red(95), potionSlot{item: scroll, count: 4}), scroll), 0.5)
+	mesos = hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
+	barSeen(s, clock, asOther(bar(red(90), potionSlot{item: scroll, count: 3}), scroll), 0.5)
+	hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
+
+	snap := s.Snapshot(clock.now)
+	require.True(t, snap.MesosPerHourKnown)
+	assert.Equal(t, []valobj.PotionUse{{Item: "Red Potion", Count: 10, Price: 50}, {Item: scroll, Count: 2}}, snap.Potions)
+	assert.Equal(t, int64(500), snap.PotionCost)
+	assert.True(t, snap.PotionCostKnown)
+	require.True(t, snap.NetKnown)
+	assert.Equal(t, snap.MesosGained-500, snap.Net, "the scroll takes nothing off the net")
+	assert.Equal(t, "No price for: "+scroll, snap.PotionNote)
+	assert.Equal(t, []string{scroll}, s.prices.Unpriced(map[string]int{"Red Potion": 10, scroll: 2}))
+
+	// Only unpriced items used: the net is the mesos earned.
+	s.SetPotions(true, nil)
+
+	snap = s.Snapshot(clock.now)
+	assert.Zero(t, snap.PotionCost)
+	assert.False(t, snap.PotionCostKnown)
+	require.True(t, snap.NetKnown)
+	assert.Equal(t, snap.MesosGained, snap.Net)
+
+	// A priced potion that was not used, and the scroll that was: the same.
+	clock = &sessionClock{now: testTime()}
+	s = potionSession(t, clock, map[string]int64{"Red Potion": 50})
+
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Observe(mesosReading(60000, 10000, valobj.MoneyNone), clock.step())
+	s.Start(clock.now)
+
+	mesos = hunt(s, clock, 60, 10000, 30, valobj.MoneyNone)
+	barSeen(s, clock, asOther(bar(red(100), potionSlot{item: scroll, count: 5}), scroll), 0.5)
+	mesos = hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
+	barSeen(s, clock, asOther(bar(red(100), potionSlot{item: scroll, count: 4}), scroll), 0.5)
+	hunt(s, clock, 3, mesos, 30, valobj.MoneyNone)
+
+	snap = s.Snapshot(clock.now)
+	assert.Equal(t, []valobj.PotionUse{{Item: scroll, Count: 1}}, snap.Potions)
+	assert.Zero(t, snap.PotionCost)
+	assert.False(t, snap.PotionCostKnown)
+	require.True(t, snap.NetKnown)
+	assert.Equal(t, snap.MesosGained, snap.Net)
+	assert.Equal(t, "No price for: "+scroll, snap.PotionNote)
+}
+
 // The bar out of sight for a minute while tracking: the cost says so.
 func TestSessionSaysThePotionBarIsNotSeen(t *testing.T) {
 	clock := &sessionClock{now: testTime()}

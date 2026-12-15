@@ -35,7 +35,7 @@ const (
 	textNoNPC string = "no NPC"
 
 	textPricesHint string = "Mesos each, as you pay for them. Leave a box empty for the default; a dash means msct has none."
-	textNoPotions  string = "The list of potions could not be read, so there is nothing to price."
+	textNoPotions  string = "The list of items could not be read, so there is nothing to price."
 	textBadPrice   string = "A price is a whole number of mesos of up to 10 digits, such as 1,200. The last price was kept."
 )
 
@@ -143,7 +143,7 @@ func (u *ui) loadPrices(ctx context.Context) {
 
 	items, err := u.api.PotionItems(ctx)
 	if err != nil {
-		u.complain(ctx, "Could not read the list of potions.", err)
+		u.complain(ctx, "Could not read the list of items.", err)
 
 		return
 	}
@@ -261,13 +261,13 @@ func (u *ui) scrollPrices(ctx context.Context, turn float64) {
 	u.stale = true
 }
 
-// pricesPanel lays out the price editor: one row for each item that can be
-// drunk, with what it costs by default and a field for the player's own
+// pricesPanel lays out the price editor: one row for each item whose uses
+// are counted, with what it costs by default and a field for the player's own
 // price, ten rows at a time with a thumb that says where they are: the
-// "Potion prices" window.
+// "Item prices" window.
 func (b *builder) pricesPanel() {
 	b.scene.W = panelW
-	b.heading(panelW, "Potion prices", "Back")
+	b.heading(panelW, "Item prices", "Back")
 
 	y := b.paragraph(side+3, headH, inner-6, textPricesHint, b.theme.Faint) + 6
 	rows := b.st.prices

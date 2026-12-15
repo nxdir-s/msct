@@ -944,6 +944,18 @@ log Shift+5, No Reset none, Click-through Shift+6. Stored keys that are exactly 
 defaults move to the new layout; settings where any key was changed keep every stored key,
 and Save gets Shift+2 only when it is free.
 
+**Owner decision (2026-12-14, Phase 16): every item the potion table knows is counted.**
+This amends Phase 13's "scrolls stay uncounted" and the Phase 14 decision above ("Arrows
+and scrolls stay uncounted"): the potion bar now counts the use of every item in
+`assets/potion_table.json` that is not a skill, which adds Pet Food and Return Scroll -
+Nearest Town to the potions and foods. Icons the table does not know stay unnamed and
+uncounted; learning new icons is out of scope. The throwing stars rule stands: Subi
+Throwing Stars on the bar stay recognised and uncounted, because the Use tab counts stars
+(Phase 14), so nothing is counted twice and stars stay out of the net. An item with no price
+(price 0) stays out of the net mesos, as it always has. The table, its kinds, the stored
+settings keys (`potions_on`, `potion_prices`) and the headless keys (`potion_cost=`,
+`potions=`) are unchanged; only the overlay's labels say "items" now.
+
 ## Phase 0: Clean slate and hexagonal skeleton
 
 1. Delete `cmd/`, `internal/`, `docs/`, `go.mod`, `go.sum`. Keep `LICENSE` and `.git`.
@@ -1620,6 +1632,62 @@ minutes, after which a new stretch starts. The owner's live check: farm for more
 minute and press Shift+2 (a line in the drawer, the "Saved" note, the card stops); press it
 again ("Nothing to save yet", nothing resets); farm, Pause, then Save (the stretch is
 written).
+
+---
+
+## Phase 16: Every quick-slot item counted (entity, domain, valobj, ports, adapters, internal/overlay, tools)
+
+The owner decision of 2026-12-14 above. The reader recognised Pet Food, Return Scroll -
+Nearest Town and Subi Throwing Stars (kind `other_ignore`) but read no count for them, and
+the tracker skipped `SlotOther`, so a scroll or pet food used from a quick slot was never
+counted and the price editor offered no box for it.
+
+- **Entity.** `(*PotionItem).Counted()` is true for every `PotionConsumable`, and for a
+  `PotionOther` unless it is a throwing star: `Category == PotionCategoryStar` ("Throwing
+  Star") or `ItemID/10000 == 207` (all 11 stars of `star_table.json` are 2070000-2070010).
+  Skills are never counted. `(*PotionTable).Counted()` replaces `Consumables()`: the 53
+  items whose uses are counted and whose price the player may set, in table order
+  (`api.PotionItems`, `tools/shot`).
+- **Reader.** `potionicon`'s `slotItem` carries `counted`, from `Counted()`; `PotionBar.Read`
+  reads a slot's count when `item.counted`, not only for `SlotConsumable`. The kinds, the
+  `CountIconMax` drop rule and `valobj.SlotRead` are unchanged: a star slot never gets
+  `CountRead`, which is all the tracker needs.
+- **Tracker.** `PotionTracker.Observe` skips only `SlotSkill` and `SlotEmpty`. A named
+  `SlotOther` slot with a count follows the usual path (one scroll used is a drop of 1); a
+  star slot has no count, makes no stack and does not hold its index, so a stack that sat
+  there loses its place, as with any changed item.
+- **Prices and the net.** No logic change: `PotionPrices.Cost` adds `n × price` and
+  `Unpriced` lists the items priced 0, so an unpriced scroll or pet food stays out of the
+  card's net, the log's Net and the copied line, and the "No price for: …" note names it.
+- **Labels only.** Settings: "QUICK SLOT ITEMS", "Count items used and what they cost" (the
+  heading names the quick slots, and the longer wording did not fit the 360 pt panel),
+  "What each item costs you"; the editor's heading "Item prices" and its errors say
+  "items"; the log panel says "Items used: " and "No items counted". `potions_on`,
+  `potion_prices`, `idPotions`, `potion_cost=`, `potions=` and the Go names
+  (`PotionTracker`, `PotionPrices`, `Settings.PotionPrices`) stay.
+- **Known limit: Return Scroll.** Using one takes the character to town, and the map change
+  pauses the session. The use is counted only if a bar look sees the lower count before the
+  pause (within one look `observePotions` runs before `observeMap`, which helps). The card's
+  net takes in uses at the next inventory mesos count, which may not come first, so a priced
+  scroll shows reliably on the log line, not on the card. Documented, not engineered around.
+- **The copied line** separates fields with " - ", and "Return Scroll - Nearest Town x1"
+  holds one; the line is for people, not parsing (`docs/rules.md`).
+- **tools/shot.** The newest solo line also used Pet Food and a Return Scroll, so
+  `35-log-solo-line-potions` shows them under "Items used", and `39-prices-lifted` lists the
+  53 counted items.
+
+**Exit:** `build`, `vet`, `test`, `task fmt`, `task arch` and the Linux vet all pass, with no
+change under `assets/*.json`, `testdata/` or the golden files. The tests cover `Counted()`
+(every consumable, Pet Food and the scroll true; Subi, a made-up "Throwing Star", item ID
+2070005 and skills false; 53 counted in table order), every synthetic Return Scroll slot
+reading 500 or no count, the tracker counting a scroll's 3 → 2 as 1 and a star slot making
+no stack, the session's cost and net with an unpriced scroll beside a priced potion and
+alone, a log line with only an unpriced scroll (Net equals its mesos, the scroll listed),
+and the price editor listing Pet Food ("no NPC") and the scroll but no star. The owner's
+live check, with the switch on: feed the pet from a quick slot while the clock runs (no
+price: the net equals the mesos; a Pet Food price drops it after the next inventory look;
+the log line lists "Pet Food x1"), and use a Return Scroll from a quick slot while farming
+(the log line's Items used lists it, best effort).
 
 ---
 

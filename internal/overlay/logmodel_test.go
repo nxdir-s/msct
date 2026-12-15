@@ -323,7 +323,7 @@ func TestPotionsUsedText(t *testing.T) {
 	assert.Equal(t, textNoneCounted, potionsUsedText(&entity.Entry{Potions: map[string]int{"Red Potion": 0}, PotionSeconds: 300}))
 
 	e := entity.Entry{Potions: map[string]int{"Red Potion": 1204, "Blue Potion": 12}, PotionSeconds: 300}
-	assert.Equal(t, "Potions used: Blue Potion ×12 · Red Potion ×1,204", potionsUsedText(&e))
+	assert.Equal(t, "Items used: Blue Potion ×12 · Red Potion ×1,204", potionsUsedText(&e))
 }
 
 // What the log panel says about a line's throwing stars: nothing when they
@@ -367,10 +367,10 @@ func TestLogLinePotions(t *testing.T) {
 	lines := logLines(entries, map[logKey]bool{partyKey(): true}, testYear)
 	require.Len(t, lines, 5)
 
-	assert.Equal(t, "Potions used: Blue Potion ×1 · Red Potion ×25", lines[0].potions(), "the party row adds its sizes up")
+	assert.Equal(t, "Items used: Blue Potion ×1 · Red Potion ×25", lines[0].potions(), "the party row adds its sizes up")
 	assert.Empty(t, lines[1].potions(), "the party of two's were not counted")
-	assert.Equal(t, "Potions used: Blue Potion ×1 · Red Potion ×5", lines[2].potions(), "an open size has its own")
-	assert.Equal(t, "Potions used: Red Potion ×20", lines[3].potions())
+	assert.Equal(t, "Items used: Blue Potion ×1 · Red Potion ×5", lines[2].potions(), "an open size has its own")
+	assert.Equal(t, "Items used: Red Potion ×20", lines[3].potions())
 	assert.Empty(t, lines[4].potions())
 	assert.Equal(t, map[string]int{"Red Potion": 20}, lines[0].entries[2].Potions, "the sum is not written into a line")
 

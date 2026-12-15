@@ -5,6 +5,14 @@ import "encoding/json"
 // potionTableAsset names the file ParsePotionTable reads.
 const potionTableAsset string = "potion_table.json"
 
+// PotionCategoryStar is the category of a throwing star in the potion
+// table.
+const PotionCategoryStar string = "Throwing Star"
+
+// potionStarIDBlock is a throwing star's item ID divided by 10000: every
+// star is 2070000-2070010.
+const potionStarIDBlock int = 207
+
 // PotionFingerprintLen is how many numbers an icon fingerprint has: two per
 // hue bin (12), three about the dark, grey and ink share, and one per shape
 // cell (18).
@@ -20,7 +28,8 @@ const (
 	// is never taken for a potion.
 	PotionSkill
 	// PotionOther is an item that sits on the bar and is not drunk (a
-	// return scroll, throwing stars, pet food): told apart, never counted.
+	// return scroll, throwing stars, pet food): told apart, and counted,
+	// except throwing stars (see Counted).
 	PotionOther
 )
 
@@ -164,13 +173,35 @@ func fingerprintSized(fp []float32) bool {
 	return len(fp) == 0 || len(fp) == PotionFingerprintLen
 }
 
-// Consumables is the table's potions and foods, in its order: the items
-// whose price the player may set.
-func (t *PotionTable) Consumables() []PotionItem {
+// Counted is true for an item whose uses the quick-slot tracker counts:
+// every potion and food, and every other item except a throwing star. A
+// throwing star (category PotionCategoryStar, or an item ID 207xxxx) is
+// counted by the inventory's Use tab (Phase 14), so counting it on the bar
+// too would count it twice. A skill is never counted.
+func (it *PotionItem) Counted() bool {
+	switch it.Kind {
+	case PotionConsumable:
+		return true
+	case PotionOther:
+		return !it.throwingStar()
+	default:
+		return false
+	}
+}
+
+// throwingStar is true for a throwing star, told by its category or by its
+// item ID.
+func (it *PotionItem) throwingStar() bool {
+	return it.Category == PotionCategoryStar || it.ItemID/10000 == potionStarIDBlock
+}
+
+// Counted is the table's items whose uses are counted (PotionItem.Counted),
+// in its order: the items whose price the player may set.
+func (t *PotionTable) Counted() []PotionItem {
 	out := make([]PotionItem, 0, len(t.Items))
 
 	for i := range t.Items {
-		if t.Items[i].Kind == PotionConsumable {
+		if t.Items[i].Counted() {
 			out = append(out, t.Items[i])
 		}
 	}

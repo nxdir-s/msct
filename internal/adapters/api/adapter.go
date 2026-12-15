@@ -5,7 +5,7 @@
 // ports.Mailbox. Reads come from ports.Board (Snapshot, LastCapture),
 // ports.Logbook (Entries), ports.Settings (Settings, SaveSettings) and
 // ports.Desktop (Windows, Dock, CopyEntry, OpenDataFolder); the potion
-// table's consumables (PotionItems) from the table it was given.
+// table's counted items (PotionItems) from the table it was given.
 //
 // The adapter holds two small pieces of state, both safe from any
 // goroutine: how often the settings were stored through it
@@ -56,7 +56,7 @@ type Adapter struct {
 	logbook  ports.Logbook
 	settings ports.Settings
 	desktop  ports.Desktop
-	// potions is the potion table, whose consumables PotionItems lists;
+	// potions is the potion table, whose counted items PotionItems lists;
 	// nil when not wired.
 	potions *entity.PotionTable
 
@@ -378,13 +378,14 @@ func (a *Adapter) HoldHotkeys(_ context.Context, hold bool) error {
 	return nil
 }
 
-// PotionItems is the potion table's potions and foods, in its order.
+// PotionItems is the potion table's items whose uses are counted (every
+// potion, food and other item except throwing stars), in its order.
 func (a *Adapter) PotionItems(context.Context) ([]entity.PotionItem, error) {
 	if a.potions == nil {
 		return nil, &valobj.ErrNilDomain{Domain: domainPotions}
 	}
 
-	return a.potions.Consumables(), nil
+	return a.potions.Counted(), nil
 }
 
 // Windows lists the windows that could be picked as the game.

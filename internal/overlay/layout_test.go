@@ -1235,7 +1235,7 @@ func TestLogPanelSelection(t *testing.T) {
 	assert.Equal(t, "Two of us, both on the lower floor.", scene.Fields[0].Text())
 	assert.Greater(t, scene.Fields[0].Rect.Y, list.Rect.Bottom())
 	assert.Contains(t, strings.Join(labelTexts(scene), " "), "parties of 2, 3 and 4")
-	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used",
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Items used",
 		"potions that were not counted say nothing")
 	assert.NotContains(t, strings.Join(labelTexts(scene), " "), textNoneCounted)
 
@@ -1259,8 +1259,8 @@ func TestLogPanelSelection(t *testing.T) {
 	potions := logOf(potionEntries(), open)
 	potions.picked, potions.sel = true, 4
 	scene = logScene(t, hunting(), potions)
-	used := labelWith(t, scene, "Potions used: ")
-	assert.Equal(t, "Potions used: Red Potion ×12", used.Text)
+	used := labelWith(t, scene, "Items used: ")
+	assert.Equal(t, "Items used: Red Potion ×12", used.Text)
 	assert.Greater(t, used.Rect.Y, buttonByID(t, scene, idCopy).Rect.Bottom())
 	assert.Less(t, used.Rect.Y, labelWith(t, scene, "measured over").Rect.Y)
 
@@ -1273,22 +1273,22 @@ func TestLogPanelSelection(t *testing.T) {
 
 	potions.sel = 0
 	scene = logScene(t, hunting(), potions)
-	assert.Equal(t, "Potions used: Blue Potion ×3 · Orange Potion ×7 · Red Potion ×24", labelWith(t, scene, "Potions used: ").Text)
+	assert.Equal(t, "Items used: Blue Potion ×3 · Orange Potion ×7 · Red Potion ×24", labelWith(t, scene, "Items used: ").Text)
 	assert.Equal(t, "Throwing stars used: 1,234", labelWith(t, scene, textStarsUsed).Text, "the party row: the sizes that counted them")
 
 	potions.sel = 1
 	scene = logScene(t, hunting(), potions)
-	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used",
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Items used",
 		"the party of two's potions were not counted")
 	assert.NotContains(t, strings.Join(labelTexts(scene), " "), textStarsUsed, "nor its stars")
 
 	potions.sel, potions.mode = 4, logRename
 	scene = logScene(t, hunting(), potions)
-	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used", "renaming shows no potions")
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Items used", "renaming shows no potions")
 
 	potions.mode = logDelete
 	scene = logScene(t, hunting(), potions)
-	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Potions used", "deleting shows no potions")
+	assert.NotContains(t, strings.Join(labelTexts(scene), " "), "Items used", "deleting shows no potions")
 
 	// Renaming: the field with the name, Rename and Cancel; no note field.
 	log.mode = logRename
@@ -1335,7 +1335,7 @@ func TestSettingsPotionsSection(t *testing.T) {
 	st := state{view: ViewSettings, card: NewCard(tracking()), settings: entity.DefaultSettings()}
 	scene := Layout(testFonts(t), kit.DefaultTheme(), &st)
 
-	assert.Subset(t, labelTexts(scene), []string{"POTIONS", "Count potions used and what they cost", "What each potion costs you"})
+	assert.Subset(t, labelTexts(scene), []string{"QUICK SLOT ITEMS", "Count items used and what they cost", "What each item costs you"})
 	assert.True(t, toggleByID(t, scene, idPotions).On)
 	assert.Equal(t, "Prices", buttonByID(t, scene, idPrices).Text)
 	assert.Greater(t, toggleByID(t, scene, idPotions).Rect.Y, toggleByID(t, scene, idNoReset).Rect.Bottom(), "under the other settings")
@@ -1369,7 +1369,7 @@ func TestPricesPanelLayout(t *testing.T) {
 	scene := Layout(fonts, kit.DefaultTheme(), &st)
 	assert.Equal(t, panelW, scene.W)
 	assert.Equal(t, "Back", buttonByID(t, scene, idDone).Text)
-	assert.Subset(t, labelTexts(scene), []string{"Potion prices", "ITEM", "DEFAULT", "YOUR PRICE", "Red Potion 0", "—", "no NPC"})
+	assert.Subset(t, labelTexts(scene), []string{"Item prices", "ITEM", "DEFAULT", "YOUR PRICE", "Red Potion 0", "—", "no NPC"})
 	assert.ElementsMatch(t, []string{idDone, "price:0", "price:1", "price:2", "price:3"}, scene.IDs())
 	require.Len(t, scene.Fields, 4)
 	assert.Equal(t, "", scene.Fields[0].Text())
@@ -1399,6 +1399,6 @@ func TestPricesPanelLayout(t *testing.T) {
 	// Nothing to price says so.
 	st.prices = nil
 	scene = Layout(fonts, kit.DefaultTheme(), &st)
-	assert.Contains(t, strings.Join(labelTexts(scene), " "), "The list of potions could not be read")
+	assert.Contains(t, strings.Join(labelTexts(scene), " "), "The list of items could not be read")
 	assert.Equal(t, []string{idDone}, scene.IDs())
 }

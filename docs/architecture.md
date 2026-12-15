@@ -304,7 +304,7 @@ engine ──► (headless.Printer) ──► adapters/watcher ──► domain.
               │                            └ MesoTracker.SetWindowAt, Observe ── mesos gained, what a shop or a misread leaves out
               │                            └ the map: off the map the session waits, on a new one its numbers start over
               │                            └ the party size, believed at the second look that reads it
-              │                            └ PotionTracker.Observe ── potions used while the clock runs, priced by PotionPrices
+              │                            └ PotionTracker.Observe ── quick-slot items used while the clock runs, priced by PotionPrices
               │                            └ StarTracker.Observe ── stars thrown, slot by slot, while the clock runs (switch on)
               ▼
             Board.Publish(Snapshot, CaptureView) ── Journal.Tick(Snapshot) ── Database (a line of the log every 5 minutes)
@@ -421,13 +421,16 @@ stretch, as a new map does.
 
 **Potions.** `PotionBar` finds the quick-slot bar in its keyboard or controller layout on
 the part of the frame where it can be (round the last bar first), tells each slot's item by
-a fingerprint of its icon against `assets/potion_table.json`, and reads its count with the
+a fingerprint of its icon against `assets/potion_table.json`, and reads the count of every
+item whose uses are counted (`entity.PotionItem.Counted`: potions, foods, Pet Food and the
+Return Scroll; never skills, and never throwing stars, which the Use tab counts) with the
 run reader; a slot whose icon is not clearly an item's gives no count. `PotionTracker` turns
-the counts into potions used: a drop is use while the session's clock runs, a rise (buying)
-is not, and a drop while a shop, storage or trade window is open is not use. The prices are
-the user's own: msct ships none, so every item costs 0 until a price is typed in Settings,
-and with no price there is no cost. The net mesos are the mesos earned
-(`MesoTracker.Gained`) less what the priced potions used between the first inventory count
+the counts into items used: a drop is use while the session's clock runs, a rise (buying)
+is not, and a drop while a shop, storage or trade window is open is not use. A star slot
+has no count, so the tracker makes no stack of it. The prices are the user's own: msct
+ships none, so every item costs 0 until a price is typed in Settings, and an item with no
+price has no cost and never enters the net. The net mesos are the mesos earned
+(`MesoTracker.Gained`) less what the priced items used between the first inventory count
 after Start and the latest one cost: `Session` takes the potions used at those two counts,
 so potions drunk while the inventory is closed join at the next count, with the mesos
 earned meanwhile, so the net holds still while the inventory is closed. The net is known

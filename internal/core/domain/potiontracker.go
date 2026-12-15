@@ -29,7 +29,9 @@ type potionStack struct {
 }
 
 // PotionTracker counts what is used from the potion bar: a stack's count
-// going down is a use.
+// going down is a use. Every slot whose count the bar's reader reads is
+// tracked: potions, foods, pet food and scrolls (never skills, and never
+// throwing stars, whose count is not read: the Use tab counts them).
 //
 // A stack is told apart by its item and its count history, not by its place
 // alone: in one layout each slot is its own stack; when the bar flips to
@@ -134,7 +136,7 @@ func (t *PotionTracker) Observe(look valobj.PotionLook, counting bool, now time.
 		s := look.Slots[i]
 
 		switch s.Kind {
-		case valobj.SlotSkill, valobj.SlotOther, valobj.SlotEmpty:
+		case valobj.SlotSkill, valobj.SlotEmpty:
 			continue
 		}
 

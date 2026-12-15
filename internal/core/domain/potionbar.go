@@ -485,7 +485,7 @@ func (b *PotionBar) Read(pic valobj.PotionPicture, hint valobj.PotionHint, filte
 		item := b.icons.slot(pic.Frame, rect, spot.Controller, filtered)
 		read := valobj.SlotRead{Index: spot.Index, Rect: spot.Rect, Controller: spot.Controller, Item: item.item, Kind: item.kind, Dist: item.dist}
 
-		if item.kind == valobj.SlotConsumable {
+		if item.counted {
 			var prev *valobj.GlyphRun
 			if run, ok := runs[spot.Index]; ok {
 				prev = &run

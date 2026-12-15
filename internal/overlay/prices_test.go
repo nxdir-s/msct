@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/nxdir-s/msct/assets"
 	"github.com/nxdir-s/msct/internal/core/entity"
 	"github.com/nxdir-s/msct/internal/core/valobj"
 	"github.com/nxdir-s/msct/internal/overlay/kit"
@@ -284,9 +285,9 @@ func TestUIPriceEditorFailures(t *testing.T) {
 	x.click(idSettings)
 	x.click(idPrices)
 
-	assert.Equal(t, "Could not read the list of potions.", x.u.st.notice)
+	assert.Equal(t, "Could not read the list of items.", x.u.st.notice)
 	assert.Empty(t, x.u.scene.Fields)
-	assert.Contains(t, labelTexts(x.u.scene), "Could not read the list of potions.")
+	assert.Contains(t, labelTexts(x.u.scene), "Could not read the list of items.")
 
 	x = prices(t, someItems(3), nil)
 	x.api.err = &valobj.ErrPlatform{Op: "saving"}
@@ -311,5 +312,62 @@ func TestParsePrice(t *testing.T) {
 	for i := range bad {
 		_, ok := parsePrice(bad[i])
 		assert.False(t, ok, bad[i])
+	}
+}
+
+// rowLabel is the label on the same line as label whose text is text, or
+// an empty label.
+func rowLabel(scene *Scene, of kit.Label, text string) kit.Label {
+	for i := range scene.Labels {
+		l := &scene.Labels[i]
+		if l.Text == text && l.Rect.Y < of.Rect.Bottom() && l.Rect.Bottom() > of.Rect.Y {
+			return *l
+		}
+	}
+
+	return kit.Label{}
+}
+
+// Phase 16: the price editor over the shipped table lists every item whose
+// uses are counted: Pet Food (which no NPC sells) and the Return Scroll,
+// and not the throwing stars, which the Use tab counts.
+func TestPricesPanelListsEveryCountedItem(t *testing.T) {
+	data, err := assets.FS.ReadFile("potion_table.json")
+	require.NoError(t, err)
+
+	table, err := entity.ParsePotionTable(data)
+	require.NoError(t, err)
+
+	items := table.Counted()
+	rows := make([]priceRow, len(items))
+	at := map[string]int{}
+
+	for i := range items {
+		rows[i].item = items[i]
+		rows[i].field = kit.TextField{Max: priceMax}
+		at[items[i].Name] = i
+	}
+
+	require.Contains(t, at, "Pet Food")
+	require.Contains(t, at, "Return Scroll - Nearest Town")
+	assert.NotContains(t, at, "Subi Throwing Stars")
+
+	fonts := testFonts(t)
+	st := state{view: ViewPrices, card: NewCard(tracking()), settings: entity.DefaultSettings(), prices: rows}
+
+	// Pet Food's row: its name, and no NPC sells it.
+	st.offset = float64(at["Pet Food"]) * priceRowH
+	scene := Layout(fonts, kit.DefaultTheme(), &st)
+	pet := labelWith(t, scene, "Pet Food")
+	assert.Equal(t, textNoNPC, rowLabel(scene, pet, textNoNPC).Text, "Pet Food is shown as no NPC")
+
+	// The Return Scroll's row.
+	st.offset = float64(at["Return Scroll - Nearest Town"]) * priceRowH
+	labelWith(t, Layout(fonts, kit.DefaultTheme(), &st), "Return Scroll")
+
+	// No row anywhere in the list is a throwing star.
+	for i := range rows {
+		st.offset = float64(i) * priceRowH
+		assert.NotContains(t, strings.Join(labelTexts(Layout(fonts, kit.DefaultTheme(), &st)), " "), "Throwing Stars")
 	}
 }

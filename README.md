@@ -11,7 +11,7 @@ msct is written in Go, with a hexagonal architecture.
 
 All nine phases of [docs/plan.md](docs/plan.md) are built: msct finds the game window,
 reads the EXP line (also a bar that shows only its percentage), the mesos, the map name,
-your class, the party size and the potions in your quick slots, keeps a farming log, and
+your class, the party size and the items in your quick slots, keeps a farming log, and
 has hotkeys, click-through and a `.app` bundle. What it counts and when is written out in
 [docs/rules.md](docs/rules.md).
 
@@ -57,7 +57,7 @@ msct's own build never touches your keychain.
    game" until it finds the window, then "Ready".
 3. Keep the status bar (the EXP line) in view, and open the inventory once so msct sees
    your mesos. Keep the minimap and the quick slots in view for the map name and the
-   potions.
+   items you use.
 4. Press **Start** (or Shift+1 with the game in front). The card counts until you pause; it
    pauses by itself when no EXP comes in for 15 seconds, and carries on at the next gain.
 
@@ -82,14 +82,17 @@ Mesos per hour stand on the bottom line once msct has seen the mesos count: keep
 inventory open (the card says "open inventory" until then, and again once the session's
 clock is running, until it has seen the count while it runs). The net mesos ("net +1.23M")
 stand beside them from then on: the mesos earned between the first and the latest look at
-the inventory, less what the priced potions used over the same stretch cost, red when it
-is a loss. With no potion priced, or potions not counted, the net is the mesos earned.
+the inventory, less what the priced items used over the same stretch cost, red when it
+is a loss. With no item priced, or items not counted, the net is the mesos earned.
 
-- **Party and potions.** Keep the quick slots in view: msct counts a potion when its count
-  drops while the session runs, not when you buy more. Once the potions are priced, their
-  cost comes off the net mesos. Potions drunk while the inventory is closed join it at the
-  next look, with the mesos earned meanwhile. The log has a Net column. Click a log line to
-  see how many of each potion it used; **Copy line** carries the counts too.
+- **Party and quick-slot items.** Keep the quick slots in view: msct counts an item when
+  its count drops while the session runs, not when you buy more. It counts every item it
+  knows: potions, foods, Pet Food and Return Scrolls (a scroll on a best-effort basis, as
+  it takes you to town). Throwing stars on the bar are left to the Use tab, below. Once an
+  item is priced, its cost comes off the net mesos; an item with no price never does.
+  Items used while the inventory is closed join it at the next look, with the mesos earned
+  meanwhile. The log has a Net column. Click a log line to see how many of each item it
+  used; **Copy line** carries the counts too.
 - **Throwing stars.** Open the inventory on the Use tab now and then: msct reads each star
   stack's count there, and a line of the log says how many stars it used.
 - **The map and the log.** The card shows the map on its top line. Leave the map and the
@@ -135,7 +138,7 @@ launch.
 | No Reset | Keep one set of numbers across maps |
 | Log this run | Write this session's lines to the log |
 | Clicks pass through | Click-through, below; only with its hotkey on |
-| Potions | Count the potions used and what they cost; **Prices** sets what each item costs you |
+| Quick slot items | Count the items used from the quick slots and what they cost; **Prices** sets what each item costs you |
 | Throwing stars | Count the throwing stars used, from the inventory's Use tab (on by default) |
 | Hotkeys | Switch them off or on; **Keys** chooses the key of each |
 | EXP log, View capture, Pick window | The panels above |
@@ -247,8 +250,9 @@ an hour of steady farming gives a steady number, the first minutes do not.
   the towns would be known. Without it, msct takes a map name only when every reading of it
   agrees, cannot set a misread name right (you rename the line), and logs farming in towns
   like anywhere else.
-- **Potion prices.** Every item costs 0 until you type its price under Settings > Prices;
-  without a price there is no potion cost, and the net mesos are the mesos earned.
+- **Item prices.** Every item costs 0 until you type its price under Settings > Prices;
+  without a price an item has no cost, and with none priced the net mesos are the mesos
+  earned.
 
 `assets/NOTICE.md` says why both are left out.
 
@@ -326,9 +330,10 @@ and a number that is not known yet is `-`. The mesos fields come last: the count
 gained, the two rates, what was left out (received and spent) and the money window that is
 open (`shop`, `storage`, `trade` or `-`); after them the map and the class, in quotes, or
 `-` while they are not read; then the party size (`~3` while a size is kept with the list out
-of sight), the potion cost, the potions used, in quotes, and the net mesos (`-` until the
-mesos count has started; the mesos earned while no priced potion was used). After 15 seconds without EXP the session pauses
-and takes that time back; the next gain starts it again. The last line is a summary.
+of sight), the cost of the quick-slot items (`potion_cost=`), the items used (`potions=`),
+in quotes, and the net mesos (`-` until the mesos count has started; the mesos earned while
+no priced item was used). After 15 seconds without EXP the session pauses and takes that
+time back; the next gain starts it again. The last line is a summary.
 
 `tools/replay` does the same over a folder of whole-window captures (the ones
 `tools/capture` writes), as fast as the machine goes, stamping each look with the time in

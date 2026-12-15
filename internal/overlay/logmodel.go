@@ -42,8 +42,8 @@ const (
 	// textPotionsUsed leads the selected line's potions, and textNoneCounted
 	// stands in for them when its potions were counted and none was seen
 	// used: the bar may simply have been out of sight.
-	textPotionsUsed string = "Potions used: "
-	textNoneCounted string = "No potions counted"
+	textPotionsUsed string = "Items used: "
+	textNoneCounted string = "No items counted"
 
 	// textStarsUsed leads the selected line's throwing stars.
 	textStarsUsed string = "Throwing stars used: "
@@ -379,10 +379,10 @@ func merged(entries []entity.Entry) entity.Entry {
 
 // potionsUsedText is what the log panel says about a line's potions: each
 // item used with how many, by name, potionJoin between them, as in
-// "Potions used: Blue Potion ×12 · Red Potion ×40". It is textNoneCounted
-// when its potions were counted and none was seen used, and empty when they
-// were not counted at all (Settings > Potions off, or a line from before
-// potions were counted), so that nothing is shown.
+// "Items used: Blue Potion ×12 · Red Potion ×40". It is textNoneCounted
+// when its items were counted and none was seen used, and empty when they
+// were not counted at all (Settings > Quick slot items off, or a line from
+// before items were counted), so that nothing is shown.
 func potionsUsedText(e *entity.Entry) string {
 	if e.PotionSeconds <= 0 {
 		return ""

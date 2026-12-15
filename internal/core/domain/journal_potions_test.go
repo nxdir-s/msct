@@ -155,6 +155,34 @@ func TestEntryLineCarriesPotionsWithoutAPrice(t *testing.T) {
 	assert.Equal(t, "Oct 11th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - 1,337net - Orange Potion x25 - 25 min", EntryLine(&e))
 }
 
+// Phase 16: an unpriced return scroll is logged and listed, and its line's
+// net is its mesos.
+func TestEntryLineCarriesAnUnpricedScroll(t *testing.T) {
+	const scroll = "Return Scroll - Nearest Town"
+
+	r := newLogTestRun(t)
+	r.feed.Potions = valobj.LogPotions{Counted: true, Used: []valobj.PotionUse{}}
+	require.Empty(t, r.farm(150))
+
+	r.feed.Potions = valobj.LogPotions{Counted: true, Used: []valobj.PotionUse{{Item: scroll, Count: 2}}}
+	require.Len(t, r.farm(160), 1)
+
+	lines := r.db.list()
+	require.Len(t, lines, 1)
+	assert.Equal(t, map[string]int{scroll: 2}, lines[0].Potions)
+	assert.Zero(t, lines[0].PotionCost)
+
+	e := entity.Entry{
+		Date: "2026-12-14", Map: "Rocky Road II", Level: 27, Job: "Bandit", Party: 1,
+		Exp: 15429, Seconds: 1500, Mesos: 1337, MesosSeconds: 1500,
+		Potions: map[string]int{scroll: 2}, PotionSeconds: 1500,
+	}
+
+	assert.Equal(t, "1,337", EntryNetTotal(&e), "an unpriced scroll takes nothing off the net")
+	assert.Equal(t, scroll+" x2", EntryPotions(&e))
+	assert.Equal(t, "Dec 14th, 2026 - Rocky Road II - Lv 27 - Bandit - Solo - 37,030exp/hr - 3,209mesos/hr - 1,337net - "+scroll+" x2 - 25 min", EntryLine(&e))
+}
+
 // A line that used no potions has no potions part, whether its potions were
 // counted or not; its net is its mesos.
 func TestEntryLineWithoutPotions(t *testing.T) {
