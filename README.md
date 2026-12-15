@@ -9,7 +9,7 @@ msct is written in Go, with a hexagonal architecture.
 
 ## Status
 
-All nine phases of [docs/plan.md](docs/plan.md) are built: msct finds the game window,
+Every phase of [docs/plan.md](docs/plan.md) is built: msct finds the game window,
 reads the EXP line (also a bar that shows only its percentage), the mesos, the map name,
 your class, the party size and the items in your quick slots, keeps a farming log, and
 has hotkeys, click-through and a `.app` bundle. What it counts and when is written out in
@@ -267,33 +267,30 @@ on first run for its owner alone:
 
 Settings > Data folder opens it. Nothing in it is ever sent anywhere.
 
+## Options
+
+msct takes three flags, given to the program itself
+(`build/msct.app/Contents/MacOS/msct -accessory`):
+
+| Flag | What it does |
+|---|---|
+| `-headless` | No overlay: every look at the game is printed as one line on standard output |
+| `-exit-after DURATION` | Stop by itself after this long, as a Go duration (`30s`); 0, the default, runs until closed |
+| `-accessory` | Run as an accessory application: no Dock icon and no menu bar |
+
+Configuration comes from the environment:
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `MSCT_DATA_DIR` | Folder for the database, its backups and the lock | `~/Library/Application Support/msct` |
+| `MSCT_TICK` | Time between two looks at the game, as a Go duration | `1500ms` |
+| `MSCT_LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
+
 ## Development
 
-### What Phase 1 measured
-
-Measured with `tools/doctor` on macOS 26.7, a 2x Retina display, Nexon's own client in a
-1366x768 window:
-
-| | |
-|---|---|
-| Game window | owner `MapleStory Classic World`, title `MapleStory`, **layer 26** (above the menu bar's 24), 1366x796 points |
-| Title bar | 28 points; the client area is the rest, 1366x768 points |
-| What the game draws at | **backing pixels**: the client area is 2732x1536 game pixels, with one-pixel glyph strokes. A capture at one pixel per point is a blurred half-size copy |
-| Capture | ScreenCaptureKit at `SCCaptureResolutionBest`, 2732x1592 pixels for 1366x796 points (exactly 2.0 x 2.0, nothing resampled), sRGB, BGRA, the system's own bytes; no cursor, no shadow margin, nothing that sits above the game |
-| Capture time | median 17 ms, worst 21 ms of 20 (first one about 65 ms, which includes finding the window) |
-| Plain CLI | `doctor` and `capture` need no `NSApplication` and no run loop |
-| Idle overlay | about 3.6% of one core (0.54 s of CPU in 15 s); Ebitengine runs its loop at 60 Hz even when nothing is drawn. Since Phase 9 an idle overlay runs only when woken, a few times a second: 0.5 to 1.2% |
-| Overlay window | layer 27 when the game is on 26, on every Space, regular or accessory |
-| Vision | the class name of every `status_gh*` fixture at 36, 48 and 60 px; a live map name from a 15 px line at all three sizes |
-| While another app is in front | the client's window is listed as not on screen, and is still captured, animating |
-
-The window's corners are rounded: a few pixels at each corner of a capture are transparent
-(black in a PNG), and the leftmost pixel column is the window's border.
-
-### Building
-
-Needs Go 1.27, macOS and [Task](https://taskfile.dev). Every `go` command runs with
-`GOOS=darwin` (`Taskfile.yml` does it). `task` alone lists the tasks.
+Building needs Go 1.27 (with the Xcode command line tools, for cgo), macOS 14 or later and
+[Task](https://taskfile.dev). Every `go` command runs with `GOOS=darwin`, which `Taskfile.yml`
+does for you. `task` alone lists the tasks.
 
 ```
 task build   # compile everything
@@ -306,125 +303,25 @@ task app     # build/msct.app, signed ad hoc
 task icon    # packaging/icon/AppIcon.icns from its SVGs (needs rsvg-convert)
 ```
 
-`msct` takes `-headless` (no overlay, see below), `-exit-after DURATION` (stop by itself)
-and `-accessory` (no Dock icon). The overlay asks for the game window's layer itself and
-sits above it.
+Where to go from here:
 
-#### Headless
-
-```
-GOOS=darwin go run ./cmd/msct -headless                  # until Ctrl-C
-GOOS=darwin go run ./cmd/msct -headless -exit-after 30s
-```
-
-It needs the Screen Recording permission, like the tools below. The session is started at
-once. Every look (1.5 s apart) is one line on standard output, and the log goes to standard
-error:
-
-```
-time=12:00:55.500 status="Tracking · Lv 31" exp=620 pct=0.57 level=31 gained=3170 exp_hr=330783 exp_hr_5m=348571 to_level=18m34s elapsed=34.5s detail="Tracking your EXP." mesos=50400 mesos_gained=400 mesos_hr=41739 mesos_hr_5m=- mesos_left_out=+0/-0 window=- map="Mushroom Meadow II" job="Bandit" party=1 potion_cost=14 potions="Red Potion x2" net=386
-```
-
-`exp_hr` is the rate over the time counted, `exp_hr_5m` the rate over the last five minutes,
-and a number that is not known yet is `-`. The mesos fields come last: the count, what was
-gained, the two rates, what was left out (received and spent) and the money window that is
-open (`shop`, `storage`, `trade` or `-`); after them the map and the class, in quotes, or
-`-` while they are not read; then the party size (`~3` while a size is kept with the list out
-of sight), the cost of the quick-slot items (`potion_cost=`), the items used (`potions=`),
-in quotes, and the net mesos (`-` until the mesos count has started; the mesos earned while
-no priced item was used). After 15 seconds without EXP the session pauses and takes that
-time back; the next gain starts it again. The last line is a summary.
-
-`tools/replay` does the same over a folder of whole-window captures (the ones
-`tools/capture` writes), as fast as the machine goes, stamping each look with the time in
-its picture's name, so a session comes out the same every time. It needs no game and no
-permission.
-
-```
-GOOS=darwin go run ./tools/replay testdata/replay/session-1x   # a drawn session: 3,470 EXP in 39 s, one level-up
-GOOS=darwin go run ./tools/replay testdata/replay/mesos-1x     # a drawn session with the inventory open: 900 mesos, a shop visit left out
-GOOS=darwin go run ./tools/replay testdata/replay/maps-1x      # a drawn session on two maps: two lines in the log
-GOOS=darwin go run ./tools/replay testdata/replay/party-potions-1x -potion-table testdata/synth/potions/table.json \
-    -price 'Red Potion=7' -price 'Blue Potion=20'               # a party forms and leaves, potions drunk: 177 mesos of them
-GOOS=darwin go run ./tools/replay frames                       # your own captures
-GOOS=darwin go run ./tools/replay frames -scale 2              # say the pixels per point instead of having it found
-GOOS=darwin go run ./tools/replay frames -inset-top 56         # cut exactly 56 rows of title bar off
-```
-
-A replay keeps its log in a temporary database and prints the lines it ends with after the
-summary. It does not ask Vision: the map name and the class come from `text.json` beside the
-frames, which holds what Vision answered on each picture when the answers were recorded
-(`-record-text`, on a Mac, writes that file for a new folder). A folder without the file
-replays without map and class. `-price ITEM=MESOS` gives an item a price for the replay
-(the shipped table has none), and `-potion-table FILE` reads the items from another table
-than the shipped one (the drawn sessions use made-up icons).
-
-Two more tools look at the game without starting the overlay. Both need the Screen Recording
-permission for the terminal they run in (System Settings > Privacy & Security > Screen &
-System Audio Recording); a grant reaches only processes started after it.
-
-```
-GOOS=darwin go run ./tools/doctor              # permission, windows, the pick, one capture with checks and timing
-GOOS=darwin go run ./tools/doctor -no-capture  # the window list alone; works without the permission
-GOOS=darwin go run ./tools/capture -o frames -every 1.5s -n 20   # harvest frames
-```
-
-Captures show character and player names. They are written under `./frames/`, which is
-git-ignored; black out the name strips before one becomes a fixture under `testdata/`.
-
-`tools/shot` takes a picture of every view of the overlay, without the game: it runs the
-real overlay over a scripted stand-in for the engine and a made-up game to dock on, clicks
-through the card's widths and the panels from the inside, and writes one PNG per view under
-`./frames/shots/`. The window is open for about half a minute and closes by itself.
-
-```
-GOOS=darwin go run ./tools/shot
-GOOS=darwin go run ./tools/shot -offscreen    # the overlay paints the pictures itself
-```
-
-A picture is a capture of msct's own window. While the display shows no windows (a game in
-full screen) such a capture shows nothing new, and `-offscreen` has the overlay paint each
-view to an image instead.
-
-`tools/readframe` reads the EXP line of pictures. It needs no game and no permission, and
-prints one JSON object per file: whether the line was found and where, the EXP and the
-percentage, the levels that fit them, the match scores, the smoothing used, the fitted UI
-scale and the time taken. Its `mesos` object says what the mesos reader made of the same
-picture: the count, or why there is none, the boxes found, the scores and the time. Its
-`map` and `job` objects say where the minimap's name box and the class word were found;
-with `-vision` they are read with Apple Vision, and `-text-debug DIR` writes the two parts
-that are shown to it, and nothing else of the picture, into `DIR`. Its `party` object says
-how many members the party list shows (and `colour_count`, the count by colour the program
-falls back on at a weak UI scale), and `potions` what is in each quick slot and the count
-read there; with `-debug` the quick slots alone go beside the debug picture. A picture whose pixels
-are repeated (a capture from a Retina display) is thinned first, as the program does;
-`repeat` says by how much.
-
-```
-GOOS=darwin go run ./tools/readframe testdata/frames/exp_win-1920x1080.png
-GOOS=darwin go run ./tools/readframe frames/*.png -inset-top 56          # whole-window captures: cut the title bar off
-GOOS=darwin go run ./tools/readframe frames/one.png -inset-top 56 -debug frames/debug/one.png -runs 5
-GOOS=darwin go run ./tools/readframe frames/fullscreen.png -bands        # a game in full screen: cut the black bands off
-GOOS=darwin go run ./tools/readframe frames/one.png -inset-top 56 -vision -text-debug frames/debug   # the map name and the class too
-```
-
-`-debug` writes the line, enlarged, with the boxes the reader worked from (keep it under
-`./frames/` for a capture of the game). `-runs` repeats the look and reports the median time.
-
-Configuration comes from the environment:
-
-| Variable | Meaning | Default |
-|---|---|---|
-| `MSCT_DATA_DIR` | Folder for the database, its backups and the lock | `~/Library/Application Support/msct` |
-| `MSCT_TICK` | Time between two looks at the game, as a Go duration | `1500ms` |
-| `MSCT_LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
+- [docs/README.md](docs/README.md): the index of the developer documentation.
+- [docs/guides/getting-started.md](docs/guides/getting-started.md): from a fresh clone to a
+  first change that has passed every check.
+- [docs/guides/dev-tools.md](docs/guides/dev-tools.md): `msct -headless` and the tools that
+  look at the game, read a picture, replay a session and take pictures of the overlay.
 
 ## Documentation
 
+- [docs/README.md](docs/README.md): the index of every page. Start there.
 - [docs/rules.md](docs/rules.md): how msct counts, in plain words.
-- [docs/architecture.md](docs/architecture.md): the hexagon, the dependency rule, the
-  threading model, and the ports a Windows backend would implement.
-- [docs/plan.md](docs/plan.md): the build plan, phase by phase.
+- [docs/architecture.md](docs/architecture.md): the short overview. The hexagon, where
+  things are, the dependency rule, the threading model, and a map of the pages on each part
+  of the program.
+- [docs/guides/](docs/guides/): getting started, conventions, testing, the dev tools and
+  debugging.
+- [docs/plan.md](docs/plan.md) and [docs/history.md](docs/history.md): the build plan, phase
+  by phase, and what each phase built.
 
 ## Licence and attribution
 

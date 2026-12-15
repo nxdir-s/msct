@@ -1,0 +1,171 @@
+# Errors
+
+Every typed error in msct: its fields, what it means, who returns it and what becomes of it.
+Most of them never reach the user as an error: a look that could not read something says so in
+the snapshot, and only what is worth a line goes to the program's log.
+
+Source: `internal/core/valobj/errors.go`, `internal/core/entity/errors.go`, and every
+`type Err...` in `internal/`, `cmd/` and `tools/`; the handling in
+`internal/core/domain/watch.go`, `session.go`, `screen.go` and `internal/engine/engine.go`.
+
+## The pattern
+
+An error is a struct named `ErrXxx` with an `Error()` method, and an `Unwrap()` method when it
+wraps a cause. There is no `errors.New`, no `fmt.Errorf` and no sentinel variable. A caller
+tells errors apart with `errors.As` and reads the fields. Why, with examples, is in
+[conventions](../guides/conventions.md).
+
+## Where an error ends up
+
+| Place | What gets there |
+|---|---|
+| `Snapshot.State`, `Status`, `Detail` | A look without a picture (`Watch.lookProblem`), an EXP line that was not read (`expProblem` in `session.go`), a frame that is not the client area, a log that cannot be written (`Snapshot.Journal.Problem`) |
+| `Reading.ExpErr`, `FrameErr`, `PartErrs` | What one part of a look could not do. The look itself returns no error for these |
+| The program's log, "the look failed" | What `Watch.HandleLook` returns: a capture error that is not a state of the world, a journal write that failed, or the look's first `*ErrPartFailed`. The engine logs a repeated error once |
+| The program's log, "the command failed" | What `Watch.HandleCommand` returns. The API's caller never sees it: the command was queued long before |
+| The caller of `ports.API` | `*ErrNilDomain`, `*ErrBadSetting`, `*ErrNoEntry` (from `CopyEntry`), `*engine.ErrStopped` |
+| The program's log, then exit code 1 | A start that failed: configuration, an asset, the data folder, the lock, the database |
+
+Three errors are "expected": `*ErrNoPermission`, `*ErrNoWindow` and `*ErrMinimized` from a
+look are a state of the world, shown on the card and not logged (`expected` in `watch.go`).
+The exact words the card shows for each error are in [debugging](../guides/debugging.md).
+
+### In the program's log
+
+The engine is where a look's or a command's error is written down
+(`internal/engine/engine.go`).
+
+| Log line | Level | When | Attributes |
+|---|---|---|---|
+| "the look failed" | warn | A look returned an error whose text differs from the last look's. The same error at every look is one line, not one per look | `error` |
+| "looking works again" | info | The first look without an error after one with | none |
+| "the command failed" | warn | A command returned an error | `command` (`CommandKind.String()`), `error` |
+| "the look panicked", "the command panicked" | error | A panic that reached the engine. The loop goes on | `panic`, `stack`, and `command` for a command |
+
+A panic inside one reader part does not get that far: `Screen` catches it and makes it an
+`*ErrPartFailed` with the stack in it.
+
+### What is not a typed error
+
+- **A cancelled context.** `ctx.Err()` is passed along as it is. A look cut short by shutdown
+  is not logged at all.
+- **The cause inside a typed error.** An error from the system or the standard library (a
+  file that cannot be opened, a database driver's error) is kept in the `Err` field of the
+  typed error that wraps it, and `Unwrap` gives it back.
+
+## Shared errors: valobj
+
+These are the errors the domain and the adapters share. All are in package `valobj`.
+
+| Type | Fields | Meaning | Returned by | Handled by, and how it shows |
+|---|---|---|---|---|
+| `ErrNoWindow` | none | No window matches the game window rule, or a window asked for by number is gone | `Windows.Find`, `Bounds`, `Frontmost` (quartz, replay); `Capture.Window`; `GameWindow.Frame` | `GameWindow` looks for the game once more when the capture says so. `Watch`: state `StateWaiting`, status "Looking for the game", `GameMissing` true. `Desktop.Dock`: a dock with `Found` false. The hotkeys' gate: the game is not in front |
+| `ErrMinimized` | `Title` | The game's window is there, not on screen, and gives no picture | `GameWindow.Frame` | `Watch`: `StateWaiting`, "Game minimized" |
+| `ErrNoPermission` | `Permission` | The system refuses until the user grants something, such as "Screen Recording" | `Capture.Window` (ScreenCaptureKit); `GameWindow.Frame` | `Watch`: `StateAlert`, "No permission", with where to allow it. `GameWindow` checks the permission again at the next look |
+| `ErrBarNotFound` | `InArea` | A frame with no EXP bar in it. `InArea`: only the selected area was searched | `Screen`, as `Reading.ExpErr` with `LookNotFound` | `Session`: the detail says the bar cannot be found, and with `InArea` points at "Follow game" |
+| `ErrFrameGeometry` | `Width`, `Height`, `Scale`, `Nearest` | The frame is not the game's exact client area: the EXP digits were read at a UI scale its height does not allow | `Screen` (`checkScale`), as `Reading.FrameErr` | `Screen` keeps the parts that take their scale from the frame's height from running. `Session` adds "The picture is not the game's exact area" to the detail |
+| `ErrUnclear` | `Part` | A part is on screen but could not be read with certainty | `Screen`, as `Reading.ExpErr` with `LookUnclear` (`Part` is `"exp"`) | `Session`: "Found the EXP bar, but can't read its numbers clearly." The look waits for the next frame |
+| `ErrPartFailed` | `Part`, `Err`, `Detail`, `Stack` | A reader part panicked or broke. Unwraps to `Err` | `Screen` (`guardPart`, `textFailed`), as `Reading.ExpErr` or in `Reading.PartErrs` | The part rests for `ScreenRules.PartPauseSeconds`, the rest of the look carries on. `Watch.HandleLook` returns the first one, so the log has it. `Stack` is for the log and not part of `Error()` |
+| `ErrNoSetting` | `Key` | A settings key with no stored value | `Database.GetSetting` | `Settings.Load` keeps the field's default. `Journal` takes it as "no backup made today" |
+| `ErrUnsupported` | `Feature` | This build does not have the feature | The `!darwin \|\| !cgo` side of every platform pair; `TextReader` without a recognizer; the hotkeys without a window server session | The hotkeys report `HotkeyStatus.Supported` false and the overlay says so. `cmd/msct` logs "no hotkeys" and goes on |
+| `ErrTimeout` | `Op`, `After` | The system did not answer in time | `Capture.Window`, `TextRecognizer.ReadLines` (Vision), a hotkey registration | A capture: `StateAlert`, "Can't read the screen", and the log. Text: `TextReader` wraps it in `*ErrTextFailed`. A hotkey: kept and asked for again at the next look |
+| `ErrPlatform` | `Op`, `Code`, `Detail` | A system call failed for a reason the domain has no better name for | quartz, ScreenCaptureKit, Vision, AppKit, Carbon | From a look: `StateAlert`, "Can't read the screen", and the log. From the overlay window: a warning in the log |
+| `ErrNilDomain` | `Domain` | An inbound adapter was asked to work without the object it drives: the composition root did not wire it | `adapters/api`, `adapters/watcher`, `adapters/carbon`, `Watch` (`CommandApplySettings` without `Settings`), `overlay.Run` | A wiring mistake. It goes to the log; `tools/replay` wires no `Settings` on purpose and sends no such command |
+| `ErrBadCommand` | `Kind` | A command the core cannot run: a kind it does not know, `CommandNone` included | `Watch.HandleCommand` | The log |
+| `ErrNoEntry` | `ID` | A log entry that is not in the log | `Database.SaveEntry` (an update), `DeleteEntry`; `Journal.Rename`, `SetNote`; `Logbook.Line`; `Rename`, `SetNote` and `Delete` of `NoJournal` | From a command: the log. From `API.CopyEntry`: the caller |
+| `ErrBadSetting` | `Key`, `Value` | A value the setting does not allow | `Settings.Save`, before anything is written | The caller of `API.SaveSettings`, `SelectArea`, `PickWindow` or `SetNoReset` |
+| `ErrBadLevel` | `Level`, `NotNeeded` | A level typed in that cannot be used. `NotNeeded`: the level is read from the game right now; otherwise the EXP table has no such level | `Session.SetLevel` | Nothing changes, except that for a level the table does not have the status line says which. The log has the error |
+| `ErrTextPaused` | `Until` | A picture not shown to the text recognizer, because it failed a little while ago | `TextReader.ReadLines` | `Screen` waits until `Until` and does not report it again |
+| `ErrTextFailed` | `Timeout`, `Err` | The text recognizer failed on a batch. Unwraps to `Err` | `TextReader.ReadLines` | `Screen` wraps it in `*ErrPartFailed` for the map or the class part; the recognizer rests for `TextRules.PauseSeconds` |
+| `ErrTextCount` | `Want`, `Got` | The recognizer answered for another number of pictures than it was shown | `TextReader.ReadLines`; `adapters/textfile` for its recorder | As `ErrTextFailed` |
+| `ErrLogBackup` | `Err` | The daily copy of the log failed. The log itself was written. Unwraps to `Err` | Every write of `Journal`: a line, a rename, a note, a delete | `Watch` treats the write as made (a rename still renames the session's maps, a save still resets). The log has it, and the copy is tried again at the next write |
+| `ErrBadMapName` | `Name` | A name a map cannot be renamed to: empty, too long, or with the sign that joins several maps (`/`) | `Journal.Rename` | The log; nothing is renamed |
+
+## Shared errors: entity
+
+| Type | Fields | Meaning | Returned by | Handled by |
+|---|---|---|---|---|
+| `ErrBadAsset` | `Asset`, `Reason`, `Err` | An asset file that cannot be used: it does not parse, or something a reader needs is missing or has the wrong shape. Unwraps to `Err` | `ParseExpFont`, `ParseBadgeFont`, `ParseGlyphFont`, `ParseFilterBar`, `ParsePartyShape`, `ParsePotionTable`, `ParseStarTable` | `cmd/msct` and the tools log it and exit with code 1 |
+
+## Package-local errors
+
+An error only one package returns lives in that package.
+
+### The runtime
+
+| Type | Package | Fields | Meaning |
+|---|---|---|---|
+| `ErrStopped` | `internal/engine` | none | A command sent to an engine that has stopped. `Mailbox.Submit` returns it |
+| `ErrAlreadyRun` | `internal/engine` | none | A second `Run` of the same engine |
+| `ErrStopPanicked` | `internal/engine` | `Cause` | The last flush panicked: the open log stretch may not have been written |
+| `ErrInvalidEnv` | `internal/config` | unexported: the variable, the cause | An environment variable whose value does not parse. Unwraps |
+| `ErrNonPositiveEnv` | `internal/config` | unexported: the variable | A duration variable that is zero or below |
+| `ErrNoConfigDir` | `internal/config` | unexported: the cause | The user's config directory is not known, so the default data folder cannot be named. Unwraps |
+| `ErrAsset` | `cmd/msct` | `Name`, `Err` | An embedded asset that could not be read. Unwraps |
+| `ErrDataDir` | `cmd/msct` | `Path`, `Err` | The data folder could not be made. Unwraps |
+| `ErrFont` | `internal/overlay/kit` | `Weight`, `Err` | A font file of the overlay's typeface that could not be used. Unwraps |
+
+### The adapters
+
+| Type | Package | Fields | Meaning |
+|---|---|---|---|
+| `ErrDatabase` | `adapters/sqlite` | `Op`, `Err` | A database call that failed. Unwraps |
+| `ErrNoPath` | `adapters/sqlite` | none | `NewAdapter` called without `WithPath` |
+| `ErrNoBackups` | `adapters/sqlite` | none | `Backup` called on an adapter built without `WithBackups` |
+| `ErrMigration` | `adapters/sqlite` | `Name`, `Reason` | A migration file that cannot be used, or a database newer than this build knows |
+| `ErrTxDone` | `adapters/sqlite` | none | A call on a transaction that was already committed or rolled back |
+| `ErrNotMainThread` | `adapters/appkit` | `Op` | A window call made off the main thread |
+| `ErrNoOverlayWindow` | `adapters/appkit` | none | `Raise`, `Place` or `TopLeft` before the application has a window |
+| `ErrNoFolder` | `adapters/appkit` | `Path`, `Err` | `Open` asked for a path that is not a folder. Unwraps |
+| `ErrBadText` | `adapters/appkit` | none | Text with a zero byte in it, which the clipboard cannot hold |
+| `ErrBadImage` | `adapters/vision` | `Index` | A picture whose size and pixels do not agree |
+| `ErrUnknownAction` | `adapters/carbon` | `Action` | A hotkey press for an action msct does not have |
+| `ErrTaken` | `adapters/carbon` | `Key` | A hotkey another application has registered already. The action is listed in `HotkeyStatus.Failed` |
+| `ErrRunning` | `adapters/lockfile` | `PID`, `Path` | Another copy of msct holds the lock. `cmd/msct` says "msct is already running", in an alert too unless `-headless` |
+| `ErrLock` | `adapters/lockfile` | `Op`, `Path`, `Err` | The lock file could not be opened, locked or written. Unwraps |
+| `ErrNoFrames` | `adapters/replay` | `Dir` | A folder without a single frame to replay |
+| `ErrRead` | `adapters/replay` | `Path`, `Err` | A folder or a picture that could not be read. Unwraps |
+| `ErrFile` | `adapters/textfile` | `Path`, `Err` | An answers file that could not be read, understood or written. Unwraps |
+| `ErrBadImage` | `adapters/textfile` | `Index` | A picture whose size and pixels do not fit together |
+
+### The tools
+
+A tool prints its error on standard error, with the tool's name in front, and exits with
+code 1.
+
+| Type | Package | Fields | Meaning |
+|---|---|---|---|
+| `ErrBadFlag` | `tools/capture`, `tools/doctor` | `Flag`, `Value` | A flag value the tool does not know, such as an unknown `-resolution` |
+| `ErrUsage` | `tools/readframe`, `tools/replay` | `Reason` | A command line the tool cannot run. `Error()` adds the usage line |
+| `ErrAsset` | `tools/readframe`, `tools/replay`, `tools/shot` | `Name`, `Err` | An asset that could not be read. Unwraps |
+| `ErrScratch` | `tools/replay` | `Err` | The temporary folder of the replay's log could not be made. Unwraps |
+| `ErrNoOwnWindow` | `tools/shot` | none | The tool does not find its own window in the window list |
+| `ErrNoWidget` | `tools/shot` | `Scene`, `ID` | A scene asks for a click on something that is not on screen |
+| `ErrNoPicture` | `tools/shot` | `Scene` | The overlay painted no picture of a scene |
+| `ErrWrite`, `ErrRead` | `tools/internal/frames` | `Path`, `Err` | A PNG that could not be written or read. Both unwrap |
+| `ErrOpen`, `ErrBadNpy`, `ErrUnsupportedArray`, `ErrWrite` | `tools/npz2png` | unexported | An `.npz` or one of its arrays that could not be read, parsed, converted or written |
+
+Two usage lines are out of date. `ErrUsage.Error()` in `tools/readframe/main.go` (line 100)
+does not list `-bands` or `-no-thin`, and the usage in that file's head comment (line 5) does
+not list `-no-thin`. The flags themselves are in [configuration](configuration.md).
+
+## Where a new error goes
+
+- Returned by one package and matched nowhere else: in that package, next to the code that
+  returns it.
+- Returned by an adapter and matched by the domain, or the other way round: in `valobj`, so
+  that neither imports the other.
+- A build without the feature returns `*valobj.ErrUnsupported`, never a new type.
+- Give it fields a caller can act on, not only a sentence. Add `Unwrap` when it holds a
+  cause.
+
+## See also
+
+- [Conventions](../guides/conventions.md): why errors are typed structs.
+- [One look](../subsystems/one-look.md): an error or only a status, and what happens when a
+  part breaks.
+- [The engine](../subsystems/engine.md): what the engine does with a look or a command that
+  fails.
+- [Debugging](../guides/debugging.md): from what the card says to the cause.
+- [Ports](ports.md): which method returns which error.
+- [Data model](data-model.md): `Reading`, where a look keeps its errors.

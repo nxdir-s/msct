@@ -1,0 +1,302 @@
+# Map name and class
+
+How msct reads the two pieces of free text it needs: the name of the map, from the minimap,
+and the character's class, from the status bar. The page covers the two readers (`MapName`,
+`JobName`), the text reader they share (`TextReader`), the list of maps (`Maps`), how a name
+becomes the name the log uses (aliases), what the text recognizer is and is not shown, and
+how a replay gets its text without a recognizer.
+
+Source: `internal/core/domain/mapname.go`, `jobname.go`, `textlines.go`, `textreader.go`,
+`maps.go`, `rules_text.go`, `screen.go` (`lookAtMap`, `readMap`, `lookAtJob`, `textFailed`),
+`journal.go` (`Canonical`), `watch.go` (`HandleLook`), `internal/core/entity/gamemap.go`,
+`internal/core/valobj/text.go`, `internal/adapters/vision`, `internal/adapters/textfile`.
+
+## Why text is special
+
+Every other reader in msct draws what the game would draw and compares pixels. The map name
+and the class cannot be read that way: they are free text, in a font msct holds no
+description of. So they go to a text recognizer behind `ports.TextRecognizer`. On macOS that
+is `adapters/vision` (Apple's Vision framework, accurate mode, no language correction).
+
+The recognizer is slow. With real Vision a map read took about 210 ms and a class read about
+150 ms on the owner's machine (recorded in `docs/plan.md`), against a look every 1.5
+seconds. And it is the one thing a look calls that can hang. Three rules follow, and the
+rest of this page is their detail:
+
+1. **Text is never read at every look.** The map name is read when it changed; the class
+   once a minute (`TestScreenMapAndJobNeverReadAtEveryLook`).
+2. **The recognizer is fenced in.** One batch per read, a time limit, and a rest after any
+   failure (`TextReader`).
+3. **No guess.** Several versions of each picture are read, and a name counts only when
+   enough of them agree.
+
+Neither part runs while the frame is not the game's exact area (`Reading.FrameErr`, at this
+look or at the one that last read the EXP line) or before the EXP line gave an anchor,
+because both are placed and sized from the EXP digits
+(`TestScreenMapAndJobAreSkippedWithoutATrustedFrame`).
+
+## The text reader: `TextReader`
+
+`TextReader` (`ports.TextReader`) is the program's only caller of the recognizer, and the
+two readers below are its only callers.
+
+```go
+ReadLines(ctx context.Context, images []valobj.Gray, now time.Time) ([]string, error)
+```
+
+- **One batch.** All pictures of one read go to the recognizer in one call, and one answer
+  per picture comes back, empty where nothing was read. No pictures, no call
+  (`TestTextReaderOneCallForAllPictures`, `TestTextReaderNoPicturesNoCall`).
+- **A time limit.** The batch runs under a context that ends after
+  `Rules.Text.TimeoutSeconds` (15) (`TestTextReaderSlowRecognizerTimesOut`). It is generous:
+  `adapters/vision` notes that the first read of a process loads Vision's model and takes
+  far longer than the rest. A caller that gives up itself (shutdown) is no timeout
+  (`TestTextReaderCallerGivingUpIsNoTimeout`).
+- **A rest after any failure.** A failed batch, a timeout, or the wrong number of answers
+  leaves the recognizer alone for `Rules.Text.PauseSeconds` (60). Until then `ReadLines`
+  returns `*valobj.ErrTextPaused{Until}` without asking
+  (`TestTextReaderPausedAfterFailureWithoutAsking`, `TestTextReaderHangThenRecover`,
+  `TestTextReaderWrongCountPauses`).
+
+| Error | When |
+| --- | --- |
+| `*valobj.ErrTextFailed{Timeout, Err}` | the recognizer failed or ran out of time |
+| `*valobj.ErrTextCount{Want, Got}` | it gave another number of answers than pictures |
+| `*valobj.ErrTextPaused{Until}` | it is resting; nothing was asked |
+| `*valobj.ErrUnsupported` | there is no recognizer (`NewTextReader(rules, nil)`) |
+
+`Screen.textFailed` turns these into pacing. A paused reader is simply tried again at
+`Until`. Any other error is reported in `Reading.PartErrs` as `*valobj.ErrPartFailed`, and
+the part waits `ScreenRules.PartPauseSeconds` (60)
+(`TestScreenMapAndJobWhenTheTextReaderFails`). A panic in a text part is contained like any
+other part's; see [one look](one-look.md).
+
+### Six versions and a vote
+
+Both readers prepare their picture the same way (`textLines` in `textlines.go`):
+
+1. `white` measures how white each pixel is: bright and without colour
+   (`WhiteValFrom`, `WhiteValSpan`, `WhiteSatUntil`, `WhiteSatSpan`). Both texts are white.
+2. `variants` enlarges the line so its letters are 36, 48 and 60 pixels tall
+   (`Rules.Text.Heights`), and makes two pictures at each size: one cut in two at `Binary`
+   (0.5), one in greys. All are dark text on white with a white border of `Border` (24)
+   pixels. That gives **six versions** of one line.
+3. `votes` sends the six in one batch, cleans each answer and counts equal answers. An
+   answer of which cleaning leaves nothing is no try. Of two answers with as many votes the
+   earlier one wins.
+
+The recognizer makes different mistakes at different sizes, so agreement between versions
+is the evidence that a name is right. `valobj.TextLook` carries the result: `Text` (empty
+when no name is certain), `Votes`, `Tries`, the `Line` that was read and `Why` not.
+
+## The map name: `MapName`
+
+`MapName` (`ports.MapName`) has four methods, and `Screen.readMap` uses them in this order.
+
+**`FindBox(frame, area, glyphHeight)`** finds the minimap's info box by its colour: the
+largest patch of its light blue (`Rules.Map.BoxHue`, `BoxSat`, `BoxVal`, each with a
+tolerance) that is at least `BoxMinWidth` by `BoxMinHeight` EXP digit heights, cut to
+`BoxMaxHeight` (7.3) digit heights. `Screen` searches only the top left of the frame
+(`ScreenRules.MapSearchAcross` 0.4 of the width, `MapSearchDown` 0.3 of the height), where
+the minimap is.
+
+**`Print(frame, box)`** makes a map print: the whiteness of the box shrunk to
+`PrintWidth` by `PrintHeight` (64 by 16) and cut at `PrintWhite`. It is a few hundred
+pixels, made at every look, and costs almost nothing.
+
+**`Changed(a, b)`** is true when more than `PrintChanged` (4%) of the two prints' pixels
+differ, or when one is missing or of another size (`TestMapNameChangedCountsPixels`).
+
+**`Read(ctx, frame, box, glyphHeight, now)`** is the dear one, and runs only when the print
+changed or the name is still unread:
+
+1. The map's icon at the left of the box is skipped (`IconSkip` of the box's height).
+2. The white blobs of a letter's size are put into lines. The **lowest** line with at least
+   `LineMin` (3) letters is the name; a line above it is not read
+   (`TestMapNameReadTakesTheLowestLine`).
+3. That line, with `Pad` (2) pixels round it, goes through the six versions. The answers
+   are cleaned with `Maps.Clean`.
+4. The best answer needs `MinVotes` (2) of the six.
+5. Then the list decides:
+
+| The best answer | Result |
+| --- | --- |
+| has fewer than `MinVotes` votes | no name ("the tries didn't agree on what it says") |
+| is on the list (`Maps.Find`) | the name, spelt as the list spells it |
+| is not on the list, and some try said something else | no name |
+| is not on the list, and every try that gave text agrees | the name as read |
+
+"Every try" means every version that gave any text after cleaning (`TextLook.Tries`), not
+always all six (`TestMapNameReadVotes`, `TestMapNameReadWithNoList`).
+
+How `Screen` paces this is [one look](one-look.md)'s subject. In one sentence: the box is
+searched for every `MapSearchSeconds` (3), the print is compared at every look, and a name
+that did not read is tried again after `MapReadSeconds` (5), faster once it has been out of
+sight (`TestScreenMapSearchesForTheBoxEveryThreeSeconds`,
+`TestScreenMapReadsTheNameAgainWhenThePrintChanges`,
+`TestScreenMapTriesANameThatDoesNotReadAgain`). After a changed print the box is found
+again before the read, because its size changes with the name. While no box is seen the
+reading carries the note "Can't see the map name. Is the minimap open?". What the session
+does with a hidden or a new name is in [session](session.md).
+
+## The class: `JobName`
+
+`JobName` (`ports.JobName`) reads one word from the status bar, placed from the point where
+the EXP number starts.
+
+1. **The region** is left of the EXP number's first digit (`Rules.Job.Left`, `Right`, `Up`,
+   `Down`, in digit heights).
+2. **The HP bar** is found by its size and place (`BarMinWidth` to `BarMaxX`); of several the
+   leftmost counts (`TestJobNameReadTakesTheLeftBar`). When none is found the bar alone is
+   looked for once more at a gentler whiteness (`BarWhite`, 0.2), because the owner's
+   full-screen game, smoothed at UI scale 1.32, draws the bar's outline too faintly for the
+   first rule (`TestJobNameFindsAFaintBar`).
+3. **The "HP" label** is found above the bar's left end.
+4. **The class** is the last word on the label's line, left of the label
+   (`TestJobNameReadTakesTheLastWord`). Only that word is cut out.
+5. On a big screen the word is shrunk so its letters are `ReadHeight` (10) pixels tall,
+   where this font reads best, and then put through the six versions.
+
+The vote is held against the game's classes, which are injected
+(`entity.DefaultJobs()`, the old-style class names):
+
+- fewer than `MinVotes` (2) votes: no class, with the best guess in `TextLook.Why`;
+- the class most like the answer, when it is at least `Alike` (0.72) like it
+  (`matchRatio`): that class, spelt as the list spells it. Of several as alike, the one
+  whose name sorts last (`TestJobNameOfSeveralClassesAsAlikeTheLastByName`);
+- like none of them: kept as read, in title case, only with `KeepVotes` (3) votes. A class
+  msct does not know is thus still shown, but on stronger evidence
+  (`TestJobNameWithNoClasses`).
+
+`Screen` reads the class again `JobSeconds` (60) after a read and `JobRetrySeconds` (10)
+after a try that gave none, and keeps the last class in between
+(`TestScreenJobIsReadOnceAMinute`).
+
+## The list of maps: `Maps`
+
+`Maps` (`ports.Maps`) is the game's own map names. Its comment says what it is for: it
+helps, it is no gate. A name that is not in it is still used, as it was read.
+
+| Method | What it does |
+| --- | --- |
+| `Clean(text)` | writes a recognizer's answer the way names are written |
+| `Find(read)` | the list's map for a name as read, or false |
+| `Snap(name)` | `Find`'s name, or the name as it is |
+| `IsTown(name)` | true for a town of the list; a name not on the list is no town |
+| `Len()` | how many maps the list holds |
+
+**`Clean`** keeps the characters a name can have and single spaces, and repairs what the
+recognizer gets wrong often: a lone "I" read as "|", or as "!", "[" or "]" at the end;
+Roman numerals read as l's, 1's and i's (`fixRoman`); ordinals (`fixOrdinal`). A name
+shorter than `Rules.Maps.MinName` (3) is no name (`TestMapsCleanRomanNumerals`,
+`TestMapsCleanOrdinals`, `TestMapsCleanTooShortIsNoName`).
+
+**`Find`** takes the same name first (compared by `mapKey`). Otherwise it looks for one
+clear match a misread away:
+
+- the numbers in the two names must be the same, so "II" is never set right to "III"
+  (`TestMapsNumbersMustMatch`);
+- the lengths may differ by `LengthSlack` (2) at most;
+- the edit distance is at most `Allowed` (1), or `AllowedLong` (2) for a name of `LongKey`
+  (24) characters or more (`TestMapsSnapTwoLettersOnlyInLongNames`);
+- the best match must be `ClearBy` (1) closer than the second best
+  (`TestMapsSnapNeedsOneClearMatch`).
+
+`Maps` holds no state after it is built and may be used from any goroutine.
+
+### The shipped list is empty
+
+The list is injected: `cmd/msct/main.go` builds `NewMaps(rules, entity.DefaultMaps())`, and
+`DefaultMaps()` returns nothing. msct does not ship a map list; `assets/NOTICE.md` says why.
+The code that would use one is all there and tested against small lists. With the empty
+list (`TestMapsEmptyList`, `TestMapNameReadWithNoList`):
+
+- every name is "not on the list", so the last row of the table above is the rule in force:
+  a name is taken only when every version that gave text reads the same;
+- a name one letter off is not set right by the list. The log's own names still do that
+  (below);
+- no map is a town. `Session` asks `IsTown` to keep town time out of the log
+  (`LogFeed.Town`), so that rule never fires, and time in a town with EXP coming in is
+  logged like any other.
+
+To give msct a list is the owner's decision, not a code change: only `DefaultMaps` would
+return something.
+
+## From the name read to the name logged: aliases
+
+A name can read slightly differently from one day to the next, and a user may rename a map
+in the log. So the name a look read is not yet the name the log uses. `Watch.HandleLook`
+keeps the name as read in `Reading.MapRead` and replaces `Reading.Map` with
+`Journal.Canonical(ctx, name, also)` before the session sees it:
+
+1. **An alias is applied.** When the user renamed this name in the log, the new name is
+   used (`ports.Database.Aliases`: the name as it was, to the name shown instead).
+2. **A small misread is set right.** The name is held against the names the log already has
+   lines for, the names aliases lead to, and `also`: the map the character is on and the
+   map the numbers belong to. A known name with the same numbers in it that is at least
+   `Rules.Journal.Alike` (0.85) like it (`matchRatio`) stands for it.
+3. When the log cannot be read, the name comes back as it is.
+
+So the log teaches msct its own spellings: once a map has a line, a later read that is one
+letter off lands on the same line (`TestJournalCanonical`,
+`TestWatchNamesTheMapTheLogsWay`). Both names are stored on a line, `Entry.Map` and
+`Entry.MapRead`.
+
+After a rename, `Watch` also puts the names the session holds through `Canonical`
+(`Session.RenameMaps`), so that the renamed map is not taken for a new one and the numbers
+are not reset. How a rename is written, and how it makes aliases, is in
+[journal](journal.md).
+
+## What the recognizer is shown
+
+msct reads a screen that shows other people's names, so what leaves the domain for the
+recognizer is kept small on purpose:
+
+- **Shown:** the lowest line of text in the minimap's info box (the map name), and the one
+  word on the HP label's line left of the label (the class). Each as six small grey
+  pictures of whiteness, dark on white. `TextLook.Line` says which rectangle of the frame
+  it was (`TestMapNameReadShowsTheNameLine`, `TestJobNameReadShowsTheClassWord`).
+- **Never shown:** the name row under the class. The character's name is on that line, and
+  `JobName` never looks at it. The whole frame, the chat, the party list and other players'
+  name tags are never handed over either: `textLines.votes` is the only code that calls
+  `TextReader.ReadLines`, and it is given one cut-out line.
+
+The name row is used for one thing only, the check that the character is still the same,
+and that compares pixels and never reads them; see [exp](exp.md). The party list is counted
+by its bars alone; see [party and items](party-and-items.md).
+
+The pictures go to the recognizer the composition root wired (`adapters/vision` in
+`cmd/msct`). msct itself makes no network calls.
+
+## How a replay gets its text
+
+A replay session must come out the same every time, on any system, and Vision is neither
+the same everywhere nor there at all outside macOS. So `tools/replay` wires
+`adapters/textfile` in the recognizer's place. It answers from `text.json` in the session's
+folder (or `-text FILE`):
+
+- Every picture it is shown is looked up by a fingerprint of its pixels
+  (`textfile.Fingerprint`). A picture the file does not know reads as nothing and is
+  counted (`Missed`).
+- Without the file a replay wires no text reader at all: the map and the class are not
+  read.
+- `tools/replay DIR -record-text` puts real Vision behind the file (`WithRecorder`): a
+  picture the file does not know is shown to Vision, and the answers are written back. That
+  is how the file of a new session is made, and it needs macOS.
+
+The fingerprint covers every pixel. So a change to the versions (`Rules.Text.Heights`,
+`Binary`, `Border`), to the cropping, or to the session's pictures makes the file miss, and
+it has to be recorded again. `testdata/replay/maps-1x` is the checked-in session with a
+`text.json`. More on the tool is in [dev tools](../guides/dev-tools.md).
+
+## See also
+
+- [one look](one-look.md): the pace of the map and class parts, and a part that breaks.
+- [session](session.md): what a new, a hidden or a renamed map does to the numbers.
+- [journal](journal.md): the log's lines, renaming a map, aliases in the database.
+- [exp](exp.md): the EXP line both readers are placed from, and the character check.
+- [adapters](adapters.md): `adapters/vision` and `adapters/textfile`.
+- [dev tools](../guides/dev-tools.md): `tools/replay` and `-record-text`.
+- [rules](../rules.md): maps and the log in a user's words.
+- [tunables](../reference/tunables.md): `TextRules`, `MapsRules`, `MapNameRules`,
+  `JobRules`.

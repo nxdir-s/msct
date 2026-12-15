@@ -32,6 +32,7 @@ A phase is done when build, vet, test, `task fmt`, `task arch` and the Linux vet
 Hexagonal architecture. There is **no `core/service` layer** (a domain object holds the
 secondary ports it needs), and `pixel` lives at `internal/pixel`, outside the core. The
 full picture, the dependency rule and the threading model are in `docs/architecture.md`; the plan with every phase is `docs/plan.md`.
+The index of every other page (guides, subsystems, how-to, reference) is `docs/README.md`.
 
 - `internal/ports`: every interface. `primary.go` (API, Watcher, Mailbox), `secondary.go`
   (Windows, Capture, TextRecognizer, Database, DatabaseTx, OverlayWindow, Clipboard, Opener,
