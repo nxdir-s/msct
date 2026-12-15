@@ -128,8 +128,9 @@ goes back to the last gain, and the next gain starts it again without being coun
 is how the game scales its interface. The potion bar has a keyboard and a controller layout
 (`valobj.LayoutKeyboard`). In the overlay, `Layout` turns a card into a `Scene` of widgets.
 
-**left out**. Said of mesos that moved without being earned, at a money window or during a
-Pause: they are reported apart. A jump that no window explains is not earned either, but it is
+**left out**. Said of mesos that moved without being earned: at a money window (from its
+second look on), or while the session is paused or waits for anything but an idle pause. They
+are reported apart. A jump that no window explains is not earned either, but it is
 only a new start and is not added to what is reported. Code: `valobj.Snapshot.MesosLeftOut`,
 `MesoTracker.leaveOut`.
 

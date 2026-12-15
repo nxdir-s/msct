@@ -51,10 +51,11 @@ type Watch struct {
 }
 
 // NewWatch wires the four objects of one look, and the settings the engine
-// side applies: how long without EXP pauses the session, which window is the
-// game, and the area the EXP bar is read from. settings may be nil, for a
-// replay, which has none; CommandApplySettings then answers
-// *valobj.ErrNilDomain.
+// side applies: how long without EXP pauses the session, No Reset, whether
+// quick-slot items and throwing stars are counted and the items' prices,
+// which window is the game, and the area the EXP bar is read from. settings
+// may be nil, for a replay, which has none; CommandApplySettings then
+// answers *valobj.ErrNilDomain.
 func NewWatch(rules Rules, screen ports.Screen, session ports.Session, journal ports.Journal, board ports.Board, settings ports.Settings) *Watch {
 	return &Watch{rules: rules, screen: screen, session: session, journal: journal, board: board, settings: settings}
 }
@@ -297,8 +298,10 @@ func (w *Watch) reset() {
 
 // applySettings reads the stored settings again and applies what the engine
 // side owns of them: the seconds without EXP that pause the session, No
-// Reset, whether potions are counted and their prices, the application
-// whose window is the game, and the area the EXP bar is read from. The last two are applied only when they changed.
+// Reset, whether quick-slot items are counted and their prices, whether
+// throwing stars are counted, the application whose window is the game, and
+// the area the EXP bar is read from. The last two are applied only when
+// they changed.
 func (w *Watch) applySettings(ctx context.Context, now time.Time) error {
 	w.settingsAt = now
 

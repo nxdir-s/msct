@@ -45,9 +45,9 @@ What the rule does not say:
   so there they are `ScreenOption`, `SessionOption` and `DesktopOption`.
 - `config.Option` is the one option that returns an error, because reading an environment
   variable can fail.
-- An adapter built without something it needs says so with a typed error when it is used,
-  not with a panic: `sqlite.NewAdapter` without `WithPath` returns `*sqlite.ErrNoPath`, and
-  an inbound adapter without its domain object returns `*valobj.ErrNilDomain`.
+- An adapter built without something it needs says so with a typed error, not with a panic:
+  `sqlite.NewAdapter` without `WithPath` returns `*sqlite.ErrNoPath`, and an inbound adapter
+  without its domain object returns `*valobj.ErrNilDomain` when it is called.
 
 ## Typed errors
 
@@ -70,11 +70,13 @@ case errors.As(err, &noWindow):
 What the rule does not say:
 
 - An error is returned as a pointer (`&valobj.ErrNoWindow{}`) and matched as one
-  (`var noWindow *valobj.ErrNoWindow`). There is nothing to compare with `errors.Is`.
+  (`var noWindow *valobj.ErrNoWindow`). msct has no error of its own to compare with
+  `errors.Is`; that is used only for other packages' sentinels (`sql.ErrNoRows`,
+  `fs.ErrNotExist`, `ebiten.Termination`).
 - Where an error lives follows who shares it. The ones an adapter returns and the domain
   matches are in `valobj`; an asset that does not parse is `entity.ErrBadAsset`; an error
   that only one package returns stays in that package (`sqlite.ErrMigration`,
-  `engine.ErrStopped`, each tool's `ErrUsage`).
+  `engine.ErrStopped`, the `ErrUsage` of `tools/readframe` and of `tools/replay`).
 - The message is built by joining strings (`"asset " + e.Name + ": " + e.Err.Error()`),
   since `fmt.Errorf` is out.
 
@@ -84,7 +86,7 @@ Every error type is listed in [errors](../reference/errors.md).
 
 No reason is recorded for putting every tunable in one struct. What the plan records is why
 the values matter: "The thresholds only mean something if the Go maths matches OpenCV's",
-and its notes on each later fix to a reader say that the thresholds stayed as they were
+and its notes on Phase 2 and Phase 5 say that the thresholds stayed as they were
 ("All the thresholds are unchanged in `DefaultRules()`"). One struct with one
 `DefaultRules()` is the place where such a statement can be checked.
 
@@ -92,7 +94,11 @@ and its notes on each later fix to a reader say that the thresholds stayed as th
 // internal/core/domain/rules.go
 // Rules holds every tunable of the domain: each threshold a reader or a
 // tracker decides by is a field here, with the value production runs with in
-// DefaultRules. Every domain constructor takes its Rules first.
+// DefaultRules. Every domain constructor takes its Rules first. Phase 2 of
+// docs/plan.md filled in the EXP reader's, Phase 3 the tracker's, the
+// session's, the game window's and the screen's; later phases add theirs.
+// What the user may choose (entity.Settings) is bounded by entity's own
+// constants, which the overlay shares.
 type Rules struct {
 	Layout  LayoutRules
 	Finder  ExpFinderRules
@@ -169,7 +175,8 @@ fields are named and documented:
 // ObserveResult is what a Session reports after taking in one look.
 type ObserveResult struct {
 	// Accepted is true when the EXP tracker trusted the reading, and Note
-	// what it made of it.
+	// what it made of it. Note is ExpNoteNone when the look gave the
+	// tracker nothing to read.
 	Accepted bool
 	Note     ExpNote
 	// Counted is true when the reading moved the session's numbers.
@@ -184,10 +191,11 @@ which `ebiten.Game` fixes.
 
 ## Platform pairs and shims
 
-The reason is in [CLAUDE.md](../../CLAUDE.md) itself, under Commands: the stub side must
-compile, and `GOOS=linux go vet ./...` is the check. It follows from the GOOS trap
-([getting started](getting-started.md)): a build without cgo must still be a build, and must
-fail at run time with an error that says what is missing, not at link time.
+No reason is recorded as such. What [CLAUDE.md](../../CLAUDE.md) records, under Commands, is
+the check: the stub side must compile, and `GOOS=linux go vet ./...` compiles it. What the
+code shows, given the GOOS trap ([getting started](getting-started.md)): a build without cgo
+is still a build, and fails at run time with an error that says what is missing, not at link
+time.
 
 ```go
 // internal/adapters/quartz/windows_other.go

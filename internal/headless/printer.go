@@ -64,7 +64,7 @@ func (s Summary) String() string {
 // Printer is a ports.Watcher that passes every call on to the next one and,
 // after each look, writes what the Board then holds as one line:
 //
-//	time=12:00:01.500 status="Tracking · Lv 30" exp=68601 pct=71.68 level=30 gained=0 exp_hr=- exp_hr_5m=- to_level=- elapsed=0s detail="Tracking your EXP." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=-
+//	time=12:00:01.500 status="Tracking · Lv 30" exp=68601 pct=71.68 level=30 gained=0 exp_hr=- exp_hr_5m=- to_level=- elapsed=0s detail="Tracking your EXP." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=- map=- job=- party=- potion_cost=0 potions=- net=-
 //
 // time is the engine clock's time of the look. A number that is not known
 // yet is "-". A number worked out from a percentage alone (a bar that shows

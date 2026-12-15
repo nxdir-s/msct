@@ -27,10 +27,9 @@ error and exits with code 1 before it opens anything. The tools read none of the
   between two looks. Most parts of a look run on their own slower pace, in seconds, which the
   tick does not change: see [one look](../subsystems/one-look.md).
 - After it has read them msct logs one line, "config resolved", with the three values.
-- The comment on `config.Config.DataDir` (`config.go`, lines 72 to 74) says the folder holds
-  `overlay.log` and `frames/` as well. Nothing in `cmd/` or `internal/` creates either: the log
-  goes to standard output or standard error, and `frames/` is the tools' default output folder
-  under the working directory.
+- The data folder holds no log file and no pictures: the program's log goes to standard output
+  or standard error, and `frames/` is the tools' default output folder under the working
+  directory.
 - A data folder of your own is how to try msct without touching the owner's log:
   `MSCT_DATA_DIR=/some/folder task run`.
 
@@ -132,8 +131,7 @@ Flags may stand anywhere among the files. At least one file is needed.
 | `-vision` | bool | false | Read the map name and the class with macOS's Vision |
 | `-text-debug` | string | empty | Write the map's info box and the class word, as they are shown to Vision, into this folder |
 
-A bad command line is `*ErrUsage`, whose text ends with the usage line. That usage line does
-not list `-bands` or `-no-thin`; the flags exist all the same.
+A bad command line is `*ErrUsage`, whose text ends with the usage line.
 
 ### tools/replay
 
@@ -200,23 +198,23 @@ snapshot the look published. A look that published nothing prints nothing. The f
 | 4 | `pct` | Two decimals | `Percent` |
 | 5 | `level` | A whole number | `Level` |
 | 6 | `gained` | A whole number | `ExpGained` |
-| 7 | `exp_hr` | A whole number | `ExpPerHour` |
-| 8 | `exp_hr_5m` | A whole number | `ExpPerHourRecent` |
+| 7 | `exp_hr` | A whole number: the rate over the time counted | `ExpPerHour` |
+| 8 | `exp_hr_5m` | A whole number: the rate over the last five minutes | `ExpPerHourRecent` |
 | 9 | `to_level` | A Go duration, rounded to the second | `ToLevel` |
 | 10 | `elapsed` | A Go duration, rounded to 100 ms | `Elapsed` |
 | 11 | `detail` | Quoted text. A line break in it is written `\n` | `Detail` |
 | 12 | `mesos` | A whole number | `Mesos` |
 | 13 | `mesos_gained` | A whole number | `MesosGained` |
-| 14 | `mesos_hr` | A whole number | `MesosPerHour` |
-| 15 | `mesos_hr_5m` | A whole number | `MesosPerHourRecent` |
-| 16 | `mesos_left_out` | `+in/-out` | `MesosLeftIn`, `MesosLeftOut` |
+| 14 | `mesos_hr` | A whole number: the rate over the session | `MesosPerHour` |
+| 15 | `mesos_hr_5m` | A whole number: the rate over the last five minutes | `MesosPerHourRecent` |
+| 16 | `mesos_left_out` | `+in/-out`: mesos received and spent without being earned | `MesosLeftIn`, `MesosLeftOut` |
 | 17 | `window` | `shop`, `storage` or `trade` | `Window` |
 | 18 | `map` | Quoted text | `Map` |
 | 19 | `job` | Quoted text | `Job` |
 | 20 | `party` | A whole number | `Party` |
 | 21 | `potion_cost` | A whole number | `PotionCost` |
 | 22 | `potions` | Quoted text: `"Item xN, Item xN"` | `Potions` |
-| 23 | `net` | A whole number, which may be negative | `Net` |
+| 23 | `net` | A whole number, which may be negative: the mesos earned less the cost of the priced items used, and the mesos earned alone while none was or items are not counted | `Net` |
 
 Two marks:
 
@@ -227,6 +225,10 @@ Two marks:
 
 `~` is the overlay's "≈" in plain ASCII. The flags behind both marks are in
 [the data model](data-model.md).
+
+After 15 seconds without an EXP gain (the stored "pause after" setting; in a replay
+`Rules.Session.GapSeconds`) the session pauses and takes that time back: `elapsed` goes
+back to the last gain. The next gain starts it again.
 
 A first look, a look after the level was found, and the last look, from
 `testdata/replay/session-1x`:
@@ -254,9 +256,6 @@ with items used (`testdata/replay/party-potions-1x` with
 time=12:00:07.500 status="Tracking · Lv 30" exp=~95126 pct=99.40 level=30 gained=~383 exp_hr=- exp_hr_5m=- to_level=- elapsed=7.5s detail="Tracking your EXP. Estimated from the % (the bar shows no number; your level was read from the badge)." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=- map=- job=- party=1 potion_cost=0 potions=- net=-
 time=12:07:30.000 status="Tracking · Lv 30" exp=64400 pct=67.29 level=30 gained=4300 exp_hr=36000 exp_hr_5m=36000 to_level=52m10s elapsed=7m10s detail="Tracking your EXP.\nCan't see the party list: party size kept at 3." mesos=- mesos_gained=0 mesos_hr=- mesos_hr_5m=- mesos_left_out=+0/-0 window=- map=- job=- party=~3 potion_cost=156 potions="Blue Potion x5, Red Potion x8" net=-
 ```
-
-The sample lines in the comments of `cmd/msct/main.go` (line 35) and
-`internal/headless/printer.go` (line 67) stop at `window=-`. The real line goes on to `net`.
 
 ## The summary line
 

@@ -282,8 +282,9 @@ alone, first thing and last thing.
 In brief: `modernc.org/sqlite`, a pure Go driver, so there is no cgo, no shim and no platform
 pair. The file is in WAL mode with a busy timeout (`DefaultBusyTimeout`, 5 s). There is **one
 write connection**, whose transactions begin with `BEGIN IMMEDIATE`, and a small pool of read
-connections (`readers`, 4). Two goroutines write: the engine (log lines) and the UI
-(settings). With one connection their writes queue behind each other in Go instead of meeting
+connections (`readers`, 4). More than one goroutine writes: the engine (log lines), and the
+overlay's game loop and the hotkey goroutine (settings). With one connection their writes
+queue behind each other in Go instead of meeting
 `SQLITE_BUSY` in the file (`TestTwoGoroutinesWritingAtOnce`), and reads never wait for a
 write.
 
@@ -414,7 +415,7 @@ they are carried here as recorded.
 | Capture | ScreenCaptureKit at `SCCaptureResolutionBest`, 2732x1592 pixels for 1366x796 points (exactly 2.0 x 2.0, nothing resampled), sRGB, BGRA, the system's own bytes; no cursor, no shadow margin, nothing that sits above the game |
 | Capture time | median 17 ms, worst 21 ms of 20 (first one about 65 ms, which includes finding the window) |
 | Plain CLI | `doctor` and `capture` need no `NSApplication` and no run loop |
-| Idle overlay | about 3.6% of one core (0.54 s of CPU in 15 s); Ebitengine runs its loop at 60 Hz even when nothing is drawn. Since the overlay learnt to idle, it runs only when woken, a few times a second: 0.5 to 1.2% |
+| Idle overlay | about 3.6% of one core (0.54 s of CPU in 15 s); Ebitengine runs its loop at 60 Hz even when nothing is drawn. Since Phase 9 an idle overlay runs only when woken, a few times a second: 0.5 to 1.2% |
 | Overlay window | layer 27 when the game is on 26, on every Space, regular or accessory |
 | Vision | the class name of every `status_gh*` fixture at 36, 48 and 60 px; a live map name from a 15 px line at all three sizes |
 | While another app is in front | the client's window is listed as not on screen, and is still captured, animating |

@@ -67,7 +67,7 @@ These are the errors the domain and the adapters share. All are in package `valo
 | `ErrUnclear` | `Part` | A part is on screen but could not be read with certainty | `Screen`, as `Reading.ExpErr` with `LookUnclear` (`Part` is `"exp"`) | `Session`: "Found the EXP bar, but can't read its numbers clearly." The look waits for the next frame |
 | `ErrPartFailed` | `Part`, `Err`, `Detail`, `Stack` | A reader part panicked or broke. Unwraps to `Err` | `Screen` (`guardPart`, `textFailed`), as `Reading.ExpErr` or in `Reading.PartErrs` | The part rests for `ScreenRules.PartPauseSeconds`, the rest of the look carries on. `Watch.HandleLook` returns the first one, so the log has it. `Stack` is for the log and not part of `Error()` |
 | `ErrNoSetting` | `Key` | A settings key with no stored value | `Database.GetSetting` | `Settings.Load` keeps the field's default. `Journal` takes it as "no backup made today" |
-| `ErrUnsupported` | `Feature` | This build does not have the feature | The `!darwin \|\| !cgo` side of every platform pair; `TextReader` without a recognizer; the hotkeys without a window server session | The hotkeys report `HotkeyStatus.Supported` false and the overlay says so. `cmd/msct` logs "no hotkeys" and goes on |
+| `ErrUnsupported` | `Feature` | This build does not have the feature | The `!darwin \|\| !cgo` side of every platform pair; `adapters/lockfile` off Unix (inside `*lockfile.ErrLock`); `TextReader` without a recognizer; the hotkeys without a window server session | The hotkeys report `HotkeyStatus.Supported` false and the overlay says so. `cmd/msct` logs "no hotkeys" and goes on |
 | `ErrTimeout` | `Op`, `After` | The system did not answer in time | `Capture.Window`, `TextRecognizer.ReadLines` (Vision), a hotkey registration | A capture: `StateAlert`, "Can't read the screen", and the log. Text: `TextReader` wraps it in `*ErrTextFailed`. A hotkey: kept and asked for again at the next look |
 | `ErrPlatform` | `Op`, `Code`, `Detail` | A system call failed for a reason the domain has no better name for | quartz, ScreenCaptureKit, Vision, AppKit, Carbon | From a look: `StateAlert`, "Can't read the screen", and the log. From the overlay window: a warning in the log |
 | `ErrNilDomain` | `Domain` | An inbound adapter was asked to work without the object it drives: the composition root did not wire it | `adapters/api`, `adapters/watcher`, `adapters/carbon`, `Watch` (`CommandApplySettings` without `Settings`), `overlay.Run` | A wiring mistake. It goes to the log; `tools/replay` wires no `Settings` on purpose and sends no such command |
@@ -122,7 +122,7 @@ An error only one package returns lives in that package.
 | `ErrUnknownAction` | `adapters/carbon` | `Action` | A hotkey press for an action msct does not have |
 | `ErrTaken` | `adapters/carbon` | `Key` | A hotkey another application has registered already. The action is listed in `HotkeyStatus.Failed` |
 | `ErrRunning` | `adapters/lockfile` | `PID`, `Path` | Another copy of msct holds the lock. `cmd/msct` says "msct is already running", in an alert too unless `-headless` |
-| `ErrLock` | `adapters/lockfile` | `Op`, `Path`, `Err` | The lock file could not be opened, locked or written. Unwraps |
+| `ErrLock` | `adapters/lockfile` | `Op`, `Path`, `Err` | The lock file could not be opened, locked, written, unlocked or closed. Unwraps |
 | `ErrNoFrames` | `adapters/replay` | `Dir` | A folder without a single frame to replay |
 | `ErrRead` | `adapters/replay` | `Path`, `Err` | A folder or a picture that could not be read. Unwraps |
 | `ErrFile` | `adapters/textfile` | `Path`, `Err` | An answers file that could not be read, understood or written. Unwraps |
@@ -145,9 +145,7 @@ code 1.
 | `ErrWrite`, `ErrRead` | `tools/internal/frames` | `Path`, `Err` | A PNG that could not be written or read. Both unwrap |
 | `ErrOpen`, `ErrBadNpy`, `ErrUnsupportedArray`, `ErrWrite` | `tools/npz2png` | unexported | An `.npz` or one of its arrays that could not be read, parsed, converted or written |
 
-Two usage lines are out of date. `ErrUsage.Error()` in `tools/readframe/main.go` (line 100)
-does not list `-bands` or `-no-thin`, and the usage in that file's head comment (line 5) does
-not list `-no-thin`. The flags themselves are in [configuration](configuration.md).
+The flags the two usage lines list are in [configuration](configuration.md).
 
 ## Where a new error goes
 

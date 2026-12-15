@@ -60,7 +60,7 @@ of this, `Watch` writes the look's own problem over the state when a look had no
 game and a minimised game are `StateWaiting`, no permission and a failed capture `StateAlert`
 ([one look](one-look.md)). The numbers underneath are untouched.
 
-Two flags of the snapshot say more than the state does. `Snapshot.Started` is true from Start
+One flag of the snapshot says more than the state does. `Snapshot.Started` is true from Start
 to Pause, also while the session waits by itself, which is why the button then says Pause and
 not Start. Inside, that is the field `on`, and `waiting` holds the reason: `waitIdle`,
 `waitMap` or `waitBlind`.
@@ -75,7 +75,7 @@ not Start. Inside, that is the field `on`, and `waiting` holds the reason: `wait
 - **`Pause(now)`** stops the stopwatch until the next Start, and tells the mesos and potion
   trackers, because a trip to town may follow ([mesos](mesos.md)).
 - **`Reset()`** clears the numbers, the level, what is known of the character, the map the
-  numbers are for and every note, puts the party size back to unread, and switches "Log this
+  numbers are for and every note but the one about a switch just thrown, puts the party size back to unread, and switches "Log this
   run" back on. What
   the settings gave stays: the gap, "No Reset", the potion and star switches and the prices.
   `Watch.reset` also restarts the journal's clock and makes the screen forget every place and

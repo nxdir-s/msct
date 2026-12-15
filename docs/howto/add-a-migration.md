@@ -58,7 +58,7 @@ migration, and a schema change goes into it.
    ```
 
    and a sentence to the file's header comment saying what they hold. Every column there is
-   `NOT NULL` with a `DEFAULT`.
+   `NOT NULL`, and every one but `id`, `date` and `map` has a `DEFAULT`.
 2. **Update the schema test.** `TestSchemaIsAtVersionOne` in `entries_test.go` asks
    `pragma_table_info('entries')` for the columns by name; d60bae1 added the check for
    `stars` and `star_seconds`.

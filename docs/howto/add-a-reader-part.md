@@ -143,9 +143,9 @@ sqlite schema test (step 12), `TestEmbeddedFiles` (step 4).
   (`potionicon.go`). d60bae1 first pinned the old behaviour: `TestPotionIconsAreUnchanged`
   compares every recorded potion print with `testdata/golden/potion_icons.json`. Pin before
   you share.
-- **A second user of a rule.** `MesosRules.LineWidths` became the two named constants
-  `inventoryLineWidth` and `shopLineWidth`, because the stars part must know which box is
-  the inventory's (`TestScreenReadsNoStarsBesideTheShopBox`).
+- **A second user of a rule.** The two values of `MesosRules.LineWidths` became the named
+  constants `inventoryLineWidth` and `shopLineWidth` (in `rules_stars.go`), because the stars
+  part must know which box is the inventory's (`TestScreenReadsNoStarsBesideTheShopBox`).
 - **A base that expires.** A stretch of the log counts from a base look (`star0`). At first
   the base was dropped when it was older than a limit, so stars thrown while the inventory
   was closed were lost at the next stretch. ebfb581 changed `Journal.write` to carry the
