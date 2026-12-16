@@ -77,8 +77,8 @@ a thin inbound adapter: it hands the call to `Watch.HandleLook` and holds no sta
 ## Which window is the game
 
 One rule decides, `valobj.WindowMatch`, and one port applies it, `ports.Windows.Find`
-(`adapters/quartz/match.go`). Production starts with `valobj.DefaultWindowMatch()`, held in
-`Rules.Window.Match`:
+(`internal/windowmatch/match.go`, which `adapters/quartz` calls). Production starts with
+`valobj.DefaultWindowMatch()`, held in `Rules.Window.Match`:
 
 - A window on a layer below zero, a window of msct itself and one smaller than 100 x 100
   points (`MinWidth`, `MinHeight`) are never the game. Neither is a window whose owner is on

@@ -9,8 +9,9 @@ import (
 )
 
 // Windows lists the desktop's windows and answers for the Screen Recording
-// permission. adapters/quartz implements it on macOS, adapters/replay from a
-// folder of pictures.
+// permission. adapters/quartz implements it on macOS, adapters/win32 on
+// Windows (where a window's frame is its client area), adapters/replay from
+// a folder of pictures.
 type Windows interface {
 	// List returns every window, minimised and hidden ones included
 	// (their OnScreen is false).
@@ -36,21 +37,23 @@ type Windows interface {
 }
 
 // Capture takes a picture of one window alone: without the windows above it,
-// without the cursor and without a shadow, in sRGB. The Frame is the whole
-// window, title bar included; domain.GameWindow crops it to the client area.
-// adapters/screencapturekit implements it on macOS, adapters/replay from a
-// folder of pictures.
+// without the cursor and without a shadow, in sRGB. The Frame is the window
+// as ports.Windows reports its frame: the whole window, title bar included,
+// on macOS (domain.GameWindow crops it to the client area), and the client
+// area on Windows. adapters/screencapturekit implements it on macOS,
+// adapters/gdi on Windows, adapters/replay from a folder of pictures.
 type Capture interface {
 	// Window returns *valobj.ErrNoPermission without the Screen Recording
 	// permission, *valobj.ErrNoWindow when id is gone, *valobj.ErrTimeout
 	// when the system does not answer and *valobj.ErrPlatform when it
-	// refuses for another reason. Frame.Scale says how many pixels the
+	// refuses for another reason (on Windows also for a minimised window,
+	// which gives no picture). Frame.Scale says how many pixels the
 	// picture has per point of the window.
 	Window(ctx context.Context, id uint32) (*valobj.Frame, error)
 }
 
 // TextRecognizer reads free text from pictures. adapters/vision implements
-// it on macOS.
+// it on macOS, adapters/winocr on Windows.
 type TextRecognizer interface {
 	// ReadLines returns one string per image, in order, empty where
 	// nothing was read.

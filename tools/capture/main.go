@@ -1,7 +1,13 @@
 // Command capture harvests frames of the game window for the readers'
-// tests: one PNG of the whole window every interval, named by time.
+// tests: one PNG of the window every interval, named by time. It takes them
+// as msct does on this system: the whole window through ScreenCaptureKit on
+// macOS (platform_mac.go), the client area through GDI on Windows
+// (platform_windows.go).
 //
 //	GOOS=darwin go run ./tools/capture [-o DIR] [-every 1.5s] [-n N] [-resolution best|nominal] [-window ID]
+//	go run ./tools/capture [-o DIR] [-every 1.5s] [-n N] [-window ID]   (on Windows)
+//
+// -resolution is macOS only, and says so on Windows.
 //
 // The frames show character and player names. DIR defaults to ./frames,
 // which is git-ignored; black out the name strips before a frame becomes a
@@ -19,9 +25,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nxdir-s/msct/internal/adapters/quartz"
-	"github.com/nxdir-s/msct/internal/adapters/screencapturekit"
-	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/core/domain"
+	"github.com/nxdir-s/msct/internal/platformrules"
 	"github.com/nxdir-s/msct/internal/ports"
 	"github.com/nxdir-s/msct/tools/internal/frames"
 )
@@ -36,17 +41,43 @@ func (e *ErrBadFlag) Error() string {
 	return "unknown value '" + e.Value + "' for -" + e.Flag
 }
 
+// settings are what the system's capture is made with: the flags that are
+// not the same everywhere.
+type settings struct {
+	// resolution is -resolution, and resolutionGiven whether the command
+	// line set it.
+	resolution      string
+	resolutionGiven bool
+}
+
+// platform is what the tool takes from the system: the window list and the
+// capture msct uses there, and what closes them. newPlatform builds it, in
+// one file per system.
+type platform struct {
+	windows ports.Windows
+	capture ports.Capture
+	close   func() error
+}
+
 func main() {
 	out := flag.String("o", "frames", "folder to write the PNGs to")
 	every := flag.Duration("every", 1500*time.Millisecond, "time between two frames")
 	count := flag.Int("n", 20, "number of frames to take (0: until interrupted)")
-	resolution := flag.String("resolution", "best", "best (the display's backing pixels) or nominal (one pixel per point)")
+	resolution := flag.String("resolution", "best", "macOS only: best (the display's backing pixels) or nominal (one pixel per point)")
 	window := flag.Uint("window", 0, "window id to capture instead of the one the rule picks")
 	flag.Parse()
 
+	set := &settings{resolution: *resolution}
+
+	flag.Visit(func(f *flag.Flag) {
+		if f.Name == "resolution" {
+			set.resolutionGiven = true
+		}
+	})
+
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 
-	err := run(ctx, *out, *every, *count, *resolution, uint32(*window))
+	err := run(ctx, *out, *every, *count, set, uint32(*window))
 
 	cancel()
 
@@ -56,20 +87,18 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, dir string, every time.Duration, count int, resolution string, id uint32) (err error) {
+func run(ctx context.Context, dir string, every time.Duration, count int, set *settings, id uint32) (err error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 
-	res, err := parseResolution(resolution)
+	plat, err := newPlatform(logger, set)
 	if err != nil {
 		return err
 	}
 
-	shooter := screencapturekit.NewAdapter(logger, screencapturekit.WithResolution(res))
-
 	// A close that fails is the error when nothing else failed, and is
 	// logged when something did.
 	defer func() {
-		closeErr := shooter.Close()
+		closeErr := plat.close()
 		if closeErr == nil {
 			return
 		}
@@ -83,11 +112,11 @@ func run(ctx context.Context, dir string, every time.Duration, count int, resolu
 		logger.WarnContext(ctx, "closing the capture failed", slog.String("error", closeErr.Error()))
 	}()
 
-	var windows ports.Windows = quartz.NewAdapter(logger)
-	var capture ports.Capture = shooter
+	var windows ports.Windows = plat.windows
+	var capture ports.Capture = plat.capture
 
-	match := valobj.DefaultWindowMatch()
-	match.ID = id
+	// The rule msct itself starts with on this system.
+	match := domain.GameRule(platformrules.Adjust(domain.DefaultRules()), "", id)
 
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
@@ -124,15 +153,4 @@ func run(ctx context.Context, dir string, every time.Duration, count int, resolu
 	}
 
 	return nil
-}
-
-func parseResolution(name string) (screencapturekit.Resolution, error) {
-	switch name {
-	case "nominal":
-		return screencapturekit.ResolutionNominal, nil
-	case "best":
-		return screencapturekit.ResolutionBest, nil
-	default:
-		return 0, &ErrBadFlag{Flag: "resolution", Value: name}
-	}
 }

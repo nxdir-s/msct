@@ -211,15 +211,27 @@ func listWindows(bool) ([]entity.Window, error) {
 What the rule does not say:
 
 - The pair is as small as it can be: only the calls into the system are in it, and what
-  decides is plain Go without a build tag. In `adapters/quartz` the matching rule
-  (`match.go`) is plain Go and `windows.go` is the pair. `adapters/carbon` says it in its
-  `doc.go`: "What decides is plain Go and is tested with fakes", and only the registering
-  itself is `hotkeys_darwin.go` and `hotkeys_other.go`.
+  decides is plain Go without a build tag. What both systems need is not in an adapter at
+  all (Phase 17): the game window rule is `internal/windowmatch`, which `adapters/quartz`
+  calls around its pair `windows.go`; the hotkeys' gate and actions are `internal/hotkeys`,
+  and `adapters/carbon` keeps only its key codes and the registering itself,
+  `hotkeys_darwin.go` and `hotkeys_other.go`; `adapters/winhotkey` is the same on Windows,
+  with its registrar's thread in plain Go and `hotkeys_windows.go` the system calls alone.
 - The stub side has tests of its own (`windows_other_test.go`,
   `TestEveryCallIsUnsupportedHere`), which the Linux vet compiles.
 - The file names vary where the split is not darwin against the rest: `adapters/lockfile`
-  has `lock_unix.go` and `lock_other.go` under `unix` and `!unix`, because `flock` is
-  Unix's, not macOS's alone.
+  has three sides, `lock_unix.go` (`unix`), `lock_windows.go` (`windows`) and
+  `lock_other.go` (`!unix && !windows`), because `flock` is Unix's, not macOS's alone, and
+  Windows has `LockFileEx`.
+- A Windows adapter (Phases 18 to 25) is pure Go with no cgo: `x_windows.go` under
+  `//go:build windows` and `x_other.go` under `//go:build !windows`, returning
+  `*valobj.ErrUnsupported`. The decisions live in untagged Go behind a small interface,
+  tested on the Mac with fakes. The third result of `LazyProc.Call` is never nil and is
+  never tested against nil: one helper per package turns `(r1, errno)` into a typed error.
+  Each `windows.NewCallback` is made once, in a constructor, and DLL and proc handles are
+  struct fields. `internal/platformrules` is such a pair outside the adapters
+  (`adjust_windows.go`, `adjust_other.go`). `GOOS=windows go vet ./...`, part of
+  `task check`, compiles that side.
 - A shim is a C header and an Objective-C file. The header is the whole surface Go sees:
   plain C types and result codes (`MSCT_SHOT_OK`, `MSCT_SHOT_NO_PERMISSION`), which the Go
   side turns into typed errors. No reason is recorded for one shim per adapter instead of a

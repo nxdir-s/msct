@@ -8,7 +8,8 @@ in order.
 Source: commit 28915e6 ("feat: save to log"), which added `CommandSaveLog`, its button and
 its hotkey; `internal/core/valobj/command.go`, `internal/ports/primary.go`,
 `internal/adapters/api/adapter.go`, `internal/core/domain/watch.go`,
-`internal/core/entity/settings.go`, `internal/adapters/carbon/actions.go`,
+`internal/core/entity/settings.go`, `internal/hotkeys/actions.go` (in
+`internal/adapters/carbon/actions.go` until Phase 17),
 `internal/overlay` (`layout.go`, `card.go`, `logpanel.go`, `ui.go`, `hotkeys.go`),
 `tools/shot/fake.go`.
 
@@ -79,13 +80,13 @@ flowchart LR
      `"save_log"`), its place in `HotkeyActions()`, which is the order Settings shows them
      in, and its key in `DefaultHotkeys()`. An empty string means no key, as `HotkeyNoReset`
      has.
-   - `internal/adapters/carbon/actions.go`: a `case` in `do`
+   - `internal/hotkeys/actions.go`: a `case` in `do`
      (`case entity.HotkeySave: return api.SaveLog(ctx)`). An action without a case is
-     `*ErrUnknownAction`.
+     `*hotkeys.ErrUnknownAction`. Every system's hotkey adapter shares it.
    - `internal/overlay/hotkeys.go`: its name in `hotkeyName` ("Save to log"). The Settings
      panel builds its rows from `HotkeyActions()`, so the row appears by itself.
-   - Tests: `TestWhatAPressDoes` and `TestBindings` in `carbon/actions_test.go`, the key
-     lists in `carbon/gate_test.go`, `overlay/hotkeys_test.go`.
+   - Tests: `TestWhatAPressDoes` and `TestBindings` in `internal/hotkeys/actions_test.go`,
+     the key lists in `internal/hotkeys/gate_test.go`, `overlay/hotkeys_test.go`.
 10. **The pictures.** `tools/shot/fake.go` got two Snapshots (`savedToLog`, `saveRefused`)
     and `tools/shot/main.go` nine scenes at the end of `scenes()`, numbered 52 to 60.
 11. **The documents.** The command's row in the table of
@@ -95,13 +96,13 @@ flowchart LR
 ## Checks
 
 ```
-task build && task vet && task test && task fmt && task arch
-GOOS=linux go vet ./...
+task check
 GOOS=darwin go run ./tools/shot -offscreen
 ```
 
-The Linux vet matters here: `adapters/carbon` is a platform pair, and `actions.go` is on
-the side that builds everywhere.
+`task check` runs build, vet, test, fmt and arch, the Linux and Windows vets and the amd64
+tests. The cross vets matter here: `internal/hotkeys/actions.go` is plain Go that builds on
+every system, beside the platform pairs of `adapters/carbon` and `adapters/winhotkey`.
 
 A command that changes what is counted or logged should also be run on a drawn session.
 28915e6 gave `tools/replay` the flag `-save-at`, which runs the command at a given second

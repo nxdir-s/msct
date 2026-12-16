@@ -1,13 +1,15 @@
 # What each phase built
 
-msct was built in the numbered phases of [the build plan](plan.md), Phase 0 to Phase 16. This
+msct was built in the numbered phases of [the build plan](plan.md), Phase 0 to Phase 24. This
 page says, phase by phase, what each one left in the repository. It is for a reader who meets
 "Phase 7" in a comment or in the plan and wants to know what that was, and it is the one page
 of the documentation where phase numbers organise the text.
 
 Source: [plan.md](plan.md) (what each phase set out to do), the code as it is now (what is
 there), and `git log` for Phases 12 to 16. The first commit, 4b6ada3, holds Phases 0 to 11
-together, so the repository's history does not tell them apart.
+together, so the repository's history does not tell them apart. Phases 17 to 24, the Windows
+port, are not committed yet: they stand in the working tree, and their sections say
+"uncommitted" where a commit would be named.
 
 The plan is history: its sketches are first cuts, and where it and the code differ the code
 holds. How a thing works now is on the subsystem pages, which the sections below link to;
@@ -177,6 +179,77 @@ shipped table that may be priced. `PotionBar` reads the count of every counted i
 "potions" to "items" ("QUICK SLOT ITEMS", "Items used: "); the stored keys, the headless
 fields and the Go names kept "potion". See "Items on the quick slots" in
 [party and items](subsystems/party-and-items.md).
+
+## Phase 17: Ground work for Windows
+
+Uncommitted. The owner decided that msct runs natively on Windows (2026-12-16); this phase
+changed nothing on macOS and made room. The plain Go both systems need moved out of the macOS
+adapters into three packages that are not adapters: `internal/hotkeys` (the `Gate`,
+`Registrar`, `ErrTaken`, `ErrUnknownAction` and the actions, from `carbon`, which became a
+thin wrapper), `internal/windowmatch` (`Candidate`, `Pick`, `Explain`, from `quartz`) and
+`internal/platformrules` (`Adjust`, which sets `Window.MaxTitleBar` to 0 on Windows). Also
+`adapters/lockfile`'s `lock_windows.go` (`LockFileEx` far past the content), `cmd/msct`'s
+`platform.go` and `platform_mac.go` (one `platform` per system, `alert` beside it), the
+tasks `build:windows`, `vet:windows`, `vet:linux`, `test:amd64` and `check`, `tools/arch.sh`
+run for both systems with a fifth check, `golang.org/x/sys` as a direct dependency, the
+manual `.github/workflows/windows.yml`, and two tests that failed on amd64 made to hold
+there. See [conventions](guides/conventions.md) and "Platform pairs" in
+[adapters](subsystems/adapters.md#platform-pairs-and-the-shim).
+
+## Phase 18: `adapters/win32`, the window list
+
+Uncommitted. `ports.Windows` on Windows: `EnumWindows`, client areas as frames, Ebitengine's
+points per display (`points.go`), the owner from the program's version resource, the
+foreground window, per-monitor DPI awareness, and `Candidates`, `DisplayScale` and
+`Describe` for `tools/doctor`; and `internal/wintest`, a real window for the Windows-only
+tests. See [win32](subsystems/adapters.md#win32).
+
+## Phase 19: The overlay's window on Windows
+
+Uncommitted. `win32` became `ports.OverlayWindow` (the process's `GLFW30` window,
+`HWND_TOPMOST`, `WS_EX_TOOLWINDOW`, `Place` read back and retried), `ports.Clipboard`
+(`CF_UNICODETEXT`), `ports.Opener` (Explorer) and the alert (`MessageBoxTimeoutW`). The
+overlay's shell builds for Windows, with `SkipTaskbar`, a per-system smoke test that skips
+without OpenGL 3.2, and `overlay.WithOptionKeyName("Alt")`. See "On Windows" in
+[the overlay](subsystems/overlay.md#on-windows).
+
+## Phase 20: `adapters/gdi`, the capture
+
+Uncommitted. `ports.Capture` on Windows: `PrintWindow` of the client area into a DIB, in the
+window's own DPI awareness, alpha set to 255, a minimised window refused without a call, and
+a timeout. See [gdi](subsystems/adapters.md#gdi).
+
+## Phase 21: `adapters/winhotkey`, the hotkeys
+
+Uncommitted. The global hotkeys on Windows behind the same `hotkeys.Gate`: `RegisterHotKey`
+with `MOD_NOREPEAT` on one locked thread that owns its message queue, woken by
+`PostThreadMessageW`. See [winhotkey](subsystems/adapters.md#winhotkey).
+
+## Phase 22: `adapters/winocr`, the text
+
+Uncommitted. `ports.TextRecognizer` on Windows: Windows.Media.Ocr through hand-bound WinRT
+(no go-ole, no cgo), en-US first and then the user's languages, the picture handed over as a
+`SoftwareBitmap`, the async result polled with a timeout. Some IIDs and vtable slots are
+marked `UNVERIFIED` in `com.go`. See [winocr](subsystems/adapters.md#winocr).
+
+## Phase 23: The Windows wiring, tools and console
+
+Uncommitted. `cmd/msct/platform_windows.go` wires `win32`, `gdi`, `winocr` and `winhotkey`;
+`console.go` and `console_windows.go` give a GUI `msct.exe` the console of the terminal it
+was started from; `tools/doctor` and `tools/capture` gained a Windows side. See "Per system"
+and "The console on Windows" in [the engine](subsystems/engine.md#per-system) and "On
+Windows" in [dev tools](guides/dev-tools.md#on-windows).
+
+## Phase 24: `task exe`, the icon and the docs
+
+Uncommitted. `tools/winres`, msct's own resource tool: a multi-size `.ico` from PNGs, a
+`VS_VERSIONINFO`, and an amd64 COFF `.syso` with the icon, the version and the manifest,
+plus `-check`, which reads them back out of a linked exe. `packaging/windows/msct.exe.manifest`
+and the checked-in `packaging/icon/msct.ico`; the tasks `exe` (amd64, `-H=windowsgui`, the
+`.syso` removed afterwards) and `ico`; `*.syso` and `*.exe` git-ignored; the workflow builds
+and checks the exe too. The documents now describe msct on Windows, with a table of what is
+unverified there. See [dev tools](guides/dev-tools.md#toolswinres) and "Windows" in
+[adapters](subsystems/adapters.md#windows).
 
 ## Between the phases
 

@@ -7,10 +7,11 @@ import (
 	"time"
 
 	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/hotkeys"
 )
 
 // newCarbon answers that there are no hotkeys here.
-func newCarbon(*slog.Logger) (registrar, error) {
+func newCarbon(*slog.Logger) (hotkeys.Registrar, error) {
 	return nil, &valobj.ErrUnsupported{Feature: "hotkeys"}
 }
 

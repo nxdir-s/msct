@@ -19,9 +19,9 @@ Decisions already made with the owner:
 | Existing code | Delete `cmd/ internal/ docs/ go.mod go.sum` with **no copy** (it is untracked, so this is permanent) |
 | Architecture | Hexagonal, without `core/service` (its work lives in the domain) |
 | Display | Native overlay window only, no TUI |
-| Platform | macOS first; a Windows backend later is new adapters, nothing else |
+| Platform | macOS first; Windows next (Phases 17 to 25): new pure-Go adapters, shared plain-Go packages moved out of the macOS adapters, and per-system wiring |
 | GUI toolkit | Ebitengine |
-| Text OCR (map name, class) | Apple Vision |
+| Text OCR (map name, class) | Apple Vision on macOS; Windows.Media.Ocr on Windows (Phase 22) |
 | Readers | EXP (number and %-only bars with the level badge), mesos, map name + per-map log, party size, potions |
 
 Out of scope, each with what the user loses:
@@ -33,7 +33,8 @@ Out of scope, each with what the user loses:
 - Shadow mode (two readers compared side by side) and the legacy template readers for EXP
   digits and mesos (`digits.npz`, learned mesos digits). Effect: no second opinion when the
   font-drawing reader is unsure; it waits instead.
-- Tesseract, and a Windows backend.
+- Tesseract. Text is read by Apple Vision on macOS and Windows.Media.Ocr on Windows
+  (Phase 22).
 
 ## Facts the plan rests on
 
@@ -1691,6 +1692,367 @@ the log line lists "Pet Food x1"), and use a Return Scroll from a quick slot whi
 
 ---
 
+## The Windows port (Phases 17 to 25)
+
+**Owner decision (2026-12-16): msct runs natively on Windows.** Until now msct is macOS
+only: every platform adapter is a `darwin && cgo` pair whose other side returns
+`ErrUnsupported`, and `cmd/msct/main.go` names the macOS adapters directly. The core, the
+engine, the overlay and the API are plain Go (`docs/subsystems/adapters.md`, "A Windows
+backend"), so the port is new adapters plus wiring, and nothing in the core changes but one
+rule (`Window.MaxTitleBar`, Phase 17). The plan was reviewed adversarially (verdict:
+revise); all 13 findings are folded into the phases below.
+
+Owner decisions:
+
+- **Cross-compile only.** Nobody runs msct on Windows during this work. The Windows code is
+  pure Go (`golang.org/x/sys/windows`, syscalls, hand-written COM vtables), with no cgo,
+  built and vetted from the Mac with `GOOS=windows`. The checks against a real system are
+  Windows-only tests, which skip without a desktop and run in a CI workflow, and
+  `tools/doctor`, which the owner runs later.
+- **Text OCR: Windows.Media.Ocr**, through hand-bound WinRT (no go-ole).
+- **Layout: new Windows packages** named after the Windows API (`win32`, `gdi`, `winocr`,
+  `winhotkey`, and `graphicscapture` if Phase 25 is needed). The plain-Go logic the macOS
+  adapters hold today moves out into `internal/hotkeys`, `internal/windowmatch` and
+  `internal/platformrules`, which are not adapters. `cmd/msct` gets one wiring file per
+  system.
+- **Extra scope:** `tools/doctor` and `tools/capture` run on Windows; `task exe` builds the
+  exe with an icon and version information and no console window; a GitHub Actions workflow
+  for Windows is written (never pushed by an agent).
+- **The resources** (`.syso`) come from an in-repo `tools/winres`; nothing downloaded is run.
+- **The data folder** stays `os.UserConfigDir()`, which is `%AppData%\msct` on Windows. No
+  config change.
+- **`task exe` builds amd64 only.** arm64 is still vetted.
+- **The CI workflow is manual only** (`workflow_dispatch`) and installs nothing on the
+  runner. The OCR test skips when the en-US language pack is missing.
+
+Facts checked against the source before the plan was written:
+
+- **Ebitengine v2.10.7 on Windows:** it makes the process per-monitor DPI aware (v2) when
+  GLFW starts; a transparent window runs on OpenGL 3.2, not DirectX; `SetWindowFloating` is
+  `HWND_TOPMOST`; mouse passthrough is `WS_EX_TRANSPARENT|WS_EX_LAYERED`; `InitUnfocused`
+  shows the window with `SW_SHOWNA`; `RunGameOptions.SkipTaskbar` exists (Windows only); the
+  window's position is the monitor's origin in pixels plus round(DIP × scale); the window
+  class is `GLFW30`, and GLFW's helper window is titled `GLFW message window`; `hideconsole`
+  is blank-imported.
+- `GOOS=windows go build ./...` and `GOOS=windows go vet ./...` already pass: every macOS
+  adapter compiles to its stub.
+- `golang.org/x/sys v0.49.0` is already in `go.sum` (indirect), so nothing is downloaded.
+- **Two tests fail on amd64** (a Rosetta run), and the Windows runner is amd64:
+  `TestHUDEdgesHoldTheQuickSlots` (`internal/core/domain/desktop_dock_test.go:344`, a delta
+  of exactly 0.01) and `TestReplayOfTwoMapsGivesTheHandWorkedLog`
+  (`tools/replay/maps_test.go:90`, `Text.Missed` = 2, the textfile cross-CPU limit already
+  documented). Phase 17 fixes both.
+- The reviewer confirmed every Ebitengine, build and amd64 claim, and that a client-area
+  frame with `MaxTitleBar = 0` holds through `Measure`, the cut, `Bands`, `Repeat` and
+  `Dock`.
+
+**Standing rules for every Windows phase:**
+
+1. **Thin system file, fat plain file.** Decisions live in untagged Go behind a small
+   unexported interface (as `carbon`'s `registrar`) and are tested on the Mac with fakes.
+2. **Pairs.** `x_windows.go` (`//go:build windows`) and `x_other.go` (`//go:build !windows`,
+   returning `*valobj.ErrUnsupported`). No cgo.
+3. **No package-level variables.** DLL and proc handles are fields built in the constructor.
+4. **Vet-clean pointers.** A `uintptr` variable is never converted to a pointer; memory a
+   call returns is copied out with `RtlMoveMemory`.
+5. **Layouts in plain files.** Struct layouts, vtable slots and IIDs sit in an untagged
+   file; a test on every system checks their `unsafe.Sizeof` and that every IID parses.
+6. **Windows-only tests** use `internal/wintest` and `t.Skip` without a desktop. Clipboard,
+   Explorer and alert tests run only when an environment variable opts in, as `appkit`'s
+   do.
+7. **`LazyProc.Call` results.** Most APIs named below are not in x/sys and go through
+   `LazyProc`, whose third result is never nil (`dll_windows.go:310`). Each package has one
+   unexported helper that turns `(r1, errno)` into a typed error, through a pure function
+   tested on the Mac. The `err` from `Call` is never tested against nil.
+8. **Callbacks are made once.** Each `windows.NewCallback` is built in the constructor and
+   kept on the struct, because the runtime throws after 2000 callbacks. Per-call state goes
+   through the callback's pointer parameter; a callback is never made per call.
+9. **Own GUID and RECT types.** Untagged layout files define their own GUID and RECT types,
+   because x/sys/windows has no darwin files. `internal/wintest` has an untagged `doc.go`.
+10. **The done check**, from Phase 17 on (`task check` runs it all):
+    ```
+    task build && task vet && task test && task fmt && task arch
+    GOOS=linux go vet ./...
+    GOOS=windows GOARCH=amd64 go build ./... && GOOS=windows GOARCH=amd64 go vet ./...
+    GOOS=windows GOARCH=arm64 go vet ./...
+    GOOS=darwin GOARCH=amd64 go test -count=1 ./...
+    ```
+
+Each phase is built by one `coder` agent, and the main session re-runs the done check
+itself and reviews the diff against the phase before the next one starts. Nothing
+Windows-specific runs on the Mac, so each report names the Windows-only tests that were only
+compiled. **Gates that need the owner:** starting the workflow, and running `msct.exe` and
+`tools/doctor` on Windows with the game open, which also decides Phase 25.
+
+---
+
+## Phase 17: Ground work, no behaviour change on macOS (Taskfile, tools/arch.sh, internal/hotkeys, internal/windowmatch, internal/platformrules, lockfile, cmd/msct, CI, docs)
+
+Moves the plain Go that both systems need out of the macOS adapters, gives the lockfile and
+`cmd/msct` a Windows side, and makes every check of the done check runnable, so the later
+phases only add Windows packages. macOS behaves exactly as before.
+
+- **Taskfile.** `build:windows`, `vet:windows` (amd64 and arm64), `vet:linux`, `test:amd64`
+  and `check`, which runs the whole done check (standing rule 10).
+- **`tools/arch.sh`** runs its four checks for `GOOS=darwin` and for `GOOS=windows`. A fifth
+  check: `internal/hotkeys`, `internal/windowmatch` and `internal/platformrules` depend on no
+  adapter, `internal/overlay`, `internal/engine`, Ebitengine or cgo.
+- **New `internal/hotkeys/`** (not an adapter): `Gate` (today's `carbon/adapter.go` logic),
+  the exported `Registrar`, `ErrTaken`, `ErrUnknownAction`, the actions, and `WithWait`
+  (macOS pumps the run loop in `Stop`). The gate, fake and action tests move with it.
+- **`internal/adapters/carbon/`** becomes a thin `Adapter` over `*hotkeys.Gate`. The keys,
+  the pair, the shim and the smoke test stay.
+  - `Gate` keeps today's shape: the registrar comes from a factory at `Start`.
+    `carbon.WithEvery`, `WithOwnPID` and `WithRule` forward to the gate's options.
+  - The test split: `TestKeyCodes` goes to `carbon/keys_test.go`. carbon keeps its own
+    `quiet()`, and the smoke test uses `*hotkeys.ErrTaken`. `hotkeys_darwin.go` returns
+    `&hotkeys.ErrTaken`.
+  - One new glue test with a fake registrar covers the option forwarding and `Stop`.
+  - The callers of `carbon.WithRule` and `*carbon.Adapter` in `cmd/msct/main.go` are
+    updated.
+- **New `internal/windowmatch/`**: `match.go` and its tests move from `quartz`
+  (`Candidate`, `Pick`, `Explain`); `quartz` and `tools/doctor` use it.
+- **`internal/adapters/lockfile/`** gets `lock_windows.go`: `LockFileEx`, exclusive and
+  failing immediately, on a byte far past the content, so the PID stays readable.
+  `lock_other.go` becomes `!unix && !windows`. `lockfile/adapter_test.go` and
+  `cmd/msct/main_test.go` become `unix || windows`; the 0600 check stays Unix only.
+- **`go.mod`:** `golang.org/x/sys` moves to the direct block by hand (no download).
+- **`cmd/msct/platform.go`:** the `platform` struct holds the six ports, `hotkeys`, a
+  `rules` hook and the closers.
+  - `platform_mac.go` is untagged in this phase and holds today's wiring. `main.go` builds
+    from `newPlatform(logger)`.
+  - `alert` is a standalone function per system, not a field: `refused` runs before any port
+    is built.
+  - The `rules` hook is a new non-adapter package, `internal/platformrules`, with
+    `func Adjust(r domain.Rules) domain.Rules`. `adjust_windows.go` sets
+    `Window.MaxTitleBar = 0` (the Windows frame is the client area, Phase 18);
+    `adjust_other.go` returns `r` unchanged. `cmd/msct`, `tools/doctor` and `tools/capture`
+    all call it, so there is one source.
+- **The amd64 test failures:**
+  - `desktop_dock_test.go:344`: the delta is widened.
+  - `tools/replay/maps_test.go`: only the `Text.Missed` and `Text.Added` assertions are
+    gated on `runtime.GOARCH == "arm64"`, citing the textfile cross-CPU limit. The log
+    assertions stay on every CPU, and no resize code changes.
+  - `TestWithDataDirNoConfigDir` is made portable.
+- **`.github/workflows/windows.yml`:** `workflow_dispatch` only; `windows-latest`;
+  `setup-go` from `go.mod`; vet, build and test with `CGO_ENABLED=0`. Nothing is installed on
+  the runner.
+- **Docs**, with the paths updated in this phase: the platform pairs (`adapters.md`,
+  `conventions.md`), the layout and the dependency rule (`architecture.md`), `testing.md`,
+  `add-a-command.md`, `glossary.md`, `one-look.md` (`match.go`) and `errors.md` (the moved
+  errors).
+
+**Exit:** `task check` passes (standing rule 10), including `task arch` for both systems
+with the fifth check, and the amd64 tests; every moved test still runs (none dropped); the
+new carbon glue test passes; macOS is unchanged (`task run`, and the `tools/shot` pictures
+are identical).
+
+---
+
+## Phase 18: `adapters/win32`, the window list and coordinates (adapters, internal/wintest, tools/doctor)
+
+`ports.Windows` on Windows.
+
+- **ID** is `uint32(HWND)`. **`List`** is `EnumWindows` (Z order, `WS_VISIBLE` only);
+  `OnScreen` is false when the window is iconic or DWM-cloaked.
+- **Frame = client area** (`GetClientRect` and `ClientToScreen`); an iconic window reports
+  its restored rect (`GetWindowPlacement`). This is why `platformrules` sets
+  `MaxTitleBar = 0` on Windows.
+- **Points** are the monitor's pixel origin plus the offset divided by the monitor's scale
+  (Ebitengine's mapping). `toPoints` and `toPixels` are pure, in `points.go`. `toPixels` for
+  a point on no monitor uses the nearest monitor.
+- **Layer** is 0, or `valobj.LayerTopmost` for `WS_EX_TOPMOST`.
+- **Owner** is the exe's `FileDescription`, else the exe's base name, else the window class.
+  Descriptions are cached by exe path. **Title** comes from `InternalGetWindowText`.
+- The shell window (`GetShellWindow`, Program Manager) is left out of the list.
+- **`Frontmost`** is `GetForegroundWindow`. **`ScreenAccess`** answers true.
+- **`NewAdapter`** sets per-monitor-v2 DPI awareness. Access denied, because the manifest
+  already set it, counts as success.
+- **Doctor extras:** `Candidates`, `DisplayScale`, `Describe`.
+- **New `internal/wintest`:** a real window on its own message-loop thread, for the
+  Windows-only tests (standing rule 6).
+
+Tests: the points (scales, several monitors, a negative origin, the round trip); the adapter
+over a `fakeDesktop`; the struct sizes; the stub; a Windows smoke test.
+
+**Exit:** `task check` passes; the points, adapter, layout and stub tests pass on the Mac;
+the Windows smoke test compiles under the Windows vet (it runs in the workflow).
+
+---
+
+## Phase 19: `win32` overlay window, clipboard, opener and alert; the shell on Windows (adapters/win32, internal/overlay)
+
+`ports.OverlayWindow`, `ports.Clipboard` and `ports.Opener` on Windows, the alert, and the
+overlay's shell built for Windows.
+
+- **The overlay window** is the own-process `GLFW30` window not titled
+  `GLFW message window`. It is found with its own enumeration, hidden windows included,
+  because `Place` runs while the window is hidden.
+- **`Raise`** is `SetWindowPos(HWND_TOPMOST, NOMOVE|NOSIZE|NOACTIVATE)`.
+- **`Place`** is `toPixels` then `SetWindowPos`, read back and retried once.
+- **`TopLeft`** is `GetWindowRect`, turned into points.
+- **`SetActivation(accessory)`** sets or clears `WS_EX_TOOLWINDOW`, keeping the other bits,
+  so the taskbar button stays away across a hide and a show. `SkipTaskbar` is set as well.
+- **The clipboard** takes `CF_UNICODETEXT`, opened with the overlay's HWND, with retries.
+- **`Open`** is `ShellExecute("explore")` on a folder.
+- **`Alert`** is `MessageBoxTimeoutW`, or `MessageBoxW` when user32 lacks it.
+- **Overlay build tags:** `shell.go` and `shell_test.go` become `(darwin && cgo) || windows`;
+  `shell_other.go` and `stub_test.go` become `(!darwin || !cgo) && !windows`.
+- **Smoke test:** the session probe is per system. When the graphics driver cannot be
+  created (no OpenGL 3.2 on the runner), the child prints a distinct line and the parent
+  calls `t.Skip`.
+- **macOS wording:**
+  - `overlay.WithOptionKeyName("Alt")` covers every "Option" site: `hotkeys.go:32,80,132,205`
+    and `card.go:233`, including the `valobj.Hotkey.String()` uses. The stored form stays
+    `Option+…`.
+  - `logmodel.go:495` "(kept on this Mac only)" and the `-accessory` flag's help get wording
+    that fits both systems.
+
+Tests: the window filter, the extended-style bits and the read-back retry behind fakes on
+the Mac; the clipboard, Explorer and alert tests on Windows behind their opt-in variable;
+the overlay's tag split (the shell tests build on Windows, the stub tests on Linux); the
+Option key name.
+
+**Exit:** `task check` passes; the overlay's shell and its tests compile for Windows, and
+the stub tests for Linux; with the default option name every macOS label reads as before.
+
+---
+
+## Phase 20: `adapters/gdi`, capture (adapters/gdi, ports)
+
+`ports.Capture` on Windows.
+
+- `PrintWindow(PW_CLIENTONLY|PW_RENDERFULLCONTENT)` into a top-down 32-bit DIB, with alpha
+  forced to 255. A failed call is an error; failure is never inferred from a black picture.
+- The adapter holds `ports.Windows`. `Frame.Scale` is the picture's width over the window's
+  width in points, both taken from the client rect at capture time.
+- An iconic window, or a 0×0 client area, gets a typed error (`*valobj.ErrPlatform`)
+  without calling `PrintWindow`, so `GameWindow.explain` reports it as minimised.
+- It captures in the window's own DPI awareness context, with the thread locked.
+- A timeout bridge: 3 s or the context's deadline, then `ErrTimeout`. `Shot` for doctor;
+  `Close`.
+- The `ports.Capture` doc says the Frame matches `ports.Windows`' frame: the whole window on
+  macOS, the client area on Windows.
+
+Tests: the minimised and empty-client cases against a fake (no `PrintWindow` call), the
+scale, the alpha fill, the timeout, the layouts and the stub.
+
+**Exit:** `task check` passes; the fake-backed tests pass on the Mac.
+
+---
+
+## Phase 21: `adapters/winhotkey` (adapters/winhotkey, internal/hotkeys)
+
+The global hotkeys on Windows, behind the same `hotkeys.Gate` as carbon.
+
+- **Keys:** a virtual-key table (0–9, A–Z, F1–F12); Ctrl is `MOD_CONTROL`, Option is
+  `MOD_ALT`, Shift is `MOD_SHIFT`, plus `MOD_NOREPEAT`.
+- **Registrar:** one locked-thread goroutine that creates its message queue
+  (`PeekMessage`) and signals it is ready before the first `PostThreadMessageW`. Register
+  and unregister go over a channel woken by `PostThreadMessageW` (a 2 s wait, then
+  `ErrTimeout`). Error 1409 is `hotkeys.ErrTaken`. `WM_HOTKEY` is a non-blocking send.
+- **`Adapter`** wraps `hotkeys.Gate`.
+
+Tests: the key table and the modifiers, error 1409 to `*hotkeys.ErrTaken` through the pure
+error helper (standing rule 7), the glue with a fake registrar, the stub; a Windows-only
+registration test.
+
+**Exit:** `task check` passes; the key, error and glue tests pass on the Mac.
+
+---
+
+## Phase 22: `adapters/winocr`, Windows.Media.Ocr (adapters/winocr, ports)
+
+`ports.TextRecognizer` on Windows.
+
+- No go-ole: about 150 lines of combase plumbing. `CoIncrementMTAUsage`; the engine comes
+  from "en-US" (`WithLanguage`), then the user's profile languages, else `ErrNoLanguage`
+  (only the text parts pause).
+- Grey, then padded BGRA, then a `Buffer` through `IBufferByteAccess`, then
+  `SoftwareBitmap.CreateCopyFromBuffer`.
+- `RecognizeAsync`; `IAsyncInfo.get_Status` is polled for up to 15 s or the context's
+  deadline, then `Cancel` and `ErrTimeout`.
+- Words are sorted by their left edge and joined with spaces (as `vision` does).
+- `com.go` holds the IIDs and the vtable slots. Each one cites a pinned public source: the
+  SDK idl or header and its version.
+
+Tests: every parameterized IID is computed by a Mac test from its signature string; a Mac
+test checks the BGRA padding; the word order; the layouts and the stub; a Windows-only test
+reads a drawn line and skips without the en-US language pack.
+
+**Exit:** `task check` passes; the IID, padding and word-order tests pass on the Mac.
+
+---
+
+## Phase 23: Wiring, tools and the console (cmd/msct, tools/doctor, tools/capture)
+
+msct, doctor and capture built for Windows from the Windows adapters.
+
+- `platform_mac.go` gets `//go:build !windows`.
+- **New `platform_windows.go`** wires `win32`, `gdi`, `winocr` and `winhotkey`, and passes
+  `overlay.WithOptionKeyName("Alt")`. The Windows rules come from `platformrules.Adjust`.
+- **`console_windows.go`** runs first in `main()`, before `run` reads `os.Stdout` and
+  `os.Stderr`. When the standard handles are invalid, it calls
+  `AttachConsole(ATTACH_PARENT_PROCESS)`, reopens `CONOUT$` and assigns `os.Stdout` and
+  `os.Stderr`. Valid handles are left alone, so a redirect still works.
+- **`tools/doctor`** has `doctor_mac.go` and `doctor_windows.go`. The Windows run prints:
+  - the process's DPI awareness, and every candidate;
+  - the pick;
+  - a client-only shot and a whole-window shot, each with its black share;
+  - the timing, and the PNGs;
+  - with `-ocr`, the text read.
+- **`tools/capture`** has one platform file per system.
+- doctor and capture take the Windows rules from the same source as msct
+  (`platformrules.Adjust`).
+
+**Exit:** `task check` passes, and
+`GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/msct ./tools/doctor ./tools/capture`
+succeeds; the macOS wiring is unchanged (`task run`).
+
+---
+
+## Phase 24: `task exe`, the icon and the docs (tools/winres, packaging, Taskfile, CI, docs)
+
+- **In-repo `tools/winres`** writes the ico, the `VS_VERSIONINFO` and a COFF `.rsrc`
+  `.syso` for amd64. Nothing downloaded is run. `-check` parses the linked exe with the
+  standard library's `debug/pe`, then walks the resource directory itself.
+- **Checked-in packaging:** `packaging/windows/msct.exe.manifest` and
+  `packaging/icon/msct.ico`.
+- **Taskfile:**
+  - `ico`.
+  - `exe`, amd64 only: it writes `cmd/msct/rsrc_windows_amd64.syso`, builds with
+    `-H=windowsgui`, runs `-check`, then removes the `.syso`.
+  - `.gitignore` gains `*.syso` and `*.exe`.
+- **The workflow** also builds the exe.
+- **Docs:**
+  - `architecture.md`.
+  - `adapters.md`: the new sections, and an "unverified on Windows" table: `PrintWindow` on
+    the game; hotkeys against DirectInput or raw input and against an elevated game;
+    `SkipTaskbar` or `WS_EX_TOOLWINDOW`; OpenGL 3.2 on the runner; the en-US OCR's quality;
+    placement across monitors of mixed DPI.
+  - overlay, engine, ports, configuration, database, tunables (`MaxTitleBar`).
+  - getting-started, dev-tools, testing, add-a-port-and-adapter.
+  - the README, the icon's README, history.
+
+**Exit:** `task check` passes; `task exe` builds `build/msct.exe` and
+`GOOS=darwin go run ./tools/winres -check build/msct.exe` finds the icon, the version and
+the manifest; no `.syso` is left in `cmd/msct`; every unverified item is in the
+`adapters.md` table.
+
+---
+
+## Phase 25 (gated on the owner's doctor run): `adapters/graphicscapture`
+
+Built only if the owner's `tools/doctor` run shows that `PrintWindow` gives a black or stale
+picture of the game. Windows.Graphics.Capture over D3D11 becomes the game's capture; the
+WinRT plumbing of `winocr` is lifted into `internal/winrt`, which both use. The standing
+rules hold.
+
+**Exit:** `task check` passes, and the owner's doctor run on Windows shows a picture of the
+game that is not black.
+
+---
+
 ## Risks and how the plan handles them
 
 | Risk | Handling |
@@ -1708,6 +2070,13 @@ the log line lists "Pet Food x1"), and use a Return Scroll from a quick slot whi
 | The mesos box reader had only ever run as a second opinion | Strict "one clear answer" rules plus `MesoTracker` confirmations; synthetic suite and a windowed live check gate Phase 6 |
 | Vision misreads small names | Upscale, vote, snap to the map list; rename in the log as the manual escape |
 | Harvested frames contain character and player names | `frames/` is git-ignored; name strips are blacked out before a fixture is committed (the readers never read them) |
+| The Windows code is never run during the port (cross-compile only) | Decisions in untagged Go tested on the Mac with fakes (standing rule 1); Windows-only tests compiled by the Windows vet and run in the hand-started workflow; `tools/doctor` on Windows for the owner |
+| Float differences on the amd64 Windows runner | The amd64 tests (Rosetta) are part of the done check; the two known failures are fixed in Phase 17 |
+| How Nexon's Windows anti-cheat treats `PrintWindow` or a topmost overlay is unknown | Not engineered around; the owner's first run on Windows shows it |
+| An exclusive-fullscreen game cannot be overlaid | A known limit, documented, not engineered around |
+| Everything game-specific on Windows (the owner name, a capture that is not black, the DPI, the OCR) is unverified | Waits on the owner's first `tools/doctor` run on Windows, which also decides Phase 25 |
+| `PrintWindow` gives a black or stale picture of the game | A failed call is an error, never inferred from black; doctor prints each shot's black share; Phase 25 (Windows.Graphics.Capture) if it does |
+| Unverified on Windows: hotkeys against DirectInput or raw input and an elevated game; `SkipTaskbar` or `WS_EX_TOOLWINDOW`; OpenGL 3.2 on the runner; the en-US OCR's quality; placement across monitors of mixed DPI | Listed in `adapters.md`'s "unverified on Windows" table (Phase 24); the overlay smoke test skips without OpenGL 3.2; the OCR test skips without the en-US pack |
 
 ## Verification (end to end)
 
@@ -1720,6 +2089,15 @@ the log line lists "Pet Food x1"), and use a Return Scroll from a quick slot whi
 - Deterministic session: `GOOS=darwin go run ./tools/replay DIR`, compared with a recorded expectation.
 - Live: `GOOS=darwin go run ./tools/doctor`, then `go run ./cmd/msct -headless`, then the
   overlay next to the running game, checking EXP/hr against two manual screenshots.
+- Windows phases (17 to 25): the done check (standing rule 10, `task check`), run by the
+  coder and re-run independently by the main session, plus a diff review against the phase.
+- macOS unchanged by the Windows port: `task run`, and the `tools/shot` pictures identical.
+- Windows build: `GOOS=windows GOARCH=amd64 go build -o /dev/null ./cmd/msct ./tools/doctor ./tools/capture`;
+  `task exe`, then `tools/winres -check build/msct.exe`. The Windows-only tests compile under
+  the Windows vet and run in `.github/workflows/windows.yml` when the owner starts it.
+- Windows live: the real-game facts (the owner name, a capture that is not black, the DPI,
+  the OCR) are confirmed only by the owner running `msct.exe` and `tools/doctor` on
+  Windows; until then they are listed as unverified in `docs/subsystems/adapters.md`.
 
 ## Adversarial review (applied)
 

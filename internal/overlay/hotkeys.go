@@ -29,13 +29,46 @@ const (
 	textHotkeysHint    string = "Click one, then press the keys you want. Backspace turns it off."
 	textHotkeysAbout   string = "They work while MapleStory or msct is in front, so the same keys type as usual in every other app."
 	textHotkeysNone    string = "Hotkeys are not available here: use the buttons."
-	textHotkeyBadKeys  string = "Use Ctrl, Option or Shift with a number or a letter, or an F key."
 	textHotkeyTaken    string = "taken"
 	textHotkeysTaken   string = "A key marked taken is used by another app, so it does nothing here. Click it to choose another."
 	textHotkeyOff      string = "Off"
 	textHotkeyPress    string = "Press keys…"
 	textThroughNeedKey string = "needs its hotkey"
 )
+
+// hotkeyBadKeys is what the panel says of keys that make no hotkey, with
+// the Option modifier called option.
+func hotkeyBadKeys(option string) string {
+	return "Use Ctrl, " + option + " or Shift with a number or a letter, or an F key."
+}
+
+// optionName is what the Option modifier is called on screen.
+func (st *state) optionName() string {
+	if len(st.optionKey) == 0 {
+		return DefaultOptionKey
+	}
+
+	return st.optionKey
+}
+
+// shownHotkey is a hotkey as the settings store it ("Ctrl+Option+R") as the
+// overlay shows it, with the Option modifier called option ("Ctrl+Alt+R" on
+// Windows). Text that is no hotkey is shown as it is.
+func shownHotkey(stored, option string) string {
+	key, ok := valobj.ParseHotkey(stored)
+	if !ok {
+		return stored
+	}
+
+	// String writes the modifiers first, each followed by the join, and
+	// no key is called Option, so the one "Option+" is the modifier.
+	return strings.Replace(key.String(), DefaultOptionKey+"+", option+"+", 1)
+}
+
+// keyText is a stored hotkey as this layout shows it.
+func (b *builder) keyText(stored string) string {
+	return shownHotkey(stored, b.st.optionName())
+}
 
 // hotkeyName is what the panel calls an action.
 func hotkeyName(action entity.HotkeyAction) string {
@@ -65,8 +98,8 @@ func choosingHint(action entity.HotkeyAction) string {
 	return "Press the keys for " + hotkeyName(action) + ". Click it again or press Esc to keep the one it has."
 }
 
-// throughKey is the key that switches click-through off, empty when it has
-// none or the hotkeys are off.
+// throughKey is the key that switches click-through off, as the settings
+// store it, empty when it has none or the hotkeys are off.
 func throughKey(s *entity.Settings) string {
 	if !s.HotkeysOn {
 		return ""
@@ -112,14 +145,15 @@ func (b *builder) hotkeysSection(y float64) float64 {
 	fnt := kit.Font{Weight: kit.SemiBold, Size: 12}
 	w := b.width("Keys", fnt) + 28
 	x := side + inner - 12 - w
-	mid = b.settingRowTo(y+settingsH, hotkeySummary(&b.st.settings), x-8)
+	mid = b.settingRowTo(y+settingsH, hotkeySummary(&b.st.settings, b.st.optionName()), x-8)
 	b.button(kit.Button{Rect: kit.Rect{X: x, Y: mid - 15, W: w, H: 30}, ID: idHotkeys, Text: "Keys", Font: fnt, Radius: 10})
 
 	return y + 2*settingsH + 12
 }
 
-// hotkeySummary is the row that says the keys in a few words.
-func hotkeySummary(s *entity.Settings) string {
+// hotkeySummary is the row that says the keys in a few words, with the
+// Option modifier called option.
+func hotkeySummary(s *entity.Settings, option string) string {
 	if !s.HotkeysOn {
 		return "Switched off"
 	}
@@ -129,13 +163,13 @@ func hotkeySummary(s *entity.Settings) string {
 		return "Which key does what"
 	}
 
-	return start.String() + " starts and pauses, and more"
+	return shownHotkey(start.String(), option) + " starts and pauses, and more"
 }
 
 // throughRow puts the click-through row on the scene at y: its switch, or,
 // while there is no way back, the words that say why there is none.
 func (b *builder) throughRow(y float64) {
-	key := throughKey(&b.st.settings)
+	key := b.keyText(throughKey(&b.st.settings))
 
 	name := "Let clicks pass through to the game"
 	if len(key) != 0 {
@@ -209,6 +243,8 @@ func (b *builder) hotkeysPanel() {
 			text, kind = textHotkeyPress, kit.ButtonPrimary
 		case len(text) == 0:
 			text = textHotkeyOff
+		default:
+			text = b.keyText(text)
 		}
 
 		b.button(kit.Button{Rect: kit.Rect{X: x, Y: mid - 15, W: hotkeyBtnW, H: 30}, ID: hotkeyPrefix + string(actions[i]),
@@ -295,7 +331,7 @@ func (u *ui) chosen(ctx context.Context, in Input) bool {
 	for i := range in.Combos {
 		key := in.Combos[i]
 		if !key.Valid() {
-			u.st.notice = textHotkeyBadKeys
+			u.st.notice = hotkeyBadKeys(u.st.optionName())
 			u.stale = true
 
 			continue

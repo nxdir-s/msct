@@ -148,6 +148,9 @@ type state struct {
 	// none is.
 	hotkeys  valobj.HotkeyStatus
 	choosing entity.HotkeyAction
+	// optionKey is what the Option modifier is called on screen ("Alt"
+	// on Windows); empty is DefaultOptionKey.
+	optionKey string
 
 	// notice is something of the overlay's own to say, such as a
 	// setting that could not be saved.

@@ -161,7 +161,7 @@ func TestUILogNotes(t *testing.T) {
 	x.click("row:1")
 	assert.True(t, x.rows()[1].Selected)
 	assert.Equal(t, "Quiet in the morning.", x.u.st.log.noteField.Text())
-	assert.Contains(t, x.words(), "Note for Sep 29 · Mushroom Meadow II (kept on this Mac only)")
+	assert.Contains(t, x.words(), "Note for Sep 29 · Mushroom Meadow II (kept on this computer only)")
 	assert.Contains(t, x.words(), "measured over 25 min")
 	assert.Equal(t, noteMax, x.u.st.log.noteField.Max)
 

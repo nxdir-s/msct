@@ -105,7 +105,8 @@ are in frame pixels. Code: `valobj.Frame`, `GameWindow.Frame`.
 of the log ends, 15 by default. Code: `SessionRules.GapSeconds`, `Session.SetGap`.
 
 **gate**. The hotkeys' rule for when they are registered at all: only while msct or the game is
-in front and the hotkeys are switched on and not held. Code: `adapters/carbon/gate.go`.
+in front and the hotkeys are switched on and not held. Code: `hotkeys.Gate`
+(`internal/hotkeys/gate.go`), behind `adapters/carbon` and `adapters/winhotkey`.
 
 **glyph run**. A short run of characters in one of the game's small bitmap fonts (the mesos
 count, a slot's count), read by drawing them the same way. Code: `GlyphRun` (the reader),
@@ -190,6 +191,8 @@ few words that say what the session is doing (`valobj.Snapshot.Status`, `kit.Pil
 
 **platform pair**. The two files of one piece of platform code: `x.go` under `darwin && cgo`,
 and `x_other.go`, which returns `*valobj.ErrUnsupported`. Code: `adapters/quartz/windows.go`.
+On Windows the pair is `x_windows.go` under `windows` and `x_other.go` under `!windows`, pure
+Go (`internal/platformrules/adjust_windows.go`).
 
 **port**. An interface in `internal/ports`: a primary port drives the core (`API`, `Watcher` in
 `primary.go`), a secondary port is called by the domain (`Windows`, `Database` in

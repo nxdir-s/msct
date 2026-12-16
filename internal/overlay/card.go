@@ -230,7 +230,7 @@ func (b *builder) topRow(y, left, right float64, narrow, through bool) float64 {
 		fnt := kit.Font{Weight: kit.SemiBold, Size: 10}
 		room := right - left - 2*dotR - 6 - min(22, (right-left)/2)
 		l := b.label(0, 0, "", fnt, th.Faint)
-		l.Text = b.elide(throughKey(&b.st.settings), fnt, room)
+		l.Text = b.elide(b.keyText(throughKey(&b.st.settings)), fnt, room)
 		l.Rect.W = b.width(l.Text, fnt)
 		l = l.RightAligned(right).Centered(mid)
 		b.put(l)

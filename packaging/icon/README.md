@@ -10,6 +10,11 @@ msct's app icon is original artwork made for msct. The design lives on the owner
   images.
 - `AppIcon.icns`: generated from the two SVGs and checked in, so `task app` needs no extra
   tools. `packaging/Info.plist` names it (`CFBundleIconFile`).
+- `msct.ico`: the Windows icon, generated from the same two SVGs and checked in, so
+  `task exe` needs no extra tools. It holds seven PNG-compressed pictures: 16, 24 and 32 px
+  from `msct-small.svg`, 48, 64, 128 and 256 px from `msct.svg`. `tools/winres` packs it
+  (`task ico`) and puts it in `msct.exe` as the group icon Explorer shows (`task exe`). The
+  master keeps Apple's grid, so the Windows icon has the same margin around its body.
 
-Re-run `task icon` after editing an SVG; it needs `rsvg-convert` (Homebrew:
+Re-run `task icon` and `task ico` after editing an SVG; both need `rsvg-convert` (Homebrew:
 `brew install librsvg`).

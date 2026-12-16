@@ -13,8 +13,11 @@ Source: `internal/ports/secondary.go` (`Clipboard`), `internal/ports/core.go` (`
 `internal/adapters/appkit` (`adapter.go`, `desktop.go`, `desktop_other.go`,
 `shim_darwin.h`, `shim_darwin.m`, `desktop_test.go`, `window_other_test.go`),
 `internal/core/domain/desktop.go` and `desktop_test.go`, `internal/adapters/api/adapter.go`,
-`cmd/msct/main.go`, `tools/arch.sh`. The port, the adapter and the domain object are as
-4b6ada3 added them.
+`cmd/msct/main.go`, `cmd/msct/platform_mac.go` and `platform_windows.go`, `tools/arch.sh`, and
+for the Windows side `internal/adapters/win32` (`desktop.go`, `clipboard.go`, `errors.go`,
+`overlay_windows.go`, `desktop_windows.go`, `desktop_other.go`, `overlay_test.go`,
+`overlay_windows_test.go`). The port, the macOS adapter and the domain object are as 4b6ada3
+added them; the Windows adapter came with the Windows port (Phases 17 to 24).
 
 ## Read first
 
@@ -102,16 +105,24 @@ method on it (`ports.Windows` has five). A new port is for a new kind of thing o
     `ports.API` and on `adapters/api` (`CopyEntry` builds the line through `ports.Logbook`
     and calls `desktop.Copy`; it answers `*valobj.ErrNilDomain` when the desktop was not
     wired). The list of places is in [add a command](add-a-command.md), steps 2 to 4.
-11. **Wiring.** `cmd/msct/main.go` is the only place that names the adapter. It builds the
-    outbound adapters first and gives each to a variable of the port's type:
+11. **Wiring.** `cmd/msct` is the only place that names the adapter, in the file of its
+    system: `platform_mac.go` builds the macOS adapters and `platform_windows.go` the Windows
+    ones, each filling the `platform` struct (`platform.go`) with variables of the ports'
+    types:
 
     ```go
     appkitAdapter := appkit.NewAdapter(logger)
-    var clipboard ports.Clipboard = appkitAdapter
+
+    return &platform{
+    	// ...
+    	clipboard: appkitAdapter,
+    	opener:    appkitAdapter,
+    }
     ```
 
-    then the domain (`domain.NewDesktop(rules, windows, clipboard, opener, cfg.DataDir, …)`),
-    then the inbound adapter (`api.WithDesktop(desktop)`).
+    `main.go` names no system: it builds the domain from the platform's ports
+    (`domain.NewDesktop(rules, windows, clipboard, opener, cfg.DataDir, …)`), then the inbound
+    adapter (`api.WithDesktop(desktop)`).
 12. **The stand-in for the tools.** A tool that runs the engine without the real system needs
     another implementation of the port. `adapters/replay` stands in for `Windows`, `Capture`
     and `Clock`, and `adapters/textfile` for `TextRecognizer`. The clipboard has none,
@@ -121,15 +132,55 @@ method on it (`ports.Windows` has five). A new port is for a new kind of thing o
     [the adapters](../subsystems/adapters.md), and the port lists in `CLAUDE.md` and
     `docs/architecture.md`.
 
+## The Windows side
+
+A port that the program needs on both systems needs a Windows adapter too (or a Windows side
+in the same adapter). It follows the same steps, with a different pair. `ports.Clipboard` on
+Windows is `adapters/win32`:
+
+1. **The decisions in plain Go.** `clipboard.go` has no build tag: `SetText` checks the
+   context and the zero byte, opens the clipboard for the overlay window, tries again while
+   another program holds it, frees a block the clipboard did not take, and logs a close that
+   fails after another error. Each system call it needs is a method of a small unexported
+   interface, `desktop` (`desktop.go`): `openClipboard`, `closeClipboard`, `emptyClipboard`,
+   `allocText`, `setClipboardText`, `freeBlock`. Each method is a few calls and decides
+   nothing.
+2. **The pair.** `overlay_windows.go` (`//go:build windows`) makes the calls, through
+   `LazyProc` fields built once in `newDesktop` (`desktop_windows.go`); `desktop_other.go`
+   (`//go:build !windows`) answers `*valobj.ErrUnsupported` for each. No cgo: the Windows
+   side is pure Go, built and vetted from the Mac with `GOOS=windows`.
+3. **One error helper.** `LazyProc.Call`'s third result is never nil, so it is never tested
+   against nil. `errors.go`'s `callErr(op, r1, err)` turns `(r1, errno)` into
+   `*valobj.ErrNoWindow` or `*valobj.ErrPlatform` with the code, and is tested on every
+   system.
+4. **Layouts in an untagged file.** Struct layouts, constants, GUIDs and `RECT` live in
+   `layout.go` with no build tag (`golang.org/x/sys/windows` builds on Windows only), and a
+   test on every system checks their `unsafe.Sizeof`.
+5. **The tests.** On every system, the decisions over a `fakeDesktop`
+   (`TestSetTextTriesTheClipboardAgain`, `TestSetTextFreesTheBlockTheClipboardDidNotTake`
+   and the rest in `overlay_test.go`); off Windows, `TestEveryCallIsUnsupportedHere`; on
+   Windows only, `TestSetTextOnTheClipboard` (`overlay_windows_test.go`), behind
+   `MSCT_TEST_CLIPBOARD=1`. A test that needs a window opens one with `internal/wintest` and
+   skips without a desktop. Nothing Windows-only runs on the Mac: those tests are compiled by
+   the Windows vet and run by the workflow (`.github/workflows/windows.yml`).
+6. **The wiring** is `platform_windows.go`, above.
+
+A callback (`windows.NewCallback`) is made once, in the constructor, and kept: the runtime
+allows only so many. Memory a call returns is copied out with `RtlMoveMemory`; a `uintptr`
+is never made a Go pointer, which `go vet` would flag.
+
 ## Checks
 
 ```
+task check                 # all of the below, and the amd64 tests
 task build && task vet && task test && task fmt
-task arch                  # the dependency rule
-GOOS=linux go vet ./...    # the stub side of every pair
+task arch                  # the dependency rule, for macOS and Windows
+GOOS=linux go vet ./...    # the stub side of every macOS pair
+GOOS=windows GOARCH=amd64 go build ./... && GOOS=windows GOARCH=amd64 go vet ./...
+GOOS=windows GOARCH=arm64 go vet ./...    # the Windows side
 ```
 
-The last two are the ones this change is most likely to fail.
+The arch check and the cross vets are the ones this change is most likely to fail.
 
 - `task arch` runs `tools/arch.sh`. It fails when `internal/core` reaches an adapter, the
   overlay, the engine, Ebitengine or cgo; when `entity` or `valobj` import anything but the
@@ -137,6 +188,9 @@ The last two are the ones this change is most likely to fail.
   `internal/` imports an adapter. Only `cmd/` and `tools/` may.
 - `GOOS=linux go vet ./...` compiles the `!darwin || !cgo` side. A function added to
   `desktop.go` and not to `desktop_other.go` passes every test on the Mac and fails here.
+- The Windows vets compile the `windows` side, the only check of it on the Mac. A method
+  added to a Windows adapter's interface and forgotten in its `_windows.go` or `_other.go`
+  file fails one of them.
 
 ## Mistakes this code base makes easy
 

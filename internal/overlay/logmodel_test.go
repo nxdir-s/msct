@@ -432,7 +432,7 @@ func TestLogLineWords(t *testing.T) {
 	assert.Equal(t, "Sep 30 · Windy Ridge", row.name(testYear))
 	assert.Equal(t, "Sep 30 · Windy Ridge · 2ppl", part.name(testYear))
 	assert.Equal(t, "Sep 29 · Mushroom Meadow II", solo.name(testYear))
-	assert.Equal(t, "Note for Sep 29 · Mushroom Meadow II (kept on this Mac only)", solo.noteTitle(testYear))
+	assert.Equal(t, "Note for Sep 29 · Mushroom Meadow II (kept on this computer only)", solo.noteTitle(testYear))
 
 	assert.Equal(t, "Windy Ridge: parties of 2, 3 and 4, over 30 min of non-stop EXP gain in all. Click it to hide each party size.", row.hint())
 	assert.Equal(t, "Mushroom Meadow II: measured over 25 min of non-stop EXP gain.", solo.hint())

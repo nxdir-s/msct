@@ -1,4 +1,4 @@
-package quartz
+package windowmatch
 
 import (
 	"testing"
@@ -184,7 +184,7 @@ func TestJudgeByID(t *testing.T) {
 	// game, and the game itself is not.
 	match.ID = 44
 	notes := window(44, "Obsidian", "Maplestory Classic Market - Notes", 0)
-	at, ok := pick([]entity.Window{game, notes}, &match, ownPID)
+	at, ok := Pick([]entity.Window{game, notes}, &match, ownPID)
 	require.True(t, ok)
 	assert.Equal(t, 1, at)
 }
@@ -264,7 +264,7 @@ func TestPick(t *testing.T) {
 		tt := &tests[i]
 
 		t.Run(tt.name, func(t *testing.T) {
-			at, ok := pick(tt.windows, &match, ownPID)
+			at, ok := Pick(tt.windows, &match, ownPID)
 			require.Equal(t, tt.ok, ok)
 
 			if ok {
@@ -283,7 +283,7 @@ func TestExplain(t *testing.T) {
 	}
 
 	match := valobj.DefaultWindowMatch()
-	got := explain(windows, &match, ownPID)
+	got := Explain(windows, &match, ownPID)
 
 	require.Len(t, got, 4)
 
@@ -300,12 +300,12 @@ func TestExplain(t *testing.T) {
 	assert.True(t, got[3].Accepted)
 	assert.False(t, got[3].Picked)
 
-	none := explain(windows[:2], &match, ownPID)
+	none := Explain(windows[:2], &match, ownPID)
 	assert.False(t, none[0].Picked)
 	assert.False(t, none[1].Picked)
 	// A window named like the game only in its title is seen and not
 	// taken, and says so.
-	seen := explain([]entity.Window{window(44, "Obsidian", "Maplestory Classic Market - Notes", 0)}, &match, ownPID)
+	seen := Explain([]entity.Window{window(44, "Obsidian", "Maplestory Classic Market - Notes", 0)}, &match, ownPID)
 	require.Len(t, seen, 1)
 	assert.True(t, seen[0].Named)
 	assert.True(t, seen[0].TitleOnly)

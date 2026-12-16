@@ -5,7 +5,8 @@ click becomes a change in the core, and how the program stops. It covers the com
 the look engine with its mailbox and clock, the API adapter, how stored settings reach the
 engine side, the headless printer, and shutdown.
 
-Source: `cmd/msct/main.go`, `internal/engine/engine.go`, `internal/headless/printer.go`,
+Source: `cmd/msct/main.go`, `platform.go`, `platform_mac.go`, `platform_windows.go`,
+`console.go`, `console_windows.go`, `internal/engine/engine.go`, `internal/headless/printer.go`,
 `internal/config/config.go`, `internal/logs/handler.go`, `internal/adapters/api/adapter.go`,
 `internal/adapters/watcher/adapter.go`, `internal/core/domain/watch.go`, `board.go` and
 `settings.go`, `internal/core/valobj/command.go`, `internal/ports/primary.go`.
@@ -17,7 +18,9 @@ out and does not repeat it.
 
 ## Start-up
 
-`cmd/msct/main.go` is the composition root. `main` only calls `run` and exits with its code, so
+`cmd/msct/main.go` is the composition root. `main` first calls `useConsole` (on Windows it
+points standard output and standard error at the terminal's console when they go nowhere; see
+[the console on Windows](#the-console-on-windows)), then calls `run` and exits with its code, so
 that every deferred close has run before the process ends. `run` prepares what needs no lock,
 `withLock` takes the single-instance lock, and `serve` wires and runs msct while the lock is
 held.
@@ -30,14 +33,14 @@ flowchart TD
     D --> E["data directory made, mode 0700"]
     E --> F{"lockfile Acquire"}
     F -- "refused" --> X["logged, alert unless -headless, exit code 1"]
-    F -- "taken" --> G["outbound adapters: screencapturekit, appkit, sqlite, quartz, vision"]
+    F -- "taken" --> G["outbound adapters: the system's (newPlatform), then sqlite"]
     G --> H["domain objects, each with DefaultRules"]
     H --> I["inbound adapter: watcher over Watch"]
     I --> J{"-headless"}
     J -- "yes" --> K["headless.Printer and the engine on the main goroutine"]
     J -- "no" --> L["engine and API adapter built, ApplySettings submitted"]
     L --> M["engine.Run on a goroutine of its own"]
-    M --> N["carbon adapter started on the main thread"]
+    M --> N["hotkeys started: carbon on the main thread, winhotkey on a thread of its own"]
     N --> O["overlay.Run owns the main thread"]
 ```
 
@@ -49,8 +52,9 @@ Some of that order is there for a reason:
   on standard output.
 - **The lock comes before the database.** A second copy is refused before it has opened
   anything (`TestARefusedCopyOpensNothing` in `cmd/msct/main_test.go`). Without `-headless` it
-  also shows an alert (`appkit.Adapter.Alert`, up for `alertFor`, one minute, when nobody
-  closes it), because an application opened from the Finder has nobody reading standard error.
+  also shows an alert (`appkit.Adapter.Alert` on macOS, `win32.Adapter.Alert`, a
+  `MessageBoxTimeoutW`, on Windows; up for `alertFor`, one minute, when nobody closes it),
+  because an application opened from the Finder or Explorer has nobody reading standard error.
 - **`sqlite.NewAdapter` opens the file and brings the schema up to date** before any domain
   object exists; a database that cannot be opened ends the start with exit code 1.
 - **Domain objects are built in dependency order**: `Rules` and `Levels`, `GameWindow` over the
@@ -62,9 +66,60 @@ Some of that order is there for a reason:
   `ports.Mailbox`. `CommandApplySettings` is submitted before `Run` starts: it waits in the
   mailbox and is run before the first look, so what was stored (the picked application, the
   selected area, the pause-after seconds) is in force from the first picture.
-- **The hotkeys start before the overlay**, on the main thread: Carbon's handler is installed
-  there, and what the adapter registers later runs on that thread while the overlay's loop
-  turns. A failed start is a warning ("no hotkeys"), not an error.
+- **The hotkeys start before the overlay**, on the main thread: on macOS Carbon's handler is
+  installed there, and what the adapter registers later runs on that thread while the overlay's
+  loop turns. On Windows `winhotkey` registers on a locked thread of its own. A failed start is
+  a warning ("no hotkeys"), not an error.
+
+### Per system
+
+What msct takes from the system it runs on is one `platform` value (`cmd/msct/platform.go`):
+the six ports the domain and the overlay hold, a builder for the global hotkeys, the domain's
+rules for this system (`internal/platformrules.Adjust`), the overlay's options for this system,
+and the closers run once the engine has stopped, before the database. `newPlatform(logger)`
+builds it, in one file per system, and `alert` is beside it, because `refused` needs it before
+any port exists. `main.go` itself names no system.
+
+| | `platform_mac.go` (`!windows`) | `platform_windows.go` (`windows`) |
+|---|---|---|
+| `ports.Windows` | `quartz` | `win32`, made first: it makes the process per-monitor DPI aware (in `msct.exe` the manifest has already, so the call is refused and that counts as done) |
+| `ports.Capture` | `screencapturekit` | `gdi`, over the same `win32` window list |
+| `ports.TextRecognizer` | `vision` | `winocr` |
+| `ports.OverlayWindow`, `Clipboard`, `Opener` | `appkit` | `win32`, with `WithOwnPID(os.Getpid())` |
+| hotkeys | `carbon`, `WithRule` | `winhotkey`, `WithRule` and `WithOwnPID` |
+| rules | unchanged | `Window.MaxTitleBar = 0`: the frame is the client area |
+| overlay options | none | `overlay.WithOptionKeyName("Alt")` |
+| closers | the capture's `Close` | `gdi`'s `Close`, then `winocr`'s |
+| `alert` | `appkit.Adapter.Alert` | `win32.Adapter.Alert` |
+
+`platform_mac.go` is also what Linux and a macOS build without cgo compile: every port is then
+its adapter's stub, which answers `*valobj.ErrUnsupported`.
+
+`platform_windows.go` is what `task exe` builds into `build/msct.exe`, for amd64, with the
+icon, the version and the manifest ([getting started](../guides/getting-started.md#the-windows-exe)).
+None of it has run on Windows yet; [the adapters](adapters.md#unverified-on-windows) list what
+is unverified.
+
+### The console on Windows
+
+`task exe` builds `msct.exe` as a GUI program, so that no console window opens beside the
+overlay. Windows gives such a program no console: started from a terminal, its standard output
+and standard error go nowhere, and a `-headless` run would print nothing. `useConsole` runs
+first in `main`, before anything reads `os.Stdout` or `os.Stderr`:
+
+- a stream whose handle is NULL or invalid, or one the system cannot tell the kind of
+  (`GetFileType`), goes nowhere;
+- when one does, msct attaches to the console of the process that started it
+  (`AttachConsole(ATTACH_PARENT_PROCESS)`), opens `CONOUT$` and points that stream at it;
+- a stream that writes somewhere (a console, a file, a pipe) is left as it is, so
+  `msct.exe -headless > looks.txt` still writes the file.
+
+Started from Explorer there is no console to attach to, and nothing changes. A failure is
+silent: there is nowhere to say it. The decision is plain Go in `console.go`, tested on every
+system with a fake; `console_windows.go` makes the three system calls, and `console_other.go`
+does nothing. A terminal does not wait for a GUI program, so its prompt comes back at once and
+the printed lines land after it; [configuration](../reference/configuration.md#output-on-windows) says
+why a redirect to a file is the reliable way.
 
 ### Flags, configuration and the log
 
@@ -73,7 +128,8 @@ reference, with the environment variables.
 
 - `-headless`: no overlay; the engine runs on the main goroutine and every look is printed.
 - `-exit-after DURATION`: the context ends by itself after this long (0, the default: never).
-- `-accessory`: run as an accessory application, with no Dock icon and no menu bar.
+- `-accessory`: run as an accessory application, with no Dock icon and no menu bar on macOS, and
+  no taskbar button on Windows.
 
 `internal/config` builds a `Config` from the environment with functional options, each
 reading one variable: `config.New(config.WithDataDir(), config.WithTick(),

@@ -1,4 +1,4 @@
-package quartz
+package windowmatch
 
 import (
 	"strconv"
@@ -19,7 +19,8 @@ type Candidate struct {
 	TitleOnly bool
 	// Accepted is true when the window could be the game.
 	Accepted bool
-	// Picked is true for the one window Find returns.
+	// Picked is true for the one window Pick picks (the one a
+	// ports.Windows Find returns).
 	Picked bool
 	// Reason says why the window was accepted or turned down.
 	Reason string
@@ -124,11 +125,11 @@ func minSize(m *valobj.WindowMatch) string {
 	return strconv.FormatFloat(m.MinWidth, 'f', -1, 64) + "x" + strconv.FormatFloat(m.MinHeight, 'f', -1, 64)
 }
 
-// pick returns the index of the game window among windows: of the accepted
+// Pick returns the index of the game window among windows: of the accepted
 // ones the largest on screen, or the largest of all when none is on screen.
 // Of two equally large windows the earlier one, which is the one in front,
 // wins.
-func pick(windows []entity.Window, m *valobj.WindowMatch, ownPID int32) (int, bool) {
+func Pick(windows []entity.Window, m *valobj.WindowMatch, ownPID int32) (int, bool) {
 	best, found := 0, false
 
 	for i := range windows {
@@ -155,8 +156,8 @@ func better(w, best *entity.Window) bool {
 	return w.Width*w.Height > best.Width*best.Height
 }
 
-// explain is pick with every window's verdict kept.
-func explain(windows []entity.Window, m *valobj.WindowMatch, ownPID int32) []Candidate {
+// Explain is Pick with every window's verdict kept.
+func Explain(windows []entity.Window, m *valobj.WindowMatch, ownPID int32) []Candidate {
 	out := make([]Candidate, len(windows))
 
 	for i := range windows {
@@ -168,7 +169,7 @@ func explain(windows []entity.Window, m *valobj.WindowMatch, ownPID int32) []Can
 			TitleOnly: v.titleOnly}
 	}
 
-	i, ok := pick(windows, m, ownPID)
+	i, ok := Pick(windows, m, ownPID)
 	if ok {
 		out[i].Picked = true
 	}

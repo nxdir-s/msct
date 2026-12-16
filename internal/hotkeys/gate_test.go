@@ -1,4 +1,4 @@
-package carbon
+package hotkeys
 
 import (
 	"context"
@@ -28,23 +28,22 @@ func otherApp() *entity.Window {
 	return &entity.Window{ID: 11, PID: 300, Owner: "TextEdit", Title: "Untitled", OnScreen: true}
 }
 
-// stepper is the adapter's loop taken one look at a time, on a clock the
+// stepper is the gate's loop taken one look at a time, on a clock the
 // test turns.
 type stepper struct {
 	t       *testing.T
 	api     *fakeAPI
 	windows *fakeWindows
 	reg     *fakeRegistrar
-	adapter *Adapter
+	gate    *Gate
 	loop    *loop
 	clock   time.Time
 }
 
 func newStepper(t *testing.T) *stepper {
 	s := &stepper{t: t, api: newFakeAPI(), windows: &fakeWindows{}, reg: newFakeRegistrar(), clock: time.Unix(1_800_000_000, 0)}
-	s.adapter = NewAdapter(quiet(), s.api, s.windows, WithOwnPID(ownPID),
-		withRegistrar(func(*slog.Logger) (registrar, error) { return s.reg, nil }))
-	s.adapter.now = func() time.Time { return s.clock }
+	s.gate = NewGate(quiet(), s.api, s.windows, func(*slog.Logger) (Registrar, error) { return s.reg, nil }, WithOwnPID(ownPID))
+	s.gate.now = func() time.Time { return s.clock }
 	s.loop = &loop{front: front{windows: s.windows, own: ownPID}, keys: newKeys(s.reg, quiet())}
 
 	return s
@@ -55,7 +54,7 @@ func (s *stepper) look(d time.Duration) []string {
 	s.t.Helper()
 
 	s.clock = s.clock.Add(d)
-	s.adapter.look(context.Background(), s.loop)
+	s.gate.look(context.Background(), s.loop)
 
 	return s.reg.keys()
 }
@@ -309,7 +308,7 @@ func TestHeldOffSwitchedOffAndRebound(t *testing.T) {
 // A window picked for the game changes the rule the game is looked for by.
 func TestThePickedWindowIsTheGame(t *testing.T) {
 	s := newStepper(t)
-	s.adapter.rule = func(owner string) valobj.WindowMatch {
+	s.gate.rule = func(owner string) valobj.WindowMatch {
 		match := valobj.DefaultWindowMatch()
 		if len(owner) != 0 {
 			match.Contains = []string{owner}
@@ -338,35 +337,35 @@ func TestStopUnregisters(t *testing.T) {
 	api, windows, reg := newFakeAPI(), &fakeWindows{}, newFakeRegistrar()
 	windows.set(gameWindow(), gameWindow())
 
-	adapter := NewAdapter(quiet(), api, windows, WithOwnPID(ownPID), WithEvery(5*time.Millisecond),
-		withRegistrar(func(*slog.Logger) (registrar, error) { return reg, nil }))
+	gate := NewGate(quiet(), api, windows, func(*slog.Logger) (Registrar, error) { return reg, nil }, WithOwnPID(ownPID),
+		WithEvery(5*time.Millisecond))
 
-	require.NoError(t, adapter.Start(context.Background()))
+	require.NoError(t, gate.Start(context.Background()))
 
 	require.Eventually(t, func() bool { return len(reg.keys()) == 6 }, 5*time.Second, 5*time.Millisecond)
 
-	require.NoError(t, adapter.Stop())
+	require.NoError(t, gate.Stop())
 	assert.Empty(t, reg.keys())
 	assert.True(t, reg.isClosed())
 	assert.False(t, api.reported().Active, "the last report says nothing is registered")
 
 	// Once is enough; again is harmless.
-	require.NoError(t, adapter.Stop())
+	require.NoError(t, gate.Stop())
 
 	// Stop without Start does nothing.
-	require.NoError(t, NewAdapter(quiet(), api, windows).Stop())
+	require.NoError(t, NewGate(quiet(), api, windows, nil).Stop())
 }
 
 func TestAPressDoesItsAction(t *testing.T) {
 	api, windows, reg := newFakeAPI(), &fakeWindows{}, newFakeRegistrar()
 	windows.set(gameWindow(), gameWindow())
 
-	adapter := NewAdapter(quiet(), api, windows, WithOwnPID(ownPID), WithEvery(5*time.Millisecond),
-		withRegistrar(func(*slog.Logger) (registrar, error) { return reg, nil }))
+	gate := NewGate(quiet(), api, windows, func(*slog.Logger) (Registrar, error) { return reg, nil }, WithOwnPID(ownPID),
+		WithEvery(5*time.Millisecond))
 
-	require.NoError(t, adapter.Start(context.Background()))
+	require.NoError(t, gate.Start(context.Background()))
 
-	defer func() { require.NoError(t, adapter.Stop()) }()
+	defer func() { require.NoError(t, gate.Stop()) }()
 
 	require.Eventually(t, func() bool { return len(reg.keys()) == 6 }, 5*time.Second, 5*time.Millisecond)
 
@@ -395,19 +394,19 @@ func TestStartWithoutHotkeys(t *testing.T) {
 	api := newFakeAPI()
 	api.status = valobj.HotkeyStatus{Supported: true}
 
-	adapter := NewAdapter(quiet(), api, &fakeWindows{},
-		withRegistrar(func(*slog.Logger) (registrar, error) { return nil, &valobj.ErrUnsupported{Feature: "hotkeys"} }))
+	gate := NewGate(quiet(), api, &fakeWindows{},
+		func(*slog.Logger) (Registrar, error) { return nil, &valobj.ErrUnsupported{Feature: "hotkeys"} })
 
 	var unsupported *valobj.ErrUnsupported
 
-	require.ErrorAs(t, adapter.Start(context.Background()), &unsupported)
+	require.ErrorAs(t, gate.Start(context.Background()), &unsupported)
 	assert.False(t, api.reported().Supported, "the overlay is told there are none")
-	require.NoError(t, adapter.Stop())
+	require.NoError(t, gate.Stop())
 
 	var unwired *valobj.ErrNilDomain
 
-	require.ErrorAs(t, NewAdapter(quiet(), nil, &fakeWindows{}).Start(context.Background()), &unwired)
-	require.ErrorAs(t, NewAdapter(quiet(), api, nil).Start(context.Background()), &unwired)
+	require.ErrorAs(t, NewGate(quiet(), nil, &fakeWindows{}, nil).Start(context.Background()), &unwired)
+	require.ErrorAs(t, NewGate(quiet(), api, nil, nil).Start(context.Background()), &unwired)
 }
 
 // notesApp is an unrelated application with the game's name in a window's

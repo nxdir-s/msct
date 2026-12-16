@@ -1,6 +1,7 @@
 package main
 
 import (
+	"image"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -81,4 +82,33 @@ func TestParseRect(t *testing.T) {
 		var target *ErrBadFlag
 		assert.ErrorAs(t, err, &target, bad[i])
 	}
+}
+
+func TestBlack(t *testing.T) {
+	assert.Equal(t, 0.0, black(frameOf(2, 2, []uint8{1, 2, 3, 4})))
+	assert.Equal(t, 0.5, black(frameOf(2, 2, []uint8{0, 9, 0, 9})))
+	assert.Equal(t, 1.0, black(frameOf(2, 1, []uint8{0, 0})))
+	assert.Zero(t, black(&valobj.Frame{}))
+
+	// Only pure black counts, and a stride wider than the row is skipped.
+	f := &valobj.Frame{Pix: make([]uint8, 2*12), Stride: 12, Width: 2, Height: 2}
+	f.Pix[0] = 1
+	f.Pix[8] = 0xff
+	f.Pix[12+8] = 0xff
+	assert.Equal(t, 0.75, black(f))
+}
+
+func TestBeside(t *testing.T) {
+	assert.Equal(t, "frames/doctor-1-window.png", beside("frames/doctor-1.png", "-window"))
+	assert.Equal(t, "shot-window", beside("shot", "-window"))
+}
+
+func TestPixels(t *testing.T) {
+	assert.Equal(t, "-8,0 1382x807", pixels(image.Rect(-8, 0, 1374, 807)))
+}
+
+func TestDPIText(t *testing.T) {
+	assert.Equal(t, "144 DPI (1.5x)", dpiText(144))
+	assert.Equal(t, "96 DPI (1x)", dpiText(96))
+	assert.Equal(t, "DPI unknown", dpiText(0))
 }

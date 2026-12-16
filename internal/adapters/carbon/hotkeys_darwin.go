@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/hotkeys"
 )
 
 const (
@@ -47,7 +48,7 @@ type carbonRegistrar struct {
 // newCarbon installs the event handler. Without a window server session
 // there is nothing to register hotkeys with: *valobj.ErrUnsupported. Close
 // logs to logger what fails after its first failure.
-func newCarbon(logger *slog.Logger) (registrar, error) {
+func newCarbon(logger *slog.Logger) (hotkeys.Registrar, error) {
 	if C.msct_gui_session() == 0 {
 		return nil, &valobj.ErrUnsupported{Feature: "hotkeys without a window server session"}
 	}
@@ -70,7 +71,7 @@ func shimError(code C.int, op, key string) error {
 	case C.MSCT_HOTKEY_OK:
 		return nil
 	case C.MSCT_HOTKEY_TAKEN:
-		return &ErrTaken{Key: key}
+		return &hotkeys.ErrTaken{Key: key}
 	case C.MSCT_HOTKEY_TIMEOUT:
 		return &valobj.ErrTimeout{Op: op, After: time.Duration(C.MSCT_HOTKEY_WAIT_MS) * time.Millisecond}
 	case C.MSCT_HOTKEY_UNKNOWN:

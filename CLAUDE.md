@@ -1,6 +1,6 @@
 # msct
 
-A macOS always-on-top overlay, written in Go, that reads the MapleStory Classic game screen
+An always-on-top overlay for macOS and Windows, written in Go, that reads the MapleStory Classic game screen
 (EXP/hr, mesos/hr, time to level, a per-map log), built as a hexagonal architecture. The
 build plan is `docs/plan.md`; read the phase you are working on before changing anything.
 
@@ -23,9 +23,27 @@ drops every macOS adapter from the build. `GOOS=darwin` restores the native buil
 - App icon: `task icon` (renders `packaging/icon/AppIcon.icns` from the SVGs beside it;
   needs `rsvg-convert` from Homebrew; the `.icns` is checked in)
 - Stub build check: `GOOS=linux go vet ./...` must pass too. It compiles the
-  `!darwin || !cgo` side of every platform pair.
+  `!darwin || !cgo` side of every macOS pair and the `!windows` side of every Windows pair.
+- Windows: `GOOS=windows GOARCH=amd64 go build ./...` and `go vet ./...` (amd64 and arm64)
+  cross-compile the Windows side from the Mac. It is pure Go, with no cgo. Nobody runs it
+  here: the Windows-only tests run in `.github/workflows/windows.yml`, which is started by
+  hand.
+- amd64 tests: `GOOS=darwin GOARCH=amd64 go test -count=1 ./...` (Rosetta), which shows the
+  float differences the amd64 Windows runner will see.
+- All of the checks: `task check` (from Phase 17).
+- Windows exe: `task exe` (from Phase 24; builds `build/msct.exe`, amd64, with the icon,
+  version and manifest embedded by the in-repo `tools/winres`). Windows icon: `task ico`.
 
-A phase is done when build, vet, test, `task fmt`, `task arch` and the Linux vet all pass.
+A phase is done when build, vet, test, `task fmt`, `task arch`, the Linux vet, the Windows
+build and vet (amd64 and arm64) and the amd64 tests all pass. Until `task check` exists:
+
+```
+task build && task vet && task test && task fmt && task arch
+GOOS=linux go vet ./...
+GOOS=windows GOARCH=amd64 go build ./... && GOOS=windows GOARCH=amd64 go vet ./...
+GOOS=windows GOARCH=arm64 go vet ./...
+GOOS=darwin GOARCH=amd64 go test -count=1 ./...
+```
 
 ## Architecture
 
@@ -42,6 +60,13 @@ The index of every other page (guides, subsystems, how-to, reference) is `docs/R
   the secondary ports. It may import `ports`, `entity`, `valobj` and `internal/pixel`.
 - `internal/pixel`: pure image maths over `valobj` image types. No I/O, no cgo.
 - `internal/adapters/<name>`: one package per adapter. Only `cmd/` and `tools/` import them.
+  The macOS adapters are named after Apple's frameworks (`quartz`, `screencapturekit`,
+  `vision`, `appkit`, `carbon`). The Windows ones are named after the Windows API (`win32`,
+  `gdi`, `winocr`, `winhotkey`).
+- `internal/hotkeys`, `internal/windowmatch`, `internal/platformrules`: plain Go that both
+  systems' adapters and `cmd/` share (the hotkey gate, the window-match rule, the per-system
+  rule adjustments). They are not adapters, and they import no adapter, overlay, engine,
+  Ebitengine or cgo.
   `adapters/carbon` (inbound hotkeys) and `adapters/lockfile` (single instance) are used
   only by `cmd/msct`; the overlay and the hotkeys share state only through `ports.API`.
 - `internal/engine`: the look loop. One goroutine owns all stateful domain objects.
@@ -88,9 +113,20 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
   a result struct, unexported when only its package reads it. Name a result type after
   what it holds, not after one mechanic, so it can be shared. Exempt: methods whose
   signature a third-party interface fixes (`ebiten.Game.Layout`).
-- **Platform pairs**: `x.go` with `//go:build darwin && cgo` and `x_other.go` with
-  `//go:build !darwin || !cgo` returning `*valobj.ErrUnsupported`. Each macOS adapter owns
-  its own small `shim_darwin.{h,m}`.
+- **Platform pairs**: a macOS adapter has `x.go` with `//go:build darwin && cgo` and
+  `x_other.go` with `//go:build !darwin || !cgo`, returning `*valobj.ErrUnsupported`. Each
+  macOS adapter owns its own small `shim_darwin.{h,m}`.
+- A Windows adapter has `x_windows.go` with `//go:build windows` and `x_other.go` with
+  `//go:build !windows`, returning `*valobj.ErrUnsupported`.
+  - The Windows side is pure Go (`golang.org/x/sys/windows`, `LazyProc`, hand-written COM
+    vtables).
+  - Decisions live in untagged Go behind a small interface, tested on the Mac with fakes.
+  - The third result of `LazyProc.Call` is never nil and is never tested against nil; one
+    helper per package turns `(r1, errno)` into a typed error.
+  - Each `windows.NewCallback` is made once in a constructor.
+  - DLL and proc handles are struct fields, not package variables.
+- `adapters/lockfile` has three sides: `lock_unix.go` (`unix`), `lock_windows.go`
+  (`windows`) and `lock_other.go` (`!unix && !windows`).
 - **Tests**: `testify` `assert`/`require`, and hand-written `fakeXxx` types in the package's
   own `_test.go` files. No mocking library. Domain tests fake the port the object holds.
 - **Time**: nothing in `core/` calls `time.Now()`. Time arrives as a `now` argument, stamped
@@ -120,7 +156,8 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
   is ever sent to mcwo.app, by the program or by an agent working on it.
 - Work only inside this repository. The old terminal's files under `~/.config/msct`,
   `~/.local/share/msct`, `~/.cache/msct` and `~/.local/state/msct` are never opened or
-  deleted. msct's own data lives in `os.UserConfigDir()/msct`.
+  deleted. msct's own data lives in `os.UserConfigDir()/msct` (`%AppData%\msct` on
+  Windows).
 - Frames harvested from the owner's game show character and player names. `/frames/` is
   git-ignored; black out the name strips before committing a fixture under `testdata/`.
 - `assets/maps.txt` and the potion prices are not shipped; `assets/NOTICE.md` says why. Do
@@ -130,4 +167,6 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
   functions** to write test data, from a checkout pinned to the commit named in
   `tools/parity/README.md`, kept in the scratch directory, **with the network blocked**
   (`sandbox-exec -p '(version 1)(allow default)(deny network*)' python3 -I …`). Never run
-  its app, installer, updater or anything that shares or uploads.
+  its app, installer, updater or anything that shares or uploads. The Windows resources
+  (icon, version, manifest) are written by the in-repo `tools/winres`; no downloaded resource
+  tool is run.

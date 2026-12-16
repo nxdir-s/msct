@@ -118,9 +118,9 @@ Lists the desktop's windows and answers for the Screen Recording permission.
 
 | | |
 |---|---|
-| Implemented by | `adapters/quartz.Adapter` (macOS; elsewhere every method returns `*valobj.ErrUnsupported`); `adapters/replay.Adapter`, whose one window is the folder of pictures |
-| Called by | `domain.GameWindow` (`Find`, `ScreenAccess`), `domain.Desktop` (`List`, `Bounds`), `adapters/carbon` (`Frontmost`, `Find`), `tools/capture` (`Find`), `tools/shot` (`List`). `tools/doctor` uses the quartz adapter directly |
-| Goroutine | The quartz adapter is called from three in production: the engine goroutine (`GameWindow`), the overlay's (`Desktop`) and the hotkeys' own. The replay adapter belongs to the engine goroutine alone |
+| Implemented by | `adapters/quartz.Adapter` (macOS; elsewhere every method returns `*valobj.ErrUnsupported`); `adapters/win32.Adapter` (Windows, where a window's frame is its client area in Ebitengine's points; wired on Windows since Phase 23); `adapters/replay.Adapter`, whose one window is the folder of pictures |
+| Called by | `domain.GameWindow` (`Find`, `ScreenAccess`), `domain.Desktop` (`List`, `Bounds`), `adapters/carbon` and `adapters/winhotkey` (`Frontmost`, `Find`), `adapters/gdi` (`Bounds`, before each picture), `tools/capture` (`Find`), `tools/shot` (`List`). `tools/doctor` uses the quartz adapter directly, and the win32 adapter on Windows |
+| Goroutine | The quartz adapter (win32 on Windows) is called from three in production: the engine goroutine (`GameWindow`), the overlay's (`Desktop`) and the hotkeys' own. The replay adapter belongs to the engine goroutine alone |
 
 | Method | What it does | Errors |
 |---|---|---|
@@ -128,22 +128,23 @@ Lists the desktop's windows and answers for the Screen Recording permission.
 | `Find(ctx, match valobj.WindowMatch) (*entity.Window, error)` | The window the rule picks. One that is not on screen is picked only when no matching one is | `*valobj.ErrNoWindow` |
 | `Bounds(ctx, id uint32) (*entity.Window, error)` | Window `id` as it is now: frame, layer, `OnScreen`, PID; no owner, no title. Cheap enough for several calls a second | `*valobj.ErrNoWindow` when it is gone; `*valobj.ErrPlatform` |
 | `Frontmost(ctx) (*entity.Window, error)` | The frontmost application's front window, or only PID and owner when it has none on screen | `*valobj.ErrNoWindow` when no application is in front |
-| `ScreenAccess(ctx, request bool) (bool, error)` | Whether the screen may be captured. With `request` it asks the system, which may show a prompt | none of its own on macOS |
+| `ScreenAccess(ctx, request bool) (bool, error)` | Whether the screen may be captured. With `request` it asks the system, which may show a prompt | none of its own on macOS; on Windows always true, as Windows asks no permission |
 
 ### Capture
 
 Takes a picture of one window alone: no windows above it, no cursor, no shadow, in sRGB. The
-frame is the whole window, title bar included; `domain.GameWindow` cuts it to the client area.
+frame is the window as `ports.Windows` reports its frame: on macOS the whole window, title bar
+included, which `domain.GameWindow` cuts to the client area; on Windows the client area.
 
 | | |
 |---|---|
-| Implemented by | `adapters/screencapturekit.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/replay.Adapter`, which serves the next picture of its folder |
+| Implemented by | `adapters/screencapturekit.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/gdi.Adapter` (Windows: `PrintWindow` of the client area, measured against `ports.Windows.Bounds`; elsewhere `*valobj.ErrUnsupported`; wired on Windows since Phase 23); `adapters/replay.Adapter`, which serves the next picture of its folder |
 | Called by | `domain.GameWindow`; `tools/capture` and `tools/shot` |
-| Goroutine | Engine goroutine in production. The ScreenCaptureKit adapter makes its system calls one at a time under a mutex |
+| Goroutine | Engine goroutine in production. The ScreenCaptureKit adapter makes its system calls one at a time under a mutex; the gdi adapter takes each picture on a goroutine of its own with its thread locked, one at a time |
 
 | Method | What it does | Errors |
 |---|---|---|
-| `Window(ctx, id uint32) (*valobj.Frame, error)` | One picture of window `id`. `Frame.Scale` is its pixels per point | `*valobj.ErrNoPermission`, `*valobj.ErrNoWindow`, `*valobj.ErrTimeout`, `*valobj.ErrPlatform`. The replay adapter: `*valobj.ErrNoWindow` after its last picture, `*replay.ErrRead` |
+| `Window(ctx, id uint32) (*valobj.Frame, error)` | One picture of window `id`. `Frame.Scale` is its pixels per point | `*valobj.ErrNoPermission`, `*valobj.ErrNoWindow`, `*valobj.ErrTimeout`, `*valobj.ErrPlatform` (on Windows also a minimised window or an empty client area, without a picture). The replay adapter: `*valobj.ErrNoWindow` after its last picture, `*replay.ErrRead` |
 
 ### TextRecognizer
 
@@ -151,13 +152,13 @@ Reads free text from pictures: the map name and the class.
 
 | | |
 |---|---|
-| Implemented by | `adapters/vision.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/textfile.Adapter`, which answers from a recorded `text.json` and can record through a real recognizer behind it |
+| Implemented by | `adapters/vision.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/winocr.Adapter` (Windows: Windows.Media.Ocr over hand-bound WinRT; elsewhere `*valobj.ErrUnsupported`; wired on Windows since Phase 23); `adapters/textfile.Adapter`, which answers from a recorded `text.json` and can record through a real recognizer behind it |
 | Called by | `domain.TextReader`; `adapters/textfile`, which asks the recognizer behind it (`WithRecorder`) for a picture it has no answer for. `tools/doctor -ocr` uses the vision adapter directly |
 | Goroutine | Engine goroutine only |
 
 | Method | What it does | Errors |
 |---|---|---|
-| `ReadLines(ctx, images []valobj.Gray) ([]string, error)` | One string per image, in order, empty where nothing was read | `*vision.ErrBadImage`, `*valobj.ErrTimeout`, `*valobj.ErrPlatform`; from the text file `*textfile.ErrBadImage`, `*valobj.ErrTextCount` |
+| `ReadLines(ctx, images []valobj.Gray) ([]string, error)` | One string per image, in order, empty where nothing was read | `*vision.ErrBadImage` (`*winocr.ErrBadImage`), `*valobj.ErrTimeout`, `*valobj.ErrPlatform`; on Windows `*winocr.ErrNoLanguage` when there is no OCR language; from the text file `*textfile.ErrBadImage`, `*valobj.ErrTextCount` |
 
 ### OverlayWindow
 
@@ -166,16 +167,16 @@ is Ebitengine's own (`ebiten.SetWindowVisible`).
 
 | | |
 |---|---|
-| Implemented by | `adapters/appkit.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`). `tools/shot` wraps it in a `recorder` that remembers where the window was put |
+| Implemented by | `adapters/appkit.Adapter` (macOS; elsewhere `*valobj.ErrUnsupported`); `adapters/win32.Adapter` (Windows, where the overlay is the process's `GLFW30` window; wired on Windows since Phase 23). `tools/shot` wraps it in a `recorder` that remembers where the window was put |
 | Called by | The overlay's shell (`internal/overlay/shell.go`) |
-| Goroutine | Main thread only. Off it the adapter returns `*appkit.ErrNotMainThread` |
+| Goroutine | The main thread: the shell makes every call through `ebiten.RunOnMainThread`. Off it appkit returns `*appkit.ErrNotMainThread`; win32 may be called on any goroutine |
 
 | Method | What it does | Errors |
 |---|---|---|
-| `Raise(aboveLayer int) error` | Puts the overlay above the windows on `aboveLayer`, never below an "always on top" window. Called again after every `ebiten.SetWindowFloating` | `*appkit.ErrNotMainThread`, `*appkit.ErrNoOverlayWindow` |
-| `SetActivation(accessory bool) error` | Accessory (no Dock icon, a click does not activate msct) or regular | `*appkit.ErrNotMainThread`, `*valobj.ErrPlatform` |
-| `Place(topLeft valobj.PointF) error` | Puts the window's top-left corner at `topLeft`, in global points | `*appkit.ErrNotMainThread`, `*appkit.ErrNoOverlayWindow` |
-| `TopLeft() (valobj.PointF, error)` | Where that corner is, in the same points | the same two |
+| `Raise(aboveLayer int) error` | Puts the overlay above the windows on `aboveLayer`, never below an "always on top" window. Called again after every `ebiten.SetWindowFloating`. On Windows, which has no levels, it is `HWND_TOPMOST` and `aboveLayer` is not used | `*appkit.ErrNotMainThread`, `*appkit.ErrNoOverlayWindow`; `*win32.ErrNoOverlayWindow`, `*valobj.ErrPlatform` |
+| `SetActivation(accessory bool) error` | Accessory (no Dock icon, a click does not activate msct; on Windows no taskbar button, through `WS_EX_TOOLWINDOW`) or regular | `*appkit.ErrNotMainThread`, `*valobj.ErrPlatform`; `*win32.ErrNoOverlayWindow` |
+| `Place(topLeft valobj.PointF) error` | Puts the window's top-left corner at `topLeft`, in global points | `*appkit.ErrNotMainThread`, `*appkit.ErrNoOverlayWindow`; `*win32.ErrNoOverlayWindow`, `*valobj.ErrPlatform` |
+| `TopLeft() (valobj.PointF, error)` | Where that corner is, in the same points | the same |
 
 ### Database
 
@@ -224,8 +225,8 @@ Every method returns `*sqlite.ErrTxDone` after the transaction ended.
 
 | Port | Method | Implemented by | Called by | Goroutine | Errors |
 |---|---|---|---|---|---|
-| `Clipboard` | `SetText(ctx, text string) error` | `adapters/appkit.Adapter` | `domain.Desktop.Copy` | Main thread (it reaches AppKit; the overlay calls `API.CopyEntry` there) | `*appkit.ErrBadText` for text with a zero byte, `*valobj.ErrPlatform`, `*valobj.ErrUnsupported` off macOS |
-| `Opener` | `Open(ctx, path string) error` | `adapters/appkit.Adapter` | `domain.Desktop.OpenDataFolder` | Main thread, for the same reason | `*appkit.ErrNoFolder`, `*valobj.ErrPlatform`, `*valobj.ErrUnsupported` off macOS |
+| `Clipboard` | `SetText(ctx, text string) error` | `adapters/appkit.Adapter`; `adapters/win32.Adapter` on Windows (`CF_UNICODETEXT`, wired since Phase 23) | `domain.Desktop.Copy` | Main thread (it reaches AppKit; the overlay calls `API.CopyEntry` there). win32's may be called on any goroutine | `*appkit.ErrBadText` or `*win32.ErrBadText` for text with a zero byte, `*valobj.ErrPlatform`, `*valobj.ErrUnsupported` on a system without an adapter |
+| `Opener` | `Open(ctx, path string) error` | `adapters/appkit.Adapter`; `adapters/win32.Adapter` on Windows (Explorer) | `domain.Desktop.OpenDataFolder` | Main thread, for the same reason | `*appkit.ErrNoFolder` or `*win32.ErrNoFolder`, `*valobj.ErrPlatform`, `*valobj.ErrUnsupported` on a system without an adapter |
 | `Clock` | `Now() time.Time` | `engine.SystemClock` (the default); `adapters/replay.Adapter`, whose time is the one in the name of the next picture | `engine.LookEngine`, and nothing else | Engine goroutine | none |
 
 `Clock` is injected into the engine alone (`engine.WithClock`). The core takes time as `now`

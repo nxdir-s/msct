@@ -4,15 +4,17 @@
 // the same database. The lock is a file of the data directory, not a
 // temporary one, so that two data directories may each have a copy.
 //
-// The lock is the operating system's (flock), not the file: the system lets
-// go of it when the process ends however it ends, so a lock left by a copy
-// that crashed or was killed is simply taken by the next one. The file only
-// says which process holds the lock, for the message the second copy
-// gives. It is never removed, because a copy that opened it just before it
-// was removed could then lock a file nobody else sees.
+// The lock is the operating system's (flock on Unix, LockFileEx on Windows),
+// not the file: the system lets go of it when the process ends however it
+// ends, so a lock left by a copy that crashed or was killed is simply taken
+// by the next one. The file only says which process holds the lock, for the
+// message the second copy gives. It is never removed, because a copy that
+// opened it just before it was removed could then lock a file nobody else
+// sees.
 //
-// It is a platform pair: lock_unix.go (flock) and lock_other.go, which
-// answers *valobj.ErrUnsupported.
+// It has three sides: lock_unix.go (flock), lock_windows.go (LockFileEx on
+// one byte far past the content, so that the process id stays readable),
+// and lock_other.go, which answers *valobj.ErrUnsupported.
 package lockfile
 
 import (

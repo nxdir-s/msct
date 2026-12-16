@@ -341,8 +341,11 @@ func TestHUDEdgesHoldTheQuickSlots(t *testing.T) {
 	keyboardRight := potion.KeyboardX0 + 3*potion.KeyboardPitchX + potion.KeyboardW
 	controllerRight := potion.ControllerX0 + 5*potion.ControllerPitchX + potion.ControllerW
 
-	assert.InDelta(t, 394, keyboardRight, 0.01)
-	assert.InDelta(t, 398.4, controllerRight, 0.01)
+	// The keyboard row ends at 393.99, 0.01 short of 394 by its rules: the
+	// delta leaves room for rounding, which differs between CPUs (arm64
+	// fuses the multiply and the add, amd64 does not).
+	assert.InDelta(t, 394, keyboardRight, 0.02)
+	assert.InDelta(t, 398.4, controllerRight, 0.02)
 	assert.GreaterOrEqual(t, layout.HUDRight, keyboardRight)
 	assert.GreaterOrEqual(t, layout.HUDRight, controllerRight)
 

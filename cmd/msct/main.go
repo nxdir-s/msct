@@ -20,6 +20,22 @@
 // when it would have opened the overlay) and exits without opening the
 // database.
 //
+// Phase 17 puts what is the system's in one file per system: platform.go
+// says what msct takes from it (the six ports, the hotkeys, the rules from
+// internal/platformrules and what is closed at the end), and
+// platform_mac.go builds it from the macOS adapters, with alert, the
+// system's alert for a copy that does not start.
+//
+// Phase 23 builds msct for Windows: platform_mac.go is the build for every
+// system but Windows (on Linux its ports are the stubs), and
+// platform_windows.go builds it from the Windows adapters (win32, gdi,
+// winocr, winhotkey), with the overlay calling the Option key Alt. A
+// Windows msct.exe is a GUI program with no console of its own, so main
+// first points standard output and standard error at the console of the
+// terminal it was started from, where they go nowhere (console.go,
+// console_windows.go); a stream redirected to a file or a pipe is left as
+// it is.
+//
 // The engine runs in both modes. Without -headless it runs on a goroutine
 // of its own beside the overlay, which owns the main thread, and the two
 // meet only in the API adapter, which the hotkeys drive too. When the
@@ -55,13 +71,8 @@ import (
 
 	"github.com/nxdir-s/msct/assets"
 	"github.com/nxdir-s/msct/internal/adapters/api"
-	"github.com/nxdir-s/msct/internal/adapters/appkit"
-	"github.com/nxdir-s/msct/internal/adapters/carbon"
 	"github.com/nxdir-s/msct/internal/adapters/lockfile"
-	"github.com/nxdir-s/msct/internal/adapters/quartz"
-	"github.com/nxdir-s/msct/internal/adapters/screencapturekit"
 	"github.com/nxdir-s/msct/internal/adapters/sqlite"
-	"github.com/nxdir-s/msct/internal/adapters/vision"
 	"github.com/nxdir-s/msct/internal/adapters/watcher"
 	"github.com/nxdir-s/msct/internal/config"
 	"github.com/nxdir-s/msct/internal/core/domain"
@@ -136,6 +147,10 @@ func (e *ErrDataDir) Unwrap() error {
 }
 
 func main() {
+	// Before run reads os.Stdout and os.Stderr: on Windows, a stream that
+	// goes nowhere is pointed at the terminal's console.
+	useConsole()
+
 	os.Exit(run())
 }
 
@@ -144,7 +159,7 @@ func main() {
 func run() int {
 	headlessRun := flag.Bool("headless", false, "no overlay: print one line per look")
 	exitAfter := flag.Duration("exit-after", 0, "stop by itself after this long (0: run until closed)")
-	accessory := flag.Bool("accessory", false, "run as an accessory application: no Dock icon, no menu bar")
+	accessory := flag.Bool("accessory", false, "run as an accessory application: no Dock icon or menu bar on macOS, no taskbar button on Windows")
 	flag.Parse()
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -327,7 +342,7 @@ func refused(logger *slog.Logger, mode *modes, err error) {
 		return
 	}
 
-	if err := appkit.NewAdapter(logger).Alert(title, text, alertFor); err != nil {
+	if err := alert(logger, title, text); err != nil {
 		logger.Debug("no alert", slog.String("err", err.Error()))
 	}
 }
@@ -336,9 +351,9 @@ func refused(logger *slog.Logger, mode *modes, err error) {
 // adapters, the domains, the inbound adapters, then the runtime. It returns
 // the exit code once everything is closed.
 func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, mode *modes, loaded *assetSet) int {
-	// outbound adapters
-	captureAdapter := screencapturekit.NewAdapter(logger)
-	appkitAdapter := appkit.NewAdapter(logger)
+	// outbound adapters: the system's (platform_mac.go, platform_windows.go),
+	// then the database
+	plat := newPlatform(logger)
 
 	sqliteAdapter, err := sqlite.NewAdapter(ctx, logger,
 		sqlite.WithPath(filepath.Join(cfg.DataDir, databaseFile)),
@@ -350,16 +365,16 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, mode *m
 		return 1
 	}
 
-	var windows ports.Windows = quartz.NewAdapter(logger)
-	var capture ports.Capture = captureAdapter
+	var windows ports.Windows = plat.windows
+	var capture ports.Capture = plat.capture
 	var database ports.Database = sqliteAdapter
-	var recognizer ports.TextRecognizer = vision.NewAdapter(logger)
-	var overlayWindow ports.OverlayWindow = appkitAdapter
-	var clipboard ports.Clipboard = appkitAdapter
-	var opener ports.Opener = appkitAdapter
+	var recognizer ports.TextRecognizer = plat.recognizer
+	var overlayWindow ports.OverlayWindow = plat.overlayWindow
+	var clipboard ports.Clipboard = plat.clipboard
+	var opener ports.Opener = plat.opener
 
 	// domains
-	rules := domain.DefaultRules()
+	rules := plat.rules(domain.DefaultRules())
 	levels := domain.NewLevels(rules, entity.DefaultLevels())
 	gameWindow := domain.NewGameWindow(rules, windows, capture)
 	exp := domain.NewExpReader(rules, loaded.font)
@@ -401,10 +416,8 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, mode *m
 		// the picked application's, or the game's name.
 		rule := func(owner string) valobj.WindowMatch { return domain.GameRule(rules, owner, 0) }
 
-		err = runOverlay(ctx, watching, logger, cfg, overlayWindow, mode.accessory,
-			func(surface ports.API) *carbon.Adapter {
-				return carbon.NewAdapter(logger, surface, windows, carbon.WithRule(rule))
-			},
+		err = runOverlay(ctx, watching, logger, cfg, overlayWindow, mode.accessory, plat.overlayOptions,
+			func(surface ports.API) globalHotkeys { return plat.hotkeys(surface, rule) },
 			api.WithBoard(board), api.WithLogbook(logbook), api.WithSettings(settings), api.WithDesktop(desktop),
 			api.WithPotionTable(loaded.table))
 	}
@@ -416,10 +429,8 @@ func serve(ctx context.Context, logger *slog.Logger, cfg *config.Config, mode *m
 	}
 
 	// The hotkeys are let go and the engine has stopped and flushed by now:
-	// the capture first, the database last.
-	if err := captureAdapter.Close(); err != nil {
-		logger.Error(err.Error())
-
+	// the system's ports first (the capture), the database last.
+	if !plat.close(logger) {
 		code = 1
 	}
 
@@ -455,9 +466,11 @@ func loadFonts() (*kit.Fonts, error) {
 // same API, and the overlay on the main thread until it closes or ctx ends.
 // The engine keeps running until the overlay has gone and the hotkeys are
 // let go, so that what either stores on its way out still reaches it, and
-// is then stopped and waited for. hotkeys builds the hotkeys over the API.
+// is then stopped and waited for. shown are the overlay's options for this
+// system, and hotkeys builds the hotkeys over the API.
 func runOverlay(ctx context.Context, watching ports.Watcher, logger *slog.Logger, cfg *config.Config,
-	window ports.OverlayWindow, accessory bool, hotkeys func(surface ports.API) *carbon.Adapter, wiring ...api.Option) error {
+	window ports.OverlayWindow, accessory bool, shown []overlay.Option, hotkeys func(surface ports.API) globalHotkeys,
+	wiring ...api.Option) error {
 	fonts, err := loadFonts()
 	if err != nil {
 		return err
@@ -484,7 +497,8 @@ func runOverlay(ctx context.Context, watching ports.Watcher, logger *slog.Logger
 
 	// The hotkeys start before the overlay, on this, the main thread:
 	// Carbon's handler is installed here, and what they register later
-	// runs on it while the overlay's loop turns.
+	// runs on it while the overlay's loop turns. On Windows they register
+	// on a thread of their own.
 	keys := hotkeys(surface)
 	if err := keys.Start(ctx); err != nil {
 		logger.WarnContext(ctx, "no hotkeys", slog.String("err", err.Error()))
@@ -492,7 +506,9 @@ func runOverlay(ctx context.Context, watching ports.Watcher, logger *slog.Logger
 
 	logger.InfoContext(ctx, "overlay starting", slog.Bool("accessory", accessory), slog.Duration("tick", cfg.Tick))
 
-	err = overlay.NewOverlay(surface, window, fonts, logger, overlay.WithAccessory(accessory)).Run(ctx)
+	looks := append([]overlay.Option{overlay.WithAccessory(accessory)}, shown...)
+
+	err = overlay.NewOverlay(surface, window, fonts, logger, looks...).Run(ctx)
 
 	// The overlay has ended: the hotkeys are let go, then the engine.
 	if stopErr := keys.Stop(); stopErr != nil {

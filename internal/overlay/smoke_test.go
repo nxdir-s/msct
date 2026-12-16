@@ -1,4 +1,4 @@
-//go:build darwin && cgo
+//go:build (darwin && cgo) || windows
 
 package overlay
 
@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +22,11 @@ const (
 	envSmoke string = "MSCT_OVERLAY_SMOKE"
 
 	smokeOK string = "smoke ok"
+	// smokeNoGraphics starts the line the overlay process prints when no
+	// graphics driver could be made for the window: on Windows, a
+	// transparent window needs OpenGL 3.2, which a machine with no GPU
+	// driver (a CI runner) may lack.
+	smokeNoGraphics string = "smoke: no graphics driver:"
 )
 
 // TestMain runs the tests, or, in the process the smoke test starts, the
@@ -76,7 +80,11 @@ func smoke() int {
 	defer cancel()
 
 	if err := NewOverlay(api, window, fonts, quiet(), WithAccessory(true), WithScript(script, 3)).Run(ctx); err != nil {
-		fmt.Println("run:", err)
+		if noGraphics(err) {
+			fmt.Println(smokeNoGraphics, err)
+		} else {
+			fmt.Println("run:", err)
+		}
 
 		return 1
 	}
@@ -105,22 +113,25 @@ func smoke() int {
 	return 1
 }
 
-// guiSession reports whether this process can open a window: someone is
-// logged in at the Mac as this user. launchd says so in two ways: the
-// process's own session is the login session ("Aqua"), or, for a process
-// started from a background session of the same user (an agent, ssh), the
-// user's GUI domain exists.
-func guiSession() bool {
-	out, err := exec.Command("/bin/launchctl", "managername").Output()
-	if err == nil && strings.TrimSpace(string(out)) == "Aqua" {
-		return true
+// noGraphics is true for the error Ebitengine gives when it could make no
+// graphics driver for the window: none of its drivers ("failed to choose
+// graphics drivers"), or GLFW without the OpenGL it asked for. Ebitengine
+// has no typed error for it, so its words are read.
+func noGraphics(err error) bool {
+	text := err.Error()
+
+	for _, words := range []string{"graphics driver", "OpenGL", "WGL", "pixel format"} {
+		if strings.Contains(text, words) {
+			return true
+		}
 	}
 
-	return exec.Command("/bin/launchctl", "print", "gui/"+strconv.Itoa(os.Getuid())).Run() == nil
+	return false
 }
 
 // The real window, against a fake API: it opens, is clicked through by a
-// script, and closes by itself within a second or two.
+// script, and closes by itself within a second or two. Where the window
+// gets no graphics driver (Windows without OpenGL 3.2) the test is skipped.
 func TestOverlayOpensAndCloses(t *testing.T) {
 	if testing.Short() {
 		t.Skip("opens a window")
@@ -137,6 +148,10 @@ func TestOverlayOpensAndCloses(t *testing.T) {
 	cmd.Env = append(os.Environ(), envSmoke+"=1")
 
 	out, err := cmd.CombinedOutput()
+	if strings.Contains(string(out), smokeNoGraphics) {
+		t.Skip("no graphics driver for the window here:\n" + string(out))
+	}
+
 	require.NoError(t, err, "the overlay process failed:\n%s", out)
 	assert.Contains(t, string(out), smokeOK)
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/hotkeys"
 )
 
 // The main goroutine keeps the main thread, so that TestMain can serve the
@@ -57,7 +58,7 @@ func TestCarbonRegistersAndUnregisters(t *testing.T) {
 
 	err = reg.Register(1, key)
 
-	var taken *ErrTaken
+	var taken *hotkeys.ErrTaken
 	if errors.As(err, &taken) {
 		require.NoError(t, reg.Close())
 		t.Skip("another application has " + key.String())
