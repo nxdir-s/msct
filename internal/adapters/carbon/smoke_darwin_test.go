@@ -50,7 +50,7 @@ func TestCarbonRegistersAndUnregisters(t *testing.T) {
 		t.Skip("no window server session to register a hotkey in")
 	}
 
-	reg, err := newCarbon()
+	reg, err := newCarbon(quiet())
 	require.NoError(t, err)
 
 	key := valobj.Hotkey{Ctrl: true, Option: true, Shift: true, Key: "F12"}

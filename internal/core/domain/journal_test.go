@@ -172,12 +172,13 @@ type fakeLogDatabase struct {
 	backupExp []int64
 
 	// failSaves makes the next so many SaveEntry calls fail (inside a
-	// transaction too), failBackup every Backup, failCommit every Commit
-	// and failReads every Entries and Aliases.
-	failSaves  int
-	failBackup bool
-	failCommit bool
-	failReads  bool
+	// transaction too), failBackup every Backup, failCommit every Commit,
+	// failRollback every Rollback and failReads every Entries and Aliases.
+	failSaves    int
+	failBackup   bool
+	failCommit   bool
+	failRollback bool
+	failReads    bool
 }
 
 func newFakeLogDatabase() *fakeLogDatabase {
@@ -356,6 +357,10 @@ func (x *fakeLogTx) Rollback(context.Context) error {
 
 	x.done = true
 	x.db.rollbacks++
+
+	if x.db.failRollback {
+		return x.db.failure("rollback")
+	}
 
 	return nil
 }
@@ -1606,6 +1611,27 @@ func TestJournalRenameFailedCommitChangesNothing(t *testing.T) {
 	assert.Equal(t, 1, r.db.rollbacks)
 	assert.Equal(t, before, r.entries())
 	assert.Empty(t, r.db.aliases)
+
+	// A rollback that fails too comes back with the cause, for the caller
+	// to log both.
+	r.db.failSaves = 1
+	r.db.failRollback = true
+
+	err = r.j.Rename(ctx, ids[1], logTestA, r.now)
+
+	var cleanup *valobj.ErrCleanup
+
+	require.ErrorAs(t, err, &cleanup)
+	require.ErrorAs(t, cleanup.Err, &failed)
+	assert.Equal(t, "save entry", failed.Op)
+	require.ErrorAs(t, cleanup.Cleanup, &failed)
+	assert.Equal(t, "rollback", failed.Op)
+	assert.Equal(t, 3, r.db.begins)
+	assert.Zero(t, r.db.commits)
+	assert.Equal(t, 2, r.db.rollbacks)
+	assert.Equal(t, before, r.entries())
+
+	r.db.failRollback = false
 
 	// And when it works, it works.
 	require.NoError(t, r.j.Rename(ctx, ids[1], logTestA, r.now))

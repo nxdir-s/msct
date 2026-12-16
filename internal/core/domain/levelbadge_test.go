@@ -243,7 +243,9 @@ func answerPrints(t *testing.T) *image.Gray16 {
 	file, err := os.Open(badgeDir + "name_prints.png")
 	require.NoError(t, err)
 
-	defer file.Close()
+	defer func() {
+		assert.NoError(t, file.Close())
+	}()
 
 	img, err := png.Decode(file)
 	require.NoError(t, err)

@@ -41,7 +41,9 @@ func loadGray(t *testing.T, name string, rect image.Rectangle) valobj.Gray {
 	file, err := os.Open(filepath.Join("..", "..", "..", "testdata", "frames", name))
 	require.NoError(t, err)
 
-	defer file.Close()
+	defer func() {
+		assert.NoError(t, file.Close())
+	}()
 
 	img, err := png.Decode(file)
 	require.NoError(t, err)

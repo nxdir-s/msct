@@ -501,8 +501,13 @@ func runOverlay(ctx context.Context, watching ports.Watcher, logger *slog.Logger
 
 	stopEngine()
 
-	if engineErr := <-done; engineErr != nil && err == nil {
-		err = engineErr
+	// The overlay's error comes first; the engine's after it is logged.
+	if engineErr := <-done; engineErr != nil {
+		if err == nil {
+			err = engineErr
+		} else {
+			logger.WarnContext(ctx, "the engine failed too", slog.String("err", engineErr.Error()))
+		}
 	}
 
 	logger.InfoContext(ctx, "overlay closed")

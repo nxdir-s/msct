@@ -720,8 +720,11 @@ func (j *Journal) Rename(ctx context.Context, id int64, name string, now time.Ti
 
 	old, err := j.rename(ctx, tx, id, name)
 	if err != nil {
-		// The rollback's own error would only hide the cause.
-		_ = tx.Rollback(ctx)
+		// The cause comes first; a rollback that fails too goes with it,
+		// for the caller to log.
+		if rbErr := tx.Rollback(ctx); rbErr != nil {
+			return &valobj.ErrCleanup{Err: err, Cleanup: rbErr}
+		}
 
 		return err
 	}

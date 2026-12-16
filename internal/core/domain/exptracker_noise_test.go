@@ -58,7 +58,9 @@ func (b *trueBar) gain(g int64) bool {
 // misread changes one digit of what the bar shows, the way a digit reader
 // gets it wrong: a digit of the number or of the percentage read as another
 // one, or a digit of the number lost.
-func misread(rng *rand.Rand, e int64, p float64) valobj.ExpCandidate {
+func misread(t testing.TB, rng *rand.Rand, e int64, p float64) valobj.ExpCandidate {
+	t.Helper()
+
 	number := strconv.FormatInt(e, 10)
 	percent := strings.Replace(strconv.FormatFloat(p, 'f', 2, 64), ".", "", 1)
 
@@ -87,8 +89,11 @@ func misread(rng *rand.Rand, e int64, p float64) valobj.ExpCandidate {
 		}
 	}
 
-	badE, _ := strconv.ParseInt(number, 10, 64)
-	badP, _ := strconv.ParseFloat(percent, 64)
+	badE, err := strconv.ParseInt(number, 10, 64)
+	require.NoError(t, err)
+
+	badP, err := strconv.ParseFloat(percent, 64)
+	require.NoError(t, err)
 
 	return valobj.ExpCandidate{Exp: badE, Percent: badP / 100}
 }
@@ -186,7 +191,7 @@ func runNoise(t *testing.T, seed int64, tableOnly bool, settle int) noiseRun {
 
 		if wrong {
 			run.misreads++
-			reading = misread(rng, bar.exp, bar.pct())
+			reading = misread(t, rng, bar.exp, bar.pct())
 		}
 
 		fits := levels.Fits(reading.Exp, reading.Percent)

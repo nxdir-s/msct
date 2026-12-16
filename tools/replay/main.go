@@ -100,7 +100,7 @@ func (e *ErrUsage) Error() string {
 }
 
 // ErrScratch is the temporary folder of the replay's log that could not be
-// made.
+// made or removed.
 type ErrScratch struct {
 	Err error
 }
@@ -257,7 +257,7 @@ func parse(args []string) (options, error) {
 
 // run replays the folder: one line per look and then the summary on out,
 // the log on logTo.
-func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error) {
+func run(ctx context.Context, opts options, out, logTo io.Writer) (res result, err error) {
 	logger := slog.New(logs.NewHandler(slog.NewTextHandler(logTo, &slog.HandlerOptions{Level: slog.LevelWarn})))
 
 	data, err := asset("exp_font.json")
@@ -369,7 +369,22 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 		return result{}, &ErrScratch{Err: err}
 	}
 
-	defer os.RemoveAll(scratch)
+	// A cleanup that fails is the error when nothing else failed, and is
+	// logged when something did.
+	defer func() {
+		rmErr := os.RemoveAll(scratch)
+		if rmErr == nil {
+			return
+		}
+
+		if err == nil {
+			res, err = result{}, &ErrScratch{Err: rmErr}
+
+			return
+		}
+
+		logger.Warn("removing the replay's temporary folder failed", slog.String("error", rmErr.Error()))
+	}()
 
 	// The journal copies the log before the first change of a day: the
 	// copies go the way of the database.
@@ -381,7 +396,20 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 		return result{}, err
 	}
 
-	defer sqliteAdapter.Close()
+	defer func() {
+		closeErr := sqliteAdapter.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			res, err = result{}, closeErr
+
+			return
+		}
+
+		logger.Warn("closing the replay's database failed", slog.String("error", closeErr.Error()))
+	}()
 
 	answers, err := recorded(logger, opts)
 	if err != nil {
@@ -452,7 +480,7 @@ func run(ctx context.Context, opts options, out, logTo io.Writer) (result, error
 		return result{}, err
 	}
 
-	res := result{
+	res = result{
 		Summary:  printer.Summary(),
 		Frames:   len(frames.Frames()),
 		Scale:    scale,

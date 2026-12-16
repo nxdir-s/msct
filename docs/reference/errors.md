@@ -21,7 +21,7 @@ tells errors apart with `errors.As` and reads the fields. Why, with examples, is
 |---|---|
 | `Snapshot.State`, `Status`, `Detail` | A look without a picture (`Watch.lookProblem`), an EXP line that was not read (`expProblem` in `session.go`), a frame that is not the client area, a log that cannot be written (`Snapshot.Journal.Problem`) |
 | `Reading.ExpErr`, `FrameErr`, `PartErrs` | What one part of a look could not do. The look itself returns no error for these |
-| The program's log, "the look failed" | What `Watch.HandleLook` returns: a capture error that is not a state of the world, a journal write that failed, or the look's first `*ErrPartFailed`. The engine logs a repeated error once |
+| The program's log, "the look failed" | What `Watch.HandleLook` returns: a capture error that is not a state of the world, a journal write that failed, or the look's first `*ErrPartFailed`; with `-headless` or in `tools/replay`, also a line the printer could not write (`*headless.ErrLine`). The engine logs a repeated error once |
 | The program's log, "the command failed" | What `Watch.HandleCommand` returns. The API's caller never sees it: the command was queued long before |
 | The caller of `ports.API` | `*ErrNilDomain`, `*ErrBadSetting`, `*ErrNoEntry` (from `CopyEntry`), `*engine.ErrStopped` |
 | The program's log, then exit code 1 | A start that failed: configuration, an asset, the data folder, the lock, the database |
@@ -80,6 +80,7 @@ These are the errors the domain and the adapters share. All are in package `valo
 | `ErrTextCount` | `Want`, `Got` | The recognizer answered for another number of pictures than it was shown | `TextReader.ReadLines`; `adapters/textfile` for its recorder | As `ErrTextFailed` |
 | `ErrLogBackup` | `Err` | The daily copy of the log failed. The log itself was written. Unwraps to `Err` | Every write of `Journal`: a line, a rename, a note, a delete | `Watch` treats the write as made (a rename still renames the session's maps, a save still resets). The log has it, and the copy is tried again at the next write |
 | `ErrBadMapName` | `Name` | A name a map cannot be renamed to: empty, too long, or with the sign that joins several maps (`/`) | `Journal.Rename` | The log; nothing is renamed |
+| `ErrCleanup` | `Err`, `Cleanup` | A failure, then a cleanup after it that failed too, such as a rollback. Code without a logger returns it so that its caller logs both. Unwraps to both, so `errors.As` finds either | `Journal.Rename` (a write whose rollback failed); `tools/internal/frames` (`SavePNG`, `LoadPNG`: a close that failed after the write or the read did) | From the journal: the log, "the command failed". From a tool: standard error. A package with a `*slog.Logger` logs its own cleanup failures and does not return this |
 
 ## Shared errors: entity
 
@@ -101,6 +102,7 @@ An error only one package returns lives in that package.
 | `ErrInvalidEnv` | `internal/config` | unexported: the variable, the cause | An environment variable whose value does not parse. Unwraps |
 | `ErrNonPositiveEnv` | `internal/config` | unexported: the variable | A duration variable that is zero or below |
 | `ErrNoConfigDir` | `internal/config` | unexported: the cause | The user's config directory is not known, so the default data folder cannot be named. Unwraps |
+| `ErrLine` | `internal/headless` | `Look`, `Err` | A look's line that `headless.Printer` could not write. `Look` is the look's own error, nil when the look went well. Unwraps to both, the look's first. The engine logs it as "the look failed"; the run goes on and `failed` in the summary does not count it |
 | `ErrAsset` | `cmd/msct` | `Name`, `Err` | An embedded asset that could not be read. Unwraps |
 | `ErrDataDir` | `cmd/msct` | `Path`, `Err` | The data folder could not be made. Unwraps |
 | `ErrFont` | `internal/overlay/kit` | `Weight`, `Err` | A font file of the overlay's typeface that could not be used. Unwraps |
@@ -122,7 +124,7 @@ An error only one package returns lives in that package.
 | `ErrUnknownAction` | `adapters/carbon` | `Action` | A hotkey press for an action msct does not have |
 | `ErrTaken` | `adapters/carbon` | `Key` | A hotkey another application has registered already. The action is listed in `HotkeyStatus.Failed` |
 | `ErrRunning` | `adapters/lockfile` | `PID`, `Path` | Another copy of msct holds the lock. `cmd/msct` says "msct is already running", in an alert too unless `-headless` |
-| `ErrLock` | `adapters/lockfile` | `Op`, `Path`, `Err` | The lock file could not be opened, locked, written, unlocked or closed. Unwraps |
+| `ErrLock` | `adapters/lockfile` | `Op`, `Path`, `Err` | The lock file could not be opened, locked, written, cleared, unlocked or closed. Unwraps. A file that cannot be cleared at `Release` is the error only when the unlock and the close worked; otherwise it is logged |
 | `ErrNoFrames` | `adapters/replay` | `Dir` | A folder without a single frame to replay |
 | `ErrRead` | `adapters/replay` | `Path`, `Err` | A folder or a picture that could not be read. Unwraps |
 | `ErrFile` | `adapters/textfile` | `Path`, `Err` | An answers file that could not be read, understood or written. Unwraps |
@@ -138,7 +140,7 @@ code 1.
 | `ErrBadFlag` | `tools/capture`, `tools/doctor` | `Flag`, `Value` | A flag value the tool does not know, such as an unknown `-resolution` |
 | `ErrUsage` | `tools/readframe`, `tools/replay` | `Reason` | A command line the tool cannot run. `Error()` adds the usage line |
 | `ErrAsset` | `tools/readframe`, `tools/replay`, `tools/shot` | `Name`, `Err` | An asset that could not be read. Unwraps |
-| `ErrScratch` | `tools/replay` | `Err` | The temporary folder of the replay's log could not be made. Unwraps |
+| `ErrScratch` | `tools/replay` | `Err` | The temporary folder of the replay's log could not be made or removed. Unwraps |
 | `ErrNoOwnWindow` | `tools/shot` | none | The tool does not find its own window in the window list |
 | `ErrNoWidget` | `tools/shot` | `Scene`, `ID` | A scene asks for a click on something that is not on screen |
 | `ErrNoPicture` | `tools/shot` | `Scene` | The overlay painted no picture of a scene |

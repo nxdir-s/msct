@@ -82,7 +82,10 @@ func TestCaptureSmoke(t *testing.T) {
 				screencapturekit.WithResolution(tt.resolution),
 				screencapturekit.WithMethod(tt.method),
 			)
-			defer capture.Close()
+
+			defer func() {
+				assert.NoError(t, capture.Close())
+			}()
 
 			shot, err := capture.Shot(ctx, w.ID)
 

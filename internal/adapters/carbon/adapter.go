@@ -31,8 +31,9 @@ type Adapter struct {
 	own   int32
 	now   func() time.Time
 
-	// newReg makes the registrar Start uses.
-	newReg func() (registrar, error)
+	// newReg makes the registrar Start uses, logging to the logger it is
+	// given.
+	newReg func(logger *slog.Logger) (registrar, error)
 
 	reg  registrar
 	stop context.CancelFunc
@@ -73,7 +74,7 @@ func WithRule(rule func(owner string) valobj.WindowMatch) Option {
 
 // withRegistrar has Start use the registrar newReg makes, in place of
 // Carbon's.
-func withRegistrar(newReg func() (registrar, error)) Option {
+func withRegistrar(newReg func(logger *slog.Logger) (registrar, error)) Option {
 	return func(a *Adapter) {
 		a.newReg = newReg
 	}
@@ -112,9 +113,11 @@ func (a *Adapter) Start(ctx context.Context) error {
 		return &valobj.ErrNilDomain{Domain: "windows"}
 	}
 
-	reg, err := a.newReg()
+	reg, err := a.newReg(a.logger)
 	if err != nil {
-		_ = a.api.ReportHotkeys(ctx, valobj.HotkeyStatus{})
+		if reportErr := a.api.ReportHotkeys(ctx, valobj.HotkeyStatus{}); reportErr != nil {
+			a.logger.WarnContext(ctx, "could not report the hotkeys", slog.String("err", reportErr.Error()))
+		}
 
 		return err
 	}
@@ -169,7 +172,7 @@ type loop struct {
 func (a *Adapter) run(ctx context.Context) {
 	defer close(a.done)
 
-	l := &loop{front: front{windows: a.windows, own: a.own}, keys: newKeys(a.reg)}
+	l := &loop{front: front{windows: a.windows, own: a.own}, keys: newKeys(a.reg, a.logger)}
 
 	ticker := time.NewTicker(a.every)
 	defer ticker.Stop()

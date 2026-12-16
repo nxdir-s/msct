@@ -508,7 +508,7 @@ func (s *shooter) paint(d *overlay.Director, name string, api *fakeAPI, window *
 	return nil
 }
 
-func run(dir string, settle int, offscreen bool) error {
+func run(dir string, settle int, offscreen bool) (err error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return &frames.ErrWrite{Path: dir, Err: err}
 	}
@@ -521,7 +521,24 @@ func run(dir string, settle int, offscreen bool) error {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 
 	captureAdapter := screencapturekit.NewAdapter(logger)
-	defer captureAdapter.Close()
+
+	// A close that fails is the error when nothing else failed. When
+	// something did, it goes to standard error as the tool's errors do:
+	// the logger here says nothing.
+	defer func() {
+		closeErr := captureAdapter.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			err = closeErr
+
+			return
+		}
+
+		fmt.Fprintln(os.Stderr, "shot: "+closeErr.Error())
+	}()
 
 	items, err := potionItems()
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/nxdir-s/msct/internal/core/entity"
@@ -66,7 +67,9 @@ func loadFrame(t testing.TB, path string) *valobj.Frame {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	defer file.Close()
+	defer func() {
+		assert.NoError(t, file.Close())
+	}()
 
 	img, err := png.Decode(file)
 	require.NoError(t, err)

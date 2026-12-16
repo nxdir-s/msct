@@ -110,7 +110,12 @@ func TestTheLockOfAKilledCopyIsTakenOver(t *testing.T) {
 	assert.Equal(t, cmd.Process.Pid, running.PID)
 
 	require.NoError(t, cmd.Process.Kill())
-	_ = cmd.Wait()
+
+	// A killed process does not exit well.
+	var exited *exec.ExitError
+
+	require.ErrorAs(t, cmd.Wait(), &exited)
+	assert.False(t, exited.Success())
 
 	// The system let go of the dead process's lock; its id is still in
 	// the file and does not matter.
@@ -132,7 +137,9 @@ func TestHelperHoldsTheLock(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	os.Stdout.WriteString("locked\n")
+	if _, err := os.Stdout.WriteString("locked\n"); err != nil {
+		t.Fatal(err)
+	}
 
 	// Held until the test kills this process.
 	time.Sleep(time.Minute)

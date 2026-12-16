@@ -11,6 +11,7 @@ package carbon
 import "C"
 
 import (
+	"log/slog"
 	"runtime/cgo"
 	"time"
 
@@ -37,19 +38,21 @@ const (
 // presses come from the shim's event handler, on the main thread, through
 // msctCarbonPressed.
 type carbonRegistrar struct {
+	logger  *slog.Logger
 	handle  cgo.Handle
 	presses chan uint32
 	ids     map[uint32]bool
 }
 
 // newCarbon installs the event handler. Without a window server session
-// there is nothing to register hotkeys with: *valobj.ErrUnsupported.
-func newCarbon() (registrar, error) {
+// there is nothing to register hotkeys with: *valobj.ErrUnsupported. Close
+// logs to logger what fails after its first failure.
+func newCarbon(logger *slog.Logger) (registrar, error) {
 	if C.msct_gui_session() == 0 {
 		return nil, &valobj.ErrUnsupported{Feature: "hotkeys without a window server session"}
 	}
 
-	r := &carbonRegistrar{presses: make(chan uint32, pressQueue), ids: map[uint32]bool{}}
+	r := &carbonRegistrar{logger: logger, presses: make(chan uint32, pressQueue), ids: map[uint32]bool{}}
 	r.handle = cgo.NewHandle(r)
 
 	if err := shimError(C.msct_hotkey_install(C.uintptr_t(r.handle)), opInstall, ""); err != nil {
@@ -105,18 +108,44 @@ func (r *carbonRegistrar) Presses() <-chan uint32 {
 
 // Close unregisters every hotkey this registrar registered, removes the
 // event handler and lets the handle go. A hotkey whose registration timed
-// out may have been registered after all, so every id is let go.
+// out may have been registered after all, so every id is let go; an id
+// with nothing registered under it is no failure. It returns the first
+// failure and logs the ones after it.
 func (r *carbonRegistrar) Close() error {
+	var first error
+
 	for id := uint32(1); id <= maxID; id++ {
-		_ = C.msct_hotkey_unregister(C.uint32_t(id))
+		code := C.msct_hotkey_unregister(C.uint32_t(id))
+		if code == C.MSCT_HOTKEY_UNKNOWN {
+			continue
+		}
+
+		if err := shimError(code, opUnregister, ""); err != nil {
+			first = r.failed(first, err)
+		}
 	}
 
 	clear(r.ids)
 
-	err := shimError(C.msct_hotkey_remove(), opInstall, "")
+	if err := shimError(C.msct_hotkey_remove(), opInstall, ""); err != nil {
+		first = r.failed(first, err)
+	}
+
 	r.handle.Delete()
 
-	return err
+	return first
+}
+
+// failed is the first of Close's failures: err when there was none before,
+// and otherwise first, with err logged.
+func (r *carbonRegistrar) failed(first, err error) error {
+	if first == nil {
+		return err
+	}
+
+	r.logger.Warn("closing the hotkeys failed", slog.String("err", err.Error()))
+
+	return first
 }
 
 //export msctCarbonPressed

@@ -65,6 +65,19 @@ func (f *fakeBoard) Publish(s *valobj.Snapshot, _ *valobj.CaptureView) { f.snap 
 func (f *fakeBoard) Snapshot() *valobj.Snapshot                        { return f.snap }
 func (f *fakeBoard) Capture() *valobj.CaptureView                      { return nil }
 
+// fakeWriter is an io.Writer that fails every write with err, and counts
+// the writes.
+type fakeWriter struct {
+	err    error
+	writes int
+}
+
+func (f *fakeWriter) Write([]byte) (int, error) {
+	f.writes++
+
+	return 0, f.err
+}
+
 // noMesos is the end of a line, and noMesosSum of a summary, of a session
 // that never saw the mesos box.
 const (
@@ -363,4 +376,64 @@ func TestLinePartyAndPotions(t *testing.T) {
 			assert.Equal(t, before+tt.want, Line(&tt.snap, at))
 		})
 	}
+}
+
+// A line that cannot be written is not dropped: the look returns it, with
+// the look's own error first when the look failed too. The look is counted
+// as before, and a replay still ends with its last frame.
+func TestPrinterReturnsALineItCouldNotWrite(t *testing.T) {
+	board := &fakeBoard{}
+	failure := &valobj.ErrPlatform{Op: "window capture", Code: -3801}
+	next := &fakeWatcher{
+		board: board,
+		snaps: []*valobj.Snapshot{{Status: "Tracking", ExpRead: true}, {Status: "Can't read the screen"}},
+		errs:  []error{nil, failure},
+	}
+	broken := &valobj.ErrPlatform{Op: "write", Detail: "broken pipe"}
+	out := &fakeWriter{err: broken}
+
+	stops := 0
+	printer := NewPrinter(next, board, out, WithEnd(func() bool { return next.looks >= 2 }, func() { stops++ }))
+
+	t.Run("the write alone fails", func(t *testing.T) {
+		err := printer.ProcessLook(context.Background(), time.Time{})
+
+		var line *ErrLine
+
+		require.ErrorAs(t, err, &line)
+		assert.Nil(t, line.Look)
+		assert.Same(t, broken, line.Err)
+		assert.ErrorIs(t, err, broken)
+		assert.Equal(t, "the look's line could not be written: write failed: broken pipe", err.Error())
+		assert.Zero(t, stops)
+	})
+
+	t.Run("the look and the write both fail", func(t *testing.T) {
+		err := printer.ProcessLook(context.Background(), time.Time{})
+
+		var line *ErrLine
+
+		require.ErrorAs(t, err, &line)
+		assert.Same(t, failure, line.Look)
+		assert.Same(t, broken, line.Err)
+		assert.ErrorIs(t, err, failure)
+		assert.ErrorIs(t, err, broken)
+		assert.Equal(t, []error{failure, broken}, line.Unwrap(), "the look's error comes first")
+		assert.Equal(t, "window capture failed (code -3801); its line could not be written either: write failed: broken pipe", err.Error())
+
+		var platform *valobj.ErrPlatform
+
+		require.ErrorAs(t, err, &platform)
+		assert.Same(t, failure, platform, "errors.As finds the look's error before the write's")
+		assert.Equal(t, 1, stops, "the run still ends with its last look")
+	})
+
+	assert.Equal(t, 2, out.writes)
+
+	sum := printer.Summary()
+
+	assert.Equal(t, 2, sum.Looks)
+	assert.Equal(t, 1, sum.Read)
+	assert.Equal(t, 1, sum.Failed, "only the look's own failure is counted")
+	assert.Same(t, next.snaps[1], sum.Final)
 }

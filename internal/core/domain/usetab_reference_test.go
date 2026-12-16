@@ -93,7 +93,9 @@ func loadStarIcon(t testing.TB, id int) *image.NRGBA {
 	file, err := os.Open(starIconDir + strconv.Itoa(id) + ".png")
 	require.NoError(t, err)
 
-	defer file.Close()
+	defer func() {
+		assert.NoError(t, file.Close())
+	}()
 
 	img, err := png.Decode(file)
 	require.NoError(t, err)

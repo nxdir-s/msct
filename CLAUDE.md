@@ -55,22 +55,39 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
 ## Conventions
 
 - **Constructors** are plain functions. Optional dependencies are functional options
-  (`type Option func(*Adapter)`, `WithX`). An adapter is `Adapter` + `NewAdapter` in
-  `adapter.go`.
+  (`type Option func(a *Adapter)`, `WithX`). Every adapter package uses exactly
+  `type Adapter struct`, `type Option func(a *Adapter)` and `func NewAdapter`, starting from
+  `adapter.go`; no other adapter type, option type or constructor names.
 - **Errors** are typed structs only: `ErrXxx` with `Error()`, and `Unwrap()` when it wraps.
-  No `errors.New`, no `fmt.Errorf`, no sentinel variables. The ones the domain and the
-  adapters share live in `valobj`.
+  No `errors.New`, no `fmt.Errorf`, no sentinel variables, tests included. The ones the
+  domain and the adapters share live in `valobj`. Every error is checked on the next
+  statement and never ignored. A cleanup error that cannot be returned (a rollback or a
+  close after an earlier error) is logged through the package's `*slog.Logger` instead;
+  code that holds no logger (`internal/core`, `internal/pixel`) returns
+  `*valobj.ErrCleanup`, carrying both errors, for its caller to log. A cleanup that is the
+  only failure is returned like any other error. Tests check cleanup errors with `assert`.
+  Exempt: a method whose third-party signature has no error to return
+  (`fmt.Formatter.Format`); writes Go documents as never failing (`strings.Builder`,
+  `bytes.Buffer`, `hash.Hash`); console output straight to `os.Stdout` or `os.Stderr`
+  (`fmt.Print*`, `fmt.Fprint*(os.Stderr, …)`), but not a write to an injected `io.Writer`;
+  and the overlay's per-frame polls in `internal/overlay`, which keep their last state on an
+  error and try again on the next frame.
 - **Tunables** live in `domain.Rules`; production wires `DefaultRules()`. Every domain
   constructor takes its `Rules` first. Catalogues and fonts are injected
   (`domain.NewLevels(entity.DefaultLevels())`), never looked up globally.
-- **Range by index only**: `for i := range xs`, then `xs[i]` (or `p := &xs[i]`). Never
-  `for _, x := range xs` or `for i, x := range xs` over a slice or array. Maps, strings,
-  channels, integers and iterators are ranged the usual way.
-- **No package-level variables**, except `//go:embed`. Fixed lists are functions that return
-  the value, or a `switch`; state is a field on the struct that owns it. `const` is fine.
+- **Range by index only**: `for i := range xs`, then `xs[i]` (or `p := &xs[i]`), so
+  elements are not copied. Never `for _, x := range xs` or `for i, x := range xs` over a
+  slice or array. Inline literals (`range []string{...}`), maps, strings, channels, integers
+  and iterators are ranged the usual way.
+- **No package-level variables**, except `//go:embed`, which the compiler requires. Fixed
+  lists and lookup tables are functions that return the value, or a `switch`. Per-process
+  state is built by the caller and injected as a dependency (a `WithX` option or a
+  constructor argument), or is a field on the struct that owns it, built in its
+  constructor. `const` is fine.
 - **One return value**, plus an optional `error` or a comma-ok `bool`. Anything more goes in
-  a result struct. Exempt: methods whose signature a third-party interface fixes
-  (`ebiten.Game.Layout`).
+  a result struct, unexported when only its package reads it. Name a result type after
+  what it holds, not after one mechanic, so it can be shared. Exempt: methods whose
+  signature a third-party interface fixes (`ebiten.Game.Layout`).
 - **Platform pairs**: `x.go` with `//go:build darwin && cgo` and `x_other.go` with
   `//go:build !darwin || !cgo` returning `*valobj.ErrUnsupported`. Each macOS adapter owns
   its own small `shim_darwin.{h,m}`.
@@ -85,12 +102,15 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
 
 ## Workflow
 
-- **Plans are reviewed before approval.** Every implementation plan goes to an agent for an
-  adversarial review; its findings are folded in, or the reason for rejecting one is noted,
-  before the plan reaches the owner.
-- **One phase, one sub-agent.** Each phase of `docs/plan.md` is implemented by a sub-agent
-  and verified independently by the main session (vet, tests, `task arch`, the diff against
-  the plan) before the next phase starts. The main session does not write the phase's code.
+- **Plans are reviewed before approval.** Every implementation plan is written by the `Plan`
+  agent (`.claude/agents/plan.md`) and goes to the `plan-reviewer` agent
+  (`.claude/agents/plan-reviewer.md`) for an adversarial review; its findings are folded in,
+  or the reason for rejecting one is noted, before the plan reaches the owner.
+- **One phase, one sub-agent.** Each phase of `docs/plan.md` is implemented by the `coder`
+  agent (`.claude/agents/coder.md`) and verified independently by the main session (vet,
+  tests, `task arch`, the diff against the plan) before the next phase starts. The main
+  session does not write the phase's code; every code change outside a phase goes to `coder`
+  too.
 - **No git commits unless the owner asks.** No `git commit`, amend, merge, rebase or
   `git add`; leave changes in the working tree.
 

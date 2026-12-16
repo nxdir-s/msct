@@ -3,13 +3,14 @@
 package carbon
 
 import (
+	"log/slog"
 	"time"
 
 	"github.com/nxdir-s/msct/internal/core/valobj"
 )
 
 // newCarbon answers that there are no hotkeys here.
-func newCarbon() (registrar, error) {
+func newCarbon(*slog.Logger) (registrar, error) {
 	return nil, &valobj.ErrUnsupported{Feature: "hotkeys"}
 }
 

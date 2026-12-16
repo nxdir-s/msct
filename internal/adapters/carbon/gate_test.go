@@ -2,6 +2,7 @@ package carbon
 
 import (
 	"context"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -42,9 +43,9 @@ type stepper struct {
 func newStepper(t *testing.T) *stepper {
 	s := &stepper{t: t, api: newFakeAPI(), windows: &fakeWindows{}, reg: newFakeRegistrar(), clock: time.Unix(1_800_000_000, 0)}
 	s.adapter = NewAdapter(quiet(), s.api, s.windows, WithOwnPID(ownPID),
-		withRegistrar(func() (registrar, error) { return s.reg, nil }))
+		withRegistrar(func(*slog.Logger) (registrar, error) { return s.reg, nil }))
 	s.adapter.now = func() time.Time { return s.clock }
-	s.loop = &loop{front: front{windows: s.windows, own: ownPID}, keys: newKeys(s.reg)}
+	s.loop = &loop{front: front{windows: s.windows, own: ownPID}, keys: newKeys(s.reg, quiet())}
 
 	return s
 }
@@ -338,7 +339,7 @@ func TestStopUnregisters(t *testing.T) {
 	windows.set(gameWindow(), gameWindow())
 
 	adapter := NewAdapter(quiet(), api, windows, WithOwnPID(ownPID), WithEvery(5*time.Millisecond),
-		withRegistrar(func() (registrar, error) { return reg, nil }))
+		withRegistrar(func(*slog.Logger) (registrar, error) { return reg, nil }))
 
 	require.NoError(t, adapter.Start(context.Background()))
 
@@ -361,7 +362,7 @@ func TestAPressDoesItsAction(t *testing.T) {
 	windows.set(gameWindow(), gameWindow())
 
 	adapter := NewAdapter(quiet(), api, windows, WithOwnPID(ownPID), WithEvery(5*time.Millisecond),
-		withRegistrar(func() (registrar, error) { return reg, nil }))
+		withRegistrar(func(*slog.Logger) (registrar, error) { return reg, nil }))
 
 	require.NoError(t, adapter.Start(context.Background()))
 
@@ -395,7 +396,7 @@ func TestStartWithoutHotkeys(t *testing.T) {
 	api.status = valobj.HotkeyStatus{Supported: true}
 
 	adapter := NewAdapter(quiet(), api, &fakeWindows{},
-		withRegistrar(func() (registrar, error) { return nil, &valobj.ErrUnsupported{Feature: "hotkeys"} }))
+		withRegistrar(func(*slog.Logger) (registrar, error) { return nil, &valobj.ErrUnsupported{Feature: "hotkeys"} }))
 
 	var unsupported *valobj.ErrUnsupported
 

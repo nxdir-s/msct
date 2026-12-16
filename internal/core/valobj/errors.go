@@ -297,3 +297,40 @@ type ErrBadMapName struct {
 func (e *ErrBadMapName) Error() string {
 	return "a map cannot be named '" + e.Name + "'"
 }
+
+// ErrCleanup is a failure followed by a cleanup that failed too, such as a
+// rollback after a write that did not go through. Code without a logger
+// returns it so that its caller can log both. Unwrap gives both back, so
+// errors.As finds the first failure as well as the cleanup's.
+type ErrCleanup struct {
+	// Err is the first failure.
+	Err error
+	// Cleanup is the cleanup's own failure.
+	Cleanup error
+}
+
+func (e *ErrCleanup) Error() string {
+	msg := "failed"
+	if e.Err != nil {
+		msg = e.Err.Error()
+	}
+
+	if e.Cleanup == nil {
+		return msg
+	}
+
+	return msg + "; the cleanup failed too: " + e.Cleanup.Error()
+}
+
+func (e *ErrCleanup) Unwrap() []error {
+	errs := make([]error, 0, 2)
+	if e.Err != nil {
+		errs = append(errs, e.Err)
+	}
+
+	if e.Cleanup != nil {
+		errs = append(errs, e.Cleanup)
+	}
+
+	return errs
+}

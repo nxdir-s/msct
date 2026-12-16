@@ -310,8 +310,10 @@ name that was read (`TestJournalRenameUnknownMapAlone`).
 Why a transaction: a rename that merges touches several lines and the aliases, and half of
 it would leave the log wrong. A commit that fails changes nothing
 (`TestJournalRenameMergesInOneTransaction`, `TestJournalRenameFailedCommitChangesNothing`,
-`TestJournalRenameMergesTheStars`). When only the day's backup failed, the rename is made
-and the `*valobj.ErrLogBackup` is still returned. `TestWatchRenameMapWithTheRealObjects`
+`TestJournalRenameMergesTheStars`). A write inside the transaction that fails rolls it back
+and is the error; when the rollback fails too, both come back in a `*valobj.ErrCleanup`, and
+the engine logs it as "the command failed". When only the day's backup failed, the rename is
+made and the `*valobj.ErrLogBackup` is still returned. `TestWatchRenameMapWithTheRealObjects`
 follows a rename through the session.
 
 ### `SetNote` and `Delete`
