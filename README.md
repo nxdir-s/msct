@@ -1,6 +1,6 @@
 # msct
 
-An always-on-top overlay for macOS that reads the MapleStory Classic game screen and shows
+An always-on-top overlay for macOS (and, untested yet, Windows) that reads the MapleStory Classic game screen and shows
 how fast you are levelling: EXP per hour, mesos per hour, time to the next level and a
 per-map farming log. It looks at the game window, never at the game's memory or network,
 and it makes no network calls of its own.
@@ -12,7 +12,8 @@ msct is written in Go, with a hexagonal architecture.
 Every phase of [docs/plan.md](docs/plan.md) is built: msct finds the game window,
 reads the EXP line (also a bar that shows only its percentage), the mesos, the map name,
 your class, the party size and the items in your quick slots, keeps a farming log, and
-has hotkeys, click-through and a `.app` bundle. What it counts and when is written out in
+has hotkeys, click-through, a `.app` bundle and a Windows `msct.exe` (built, not yet run on
+Windows). What it counts and when is written out in
 [docs/rules.md](docs/rules.md).
 
 ## Install
@@ -60,6 +61,35 @@ msct's own build never touches your keychain.
    items you use.
 4. Press **Start** (or Shift+1 with the game in front). The card counts until you pause; it
    pauses by itself when no EXP comes in for 15 seconds, and carries on at the next gain.
+
+### Windows
+
+msct also builds for Windows (10 or later, amd64), in pure Go with no cgo: the window list,
+the overlay's window, the clipboard and Explorer through the Win32 API, the capture through
+GDI's `PrintWindow`, the map name and class through Windows.Media.Ocr, and the hotkeys
+through `RegisterHotKey`, where Option is called Alt. **It is still untested on Windows**: it
+was built and vetted from a Mac, and nobody has run it against the game there yet. Whether
+`PrintWindow` sees the game's pixels is the first thing to find out.
+
+So on Windows, run the doctor first, with the game open, from a clone of this repository with
+Go 1.27 installed:
+
+```
+go run ./tools/doctor > doctor.txt
+```
+
+It lists the windows it could take for the game, picks one, and takes two pictures of it into
+`frames/` (they show names). [Dev tools](docs/guides/dev-tools.md#on-windows) says what to
+look for and what to send back. Then `go run ./cmd/msct` runs msct itself. Windows asks no
+permission for the capture or the hotkeys, and the data folder is `%AppData%\msct`.
+
+`msct.exe` is built on a Mac, with `task exe`: `build/msct.exe` (git-ignored), for amd64, with
+no console window, the app icon, a version (`task exe VERSION=1.2.3`) and a manifest that
+makes it DPI aware on every monitor. It is not signed, so SmartScreen may warn the first time
+a copy that came from the internet is started. Started from a terminal it prints there, but
+the prompt comes back at once; redirect to a file for `-headless`
+(`msct.exe -headless > looks.txt`). What has not been checked on Windows yet is listed in
+[docs/subsystems/adapters.md](docs/subsystems/adapters.md#unverified-on-windows).
 
 ## Using msct
 
@@ -258,8 +288,8 @@ an hour of steady farming gives a steady number, the first minutes do not.
 
 ## Data
 
-msct's data is in `~/Library/Application Support/msct` (or in `MSCT_DATA_DIR`), a folder made
-on first run for its owner alone:
+msct's data is in `~/Library/Application Support/msct` (`%AppData%\msct` on Windows, or in
+`MSCT_DATA_DIR`), a folder made on first run for its owner alone:
 
 - `overlay.db`: the settings and the log (SQLite).
 - `backups/`: a copy of the database before the first log line of each day; the last seven.
@@ -270,19 +300,19 @@ Settings > Data folder opens it. Nothing in it is ever sent anywhere.
 ## Options
 
 msct takes three flags, given to the program itself
-(`build/msct.app/Contents/MacOS/msct -accessory`):
+(`build/msct.app/Contents/MacOS/msct -accessory`, or `msct.exe -accessory` on Windows):
 
 | Flag | What it does |
 |---|---|
 | `-headless` | No overlay: every look at the game is printed as one line on standard output |
 | `-exit-after DURATION` | Stop by itself after this long, as a Go duration (`30s`); 0, the default, runs until closed |
-| `-accessory` | Run as an accessory application: no Dock icon and no menu bar |
+| `-accessory` | Run as an accessory application: no Dock icon and no menu bar on macOS, no taskbar button on Windows |
 
 Configuration comes from the environment:
 
 | Variable | Meaning | Default |
 |---|---|---|
-| `MSCT_DATA_DIR` | Folder for the database, its backups and the lock | `~/Library/Application Support/msct` |
+| `MSCT_DATA_DIR` | Folder for the database, its backups and the lock | `~/Library/Application Support/msct` (`%AppData%\msct` on Windows) |
 | `MSCT_TICK` | Time between two looks at the game, as a Go duration | `1500ms` |
 | `MSCT_LOG_LEVEL` | `debug`, `info`, `warn` or `error` | `info` |
 
@@ -301,6 +331,9 @@ task arch    # the dependency rule of docs/architecture.md
 task run     # start msct
 task app     # build/msct.app, signed ad hoc
 task icon    # packaging/icon/AppIcon.icns from its SVGs (needs rsvg-convert)
+task exe     # build/msct.exe for Windows amd64, with its icon, version and manifest
+task ico     # packaging/icon/msct.ico from the same SVGs (needs rsvg-convert)
+task check   # the whole done check: also the Linux and Windows cross vets and the amd64 tests
 ```
 
 Where to go from here:

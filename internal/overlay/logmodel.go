@@ -492,7 +492,7 @@ func (l *logLine) name(year int) string {
 
 // noteTitle is what stands over the note field.
 func (l *logLine) noteTitle(year int) string {
-	return "Note for " + l.name(year) + " (kept on this Mac only)"
+	return "Note for " + l.name(year) + " (kept on this computer only)"
 }
 
 // hint is what the panel says about the selected row: what it was measured

@@ -11,11 +11,12 @@
 // overlay holds them (one of its text fields has the keyboard, or a new key
 // is being chosen) and while they are switched off in the settings.
 //
-// What decides is plain Go and is tested with fakes: gate.go (what is in
-// front, what is registered), actions.go (what a press does) and keys.go
-// (the key codes). The registering itself is a platform pair:
-// hotkeys_darwin.go with the shim, and hotkeys_other.go, which answers
-// *valobj.ErrUnsupported. Carbon is called on the main thread only: the
-// shim hands every call to the main dispatch queue and waits for it, which
-// the overlay's event loop serves.
+// What decides is plain Go shared with the other systems, in
+// internal/hotkeys: the Gate (what is in front, what is registered) and
+// what a press does. This package holds the Adapter over the gate
+// (adapter.go), the key codes (keys.go), and the registering itself, a
+// platform pair: hotkeys_darwin.go with the shim, and hotkeys_other.go,
+// which answers *valobj.ErrUnsupported. Carbon is called on the main thread
+// only: the shim hands every call to the main dispatch queue and waits for
+// it, which the overlay's event loop serves.
 package carbon

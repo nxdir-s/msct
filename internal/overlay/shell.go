@@ -1,4 +1,4 @@
-//go:build darwin && cgo
+//go:build (darwin && cgo) || windows
 
 package overlay
 
@@ -27,7 +27,8 @@ const (
 // shell is the ebiten.Game around the ui: it hands the ui what the user
 // did, draws its scene, keeps the window the scene's size, docks it on the
 // game (or puts the pill where the user left it) and keeps it above the
-// game. Update and Draw run off the main thread; AppKit is only touched
+// game. Update and Draw run off the main thread; the system's window calls
+// (ports.OverlayWindow: AppKit on macOS, Win32 on Windows) are only made
 // through ebiten.RunOnMainThread.
 type shell struct {
 	overlay *Overlay
@@ -103,6 +104,7 @@ func size(scene *Scene) valobj.Point {
 func (o *Overlay) run(ctx context.Context) error {
 	u := newUI(ctx, o.api, o.fonts, o.theme, o.logger)
 	u.onMain = ebiten.RunOnMainThread
+	u.st.optionKey = o.optionKey
 
 	game := &shell{overlay: o, ctx: ctx, u: u, painter: newPainter(o.fonts, o.theme), scale: 1, wait: o.settle, docker: newDocker(settleFor)}
 	game.width, game.height = size(u.scene).X, size(u.scene).Y
@@ -129,9 +131,13 @@ func (o *Overlay) run(ctx context.Context) error {
 
 	go game.watchDock(stop)
 
+	// SkipTaskbar is Windows' only (macOS has SetActivation): it takes the
+	// window's taskbar button away once, and SetActivation keeps it away
+	// across a hide and a show.
 	err := ebiten.RunGameWithOptions(game, &ebiten.RunGameOptions{
 		InitUnfocused:     true,
 		ScreenTransparent: true,
+		SkipTaskbar:       o.accessory,
 	})
 
 	close(stop)
@@ -315,7 +321,8 @@ func (s *shell) raise() {
 	}
 }
 
-// activation sets the activation policy, once the window exists.
+// activation sets the activation policy (on Windows, whether the window
+// has a taskbar button), once the window exists.
 func (s *shell) activation() {
 	var err error
 
@@ -478,7 +485,7 @@ func (s *shell) pillSpot(w float64) valobj.PointF {
 	}
 
 	// The main display is the first, and the one the global points start
-	// at.
+	// at, on macOS and on Windows alike.
 	mw, mh := monitors[0].Size()
 
 	if at, ok := s.u.place(float64(mw), float64(mh)); ok {
@@ -544,7 +551,8 @@ func (s *shell) input() Input {
 	in.Chars = s.chars
 
 	// The keys that went down, with the modifiers held, for a hotkey
-	// being chosen. Command is no hotkey's: with it held none is valid.
+	// being chosen. Command (the Windows key on Windows) is no hotkey's:
+	// with it held none is valid. Alt is Option's key on Windows.
 	s.down = inpututil.AppendPressedKeys(s.down[:0])
 	command := ebiten.IsKeyPressed(ebiten.KeyMeta)
 

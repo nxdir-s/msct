@@ -28,7 +28,8 @@
 //     (or the pill put where the user left it) and kept above the game.
 //
 // The window itself is a platform pair: shell.go where Ebitengine has its
-// macOS window, and shell_other.go, which answers *valobj.ErrUnsupported.
+// window and msct a ports.OverlayWindow for it (macOS and Windows), and
+// shell_other.go, which answers *valobj.ErrUnsupported.
 //
 // The docked card, its tab and drawer and the pill follow the TrackerE
 // board.
@@ -66,6 +67,10 @@ const (
 	DefaultSettle int = 12
 
 	windowTitle string = "msct"
+
+	// DefaultOptionKey is what the Option modifier is called on screen
+	// unless WithOptionKeyName says otherwise: its name on the Mac.
+	DefaultOptionKey string = "Option"
 )
 
 // Script drives the overlay by itself, for tools/shot and the smoke test.
@@ -83,8 +88,10 @@ type Overlay struct {
 	theme  kit.Theme
 
 	// accessory makes msct an accessory application: no Dock icon and no
-	// menu bar.
+	// menu bar on macOS, no taskbar button on Windows.
 	accessory bool
+	// optionKey is what the Option modifier is called on screen.
+	optionKey string
 
 	script Script
 	settle int
@@ -92,11 +99,22 @@ type Overlay struct {
 
 type Option func(o *Overlay)
 
-// WithAccessory chooses the accessory activation policy (no Dock icon, no
-// menu bar) over the regular one Ebitengine starts with.
+// WithAccessory chooses the accessory activation policy (no Dock icon and
+// no menu bar on macOS, no taskbar button on Windows) over the regular one
+// Ebitengine starts with.
 func WithAccessory(accessory bool) Option {
 	return func(o *Overlay) {
 		o.accessory = accessory
+	}
+}
+
+// WithOptionKeyName sets what the Option modifier is called on screen, in
+// the hotkeys' labels and words: "Alt" on Windows. The settings keep
+// storing it as "Option" (valobj.Hotkey), whatever it is called. The
+// default is DefaultOptionKey.
+func WithOptionKeyName(name string) Option {
+	return func(o *Overlay) {
+		o.optionKey = name
 	}
 }
 
@@ -123,6 +141,8 @@ func NewOverlay(api ports.API, window ports.OverlayWindow, fonts *kit.Fonts, log
 		logger: logger,
 		theme:  kit.DefaultTheme(),
 		settle: DefaultSettle,
+
+		optionKey: DefaultOptionKey,
 	}
 
 	for i := range opts {

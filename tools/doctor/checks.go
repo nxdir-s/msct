@@ -1,7 +1,10 @@
 package main
 
 import (
+	"image"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/nxdir-s/msct/internal/core/valobj"
 )
@@ -62,4 +65,50 @@ func corners(f *valobj.Frame) int {
 	}
 
 	return clear
+}
+
+// black is the share of the pixels of f that are pure black (0, 0, 0). A
+// capture that is (almost) all black did not get the window's pixels: GDI's
+// PrintWindow gives such a picture of a window it cannot draw.
+func black(f *valobj.Frame) float64 {
+	if f.Width == 0 || f.Height == 0 {
+		return 0
+	}
+
+	dark := 0
+
+	for y := range f.Height {
+		row := f.Pix[y*f.Stride:]
+
+		for x := range f.Width {
+			if p := row[x*4:]; p[0] == 0 && p[1] == 0 && p[2] == 0 {
+				dark++
+			}
+		}
+	}
+
+	return float64(dark) / float64(f.Width*f.Height)
+}
+
+// beside is path with suffix put before its extension:
+// "frames/doctor.png" and "-window" give "frames/doctor-window.png".
+func beside(path, suffix string) string {
+	ext := filepath.Ext(path)
+
+	return strings.TrimSuffix(path, ext) + suffix + ext
+}
+
+// pixels is a rectangle of screen pixels as text: "-8,0 1382x807".
+func pixels(r image.Rectangle) string {
+	return strconv.Itoa(r.Min.X) + "," + strconv.Itoa(r.Min.Y) + " " + strconv.Itoa(r.Dx()) + "x" + strconv.Itoa(r.Dy())
+}
+
+// dpiText is a DPI the system gave, as text with its scale, or says it gave
+// none (0).
+func dpiText(dpi uint32) string {
+	if dpi == 0 {
+		return "DPI unknown"
+	}
+
+	return strconv.FormatUint(uint64(dpi), 10) + " DPI (" + strconv.FormatFloat(float64(dpi)/96, 'f', -1, 64) + "x)"
 }

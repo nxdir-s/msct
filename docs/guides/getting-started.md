@@ -5,7 +5,7 @@ is new to the repository: what to install, the one trap in the Go commands, the 
 change must pass, where things are, and the limits a contributor works within.
 
 Source: `Taskfile.yml`, `go.mod`, `tools/arch.sh`, `.gitignore`, `packaging/Info.plist`,
-`cmd/msct/main.go`, [CLAUDE.md](../../CLAUDE.md) and [README.md](../../README.md).
+`packaging/windows/msct.exe.manifest`, `tools/winres/main.go`, `cmd/msct/main.go`, [CLAUDE.md](../../CLAUDE.md) and [README.md](../../README.md).
 
 ## What you need
 
@@ -15,7 +15,7 @@ Source: `Taskfile.yml`, `go.mod`, `tools/arch.sh`, `.gitignore`, `packaging/Info
 | Go 1.27 | The `go` line of `go.mod` |
 | The Xcode command line tools (`xcode-select --install`) | cgo: every macOS adapter compiles a small Objective-C shim |
 | [Task](https://taskfile.dev) (`brew install go-task`) | The build tool; there is no Makefile |
-| `rsvg-convert` (`brew install librsvg`) | Only for `task icon` |
+| `rsvg-convert` (`brew install librsvg`) | Only for `task icon` and `task ico` |
 
 The game is not needed to build, to test or to replay a drawn session. It is needed for
 `task run`, `msct -headless`, `tools/doctor` and `tools/capture`.
@@ -49,26 +49,34 @@ these documents. The tasks put it there for you.
 | `task test` | `GOOS=darwin go test -race -count=1 ./...` |
 | `task vet` | `GOOS=darwin go vet ./...` |
 | `task fmt` | `gofmt -l .`, and fails when it lists a file |
-| `task arch` | `sh tools/arch.sh`: the dependency rule, see [dev tools](dev-tools.md) |
+| `task arch` | `sh tools/arch.sh`: the dependency rule, for macOS and Windows, see [dev tools](dev-tools.md) |
+| `task vet:linux` | `GOOS=linux go vet ./...`: the stub side of every macOS platform pair |
+| `task build:windows` | `GOOS=windows GOARCH=amd64 go build ./...` |
+| `task vet:windows` | `GOOS=windows go vet ./...`, for amd64 and arm64 |
+| `task test:amd64` | `GOOS=darwin GOARCH=amd64 go test -count=1 ./...`, under Rosetta |
+| `task check` | All of the above but `run`, `app`, `icon`, `exe` and `ico`: the done check |
 | `task run` | `GOOS=darwin go run ./cmd/msct` |
 | `task app` | Builds `build/msct.app`, signed ad hoc (`task app VERSION=1.2.3` sets the version) |
 | `task icon` | Renders `packaging/icon/AppIcon.icns` from the SVGs beside it |
+| `task exe` | Builds `build/msct.exe` for Windows on amd64, with no console window, the icon, the version (`task exe VERSION=1.2.3`) and the manifest, and checks them in the exe |
+| `task ico` | Renders `packaging/icon/msct.ico`, the Windows icon, from the same SVGs |
 
 ## When a change is done
 
-A change is done when these six pass:
+A change is done when `task check` passes. It runs, in order:
 
 ```
-task build
-task vet
-task test
-task fmt
-task arch
+task build && task vet && task test && task fmt && task arch
 GOOS=linux go vet ./...
+GOOS=windows GOARCH=amd64 go build ./... && GOOS=windows GOARCH=amd64 go vet ./...
+GOOS=windows GOARCH=arm64 go vet ./...
+GOOS=darwin GOARCH=amd64 go test -count=1 ./...
 ```
 
-The last one has no task. It compiles the other side of every platform pair (the files under
-`//go:build !darwin || !cgo`), which none of the first five ever builds. A function added to
+The Linux vet compiles the other side of every macOS platform pair (the files under
+`//go:build !darwin || !cgo`), which none of the first five ever builds. The Windows build
+and vets compile the Windows side (`//go:build windows`), and the amd64 run rounds floating
+point as the Windows runner does. A function added to
 `x.go` without its twin in `x_other.go` fails here and nowhere else. See
 [conventions](conventions.md).
 
@@ -113,6 +121,31 @@ folder. To keep a development copy's data apart from your own, give it another f
 `MSCT_DATA_DIR=/some/folder task run`. The variables are in
 [configuration](../reference/configuration.md).
 
+### A first run on Windows
+
+msct builds for Windows from the same tree, in pure Go with no cgo, but it has **not been run
+on Windows yet**: everything Windows-specific was cross-compiled and vetted from a Mac, and its
+Windows-only tests run in a workflow started by hand. On Windows you need Go 1.27 and nothing
+else; `GOOS` is `windows` there already, and the `task` targets are for the Mac. With the game
+open, at the repository's root, run the doctor first and keep what it prints:
+
+```
+go run ./tools/doctor > doctor.txt
+```
+
+[Dev tools](dev-tools.md#on-windows) says what it prints and what to send back. Then msct
+itself, as a console program (its log stays in the terminal):
+
+```
+go run ./cmd/msct
+go run ./cmd/msct -headless -exit-after 2m > looks.txt
+```
+
+The data folder is `%AppData%\msct`. A GUI build of `msct.exe` (no console window, the one
+`task exe` makes on the Mac; [the exe](#the-windows-exe) below) prints through the console of
+the terminal it is started from; [configuration](../reference/configuration.md#output-on-windows)
+says why a redirect to a file is the reliable way for `-headless` then.
+
 ## A first verified change
 
 1. Read the page of the subsystem you are about to change (the tour below), and the phase of
@@ -144,11 +177,11 @@ The how-to pages walk through the common kinds of change:
 | `assets/` | The files msct reads at run time, embedded by `embed.go`: the game's font descriptions, the item and star tables, the party bar shape, the status bar picture, the Manrope typeface. `assets/README.md` lists them, `assets/NOTICE.md` holds the notices |
 | `tools/` | The development tools and `arch.sh`: [dev tools](dev-tools.md). `tools/parity/` is dev-only Python and no part of the build |
 | `testdata/` | `frames`, `synth`, `golden` and `replay`: [testing](testing.md) |
-| `packaging/` | `Info.plist` for the bundle, and `icon/` with the app icon and its SVGs |
+| `packaging/` | `Info.plist` for the bundle, `icon/` with the app icon, its SVGs and the Windows `msct.ico`, and `windows/` with `msct.exe`'s manifest |
 | `docs/` | These documents; [plan.md](../plan.md) is the build history |
 | `Taskfile.yml` | The tasks above |
 | `CLAUDE.md` | The rules that bind every change: commands, conventions, workflow, limits |
-| `build/` | Git-ignored: what `task app` makes, and the scratch work of `task icon` |
+| `build/` | Git-ignored: what `task app` and `task exe` make, and the scratch work of `task icon` and `task ico` |
 | `frames/` | Git-ignored: your own captures of the game. They show names; see the limits |
 
 Under `internal/`:
@@ -165,9 +198,12 @@ Under `internal/`:
 | `headless` | A `ports.Watcher` that prints one line per look, for `msct -headless` and `tools/replay` | [dev tools](dev-tools.md) |
 | `config` | The start-up configuration, from the environment | [configuration](../reference/configuration.md) |
 | `logs` | The `slog` handler that adds a context's attributes to each record | [debugging](debugging.md) |
+| `hotkeys` | Not an adapter: the hotkeys' `Gate` (when they are registered) and what a press does, shared by every system | [adapters](../subsystems/adapters.md) |
+| `windowmatch` | Not an adapter: the game window rule, shared by every system's window list | [one look](../subsystems/one-look.md) |
+| `platformrules` | Not an adapter: `Adjust`, the domain's rules for this system | [architecture](../architecture.md) |
 | `adapters/api` | Inbound: `ports.API`, commands to the mailbox and reads from the board | [adapters](../subsystems/adapters.md) |
 | `adapters/watcher` | Inbound: `ports.Watcher` over `domain.Watch` | [adapters](../subsystems/adapters.md) |
-| `adapters/carbon` | Inbound: global hotkeys that call `ports.API` | [adapters](../subsystems/adapters.md) |
+| `adapters/carbon` | Inbound: global hotkeys that call `ports.API`, Carbon's registrar under a `hotkeys.Gate` | [adapters](../subsystems/adapters.md) |
 | `adapters/lockfile` | One copy of msct per data folder; used by `cmd/msct` only | [adapters](../subsystems/adapters.md) |
 | `adapters/quartz` | Outbound: the window list, a window's bounds, the app in front, the permission | [adapters](../subsystems/adapters.md) |
 | `adapters/screencapturekit` | Outbound: a picture of one window | [adapters](../subsystems/adapters.md) |
@@ -218,6 +254,22 @@ ad-hoc signature means for the Screen Recording grant.
 `task icon` is needed only after editing an SVG of the icon; the `.icns` it writes is
 checked in, so `task app` needs no extra tool.
 [packaging/icon/README.md](../../packaging/icon/README.md) describes the files.
+
+## The Windows exe
+
+`task exe` builds `build/msct.exe` on the Mac, for Windows on amd64 (arm64 is vetted, not
+built). It is a GUI program (`-H=windowsgui`), so no console window opens beside the overlay.
+`tools/winres`, msct's own tool, writes the checked-in `packaging/icon/msct.ico`, a version
+resource for `VERSION` (0.9.0 unless given) and `packaging/windows/msct.exe.manifest` (per-monitor
+DPI awareness v2, Windows 10 and 11, run as the user, Common Controls 6) into
+`cmd/msct/rsrc_windows_amd64.syso`, which the Go linker takes in; the `.syso` is removed
+whether the build worked or not, and both `*.syso` and `*.exe` are git-ignored. Then
+`tools/winres -check` reads the icon, the version and the manifest back out of the exe and
+fails when one is missing. Nothing downloaded is run, and the exe is not signed, so
+SmartScreen may warn the first time a copy that came from the internet is started.
+
+`task ico` is needed only after editing an SVG; the `.ico` is checked in, so `task exe` needs
+no extra tool. [Dev tools](dev-tools.md#toolswinres) describes `tools/winres`.
 
 ## See also
 

@@ -1,7 +1,8 @@
 # https://taskfile.dev
 #
-# Every go command runs with GOOS=darwin: the owner's Go env file pins
-# GOOS=linux, which would also switch cgo off. See CLAUDE.md.
+# Every go command sets GOOS: GOOS=darwin for the native build, as the
+# owner's Go env file pins GOOS=linux, which would also switch cgo off (see
+# CLAUDE.md), and GOOS=windows or GOOS=linux for the cross checks.
 version: '3'
 
 vars:
@@ -49,10 +50,51 @@ tasks:
       - '{{.GO}} run ./cmd/msct'
 
   arch:
-    desc: Check the dependency rule of docs/architecture.md
+    desc: Check the dependency rule of docs/architecture.md, for macOS and Windows
     silent: true
     cmds:
       - sh tools/arch.sh
+
+  # The Windows side is pure Go, built and vetted from the Mac: a cross
+  # build, so cgo is off and every macOS adapter compiles to its stub.
+  build:windows:
+    desc: Compile everything for Windows (amd64)
+    cmds:
+      - GOOS=windows GOARCH=amd64 go build ./...
+
+  vet:windows:
+    desc: Run go vet for Windows, amd64 and arm64
+    cmds:
+      - GOOS=windows GOARCH=amd64 go vet ./...
+      - GOOS=windows GOARCH=arm64 go vet ./...
+
+  # The !darwin || !cgo side of every macOS platform pair.
+  vet:linux:
+    desc: Run go vet for Linux (the stub side of every platform pair)
+    cmds:
+      - GOOS=linux go vet ./...
+
+  # amd64 rounds floating point differently from arm64, as the Windows
+  # runner does; Rosetta runs it on an Apple silicon Mac.
+  test:amd64:
+    desc: Run the tests as amd64 (under Rosetta)
+    cmds:
+      - GOOS=darwin GOARCH=amd64 go test -count=1 ./...
+
+  # The done check of every phase (docs/plan.md, "The Windows port",
+  # standing rule 10).
+  check:
+    desc: Run the whole done check (build, vet, test, fmt, arch, Linux and Windows vet, amd64 tests)
+    cmds:
+      - task: build
+      - task: vet
+      - task: test
+      - task: fmt
+      - task: arch
+      - task: vet:linux
+      - task: build:windows
+      - task: vet:windows
+      - task: test:amd64
 
   # packaging/icon/AppIcon.icns from the two SVGs beside it: msct-small.svg
   # for 16, 16@2x and 32 px, msct.svg for the rest. The .icns is checked in,
@@ -87,6 +129,58 @@ tasks:
         done
         iconutil -c icns "$dir" -o packaging/icon/AppIcon.icns
         echo "wrote packaging/icon/AppIcon.icns"
+
+  # packaging/icon/msct.ico, the Windows icon, from the same two SVGs:
+  # msct-small.svg for 16, 24 and 32 px, msct.svg for 48 to 256. tools/winres
+  # packs the PNGs, each kept as a PNG. The .ico is checked in, so `task exe`
+  # needs no extra tool. The PNGs are scratch work in build/.
+  ico:
+    desc: Render packaging/icon/msct.ico from the SVGs (needs rsvg-convert, brew install librsvg)
+    silent: true
+    preconditions:
+      - sh: command -v rsvg-convert
+        msg: 'rsvg-convert is missing: brew install librsvg'
+    cmds:
+      - |
+        set -eu
+        dir="build/msct-ico"
+        rm -rf "$dir"
+        trap 'rm -rf "$dir"' EXIT
+        mkdir -p "$dir"
+        for spec in 16:small 24:small 32:small 48:master 64:master \
+          128:master 256:master; do
+          px="${spec%%:*}"
+          src=packaging/icon/msct.svg
+          if [ "${spec#*:}" = small ]; then
+            src=packaging/icon/msct-small.svg
+          fi
+          rsvg-convert -w "$px" -h "$px" -o "$dir/msct-$px.png" "$src"
+        done
+        {{.GO}} run ./tools/winres -ico packaging/icon/msct.ico "$dir"
+        echo "wrote packaging/icon/msct.ico"
+
+  # build/msct.exe for Windows on amd64, with no console window
+  # (-H=windowsgui). tools/winres writes the icon, the version and the
+  # manifest as a .syso beside cmd/msct, which the linker takes in; -check
+  # then reads them back out of the exe. The .syso is removed whether the
+  # build worked or not, so no later build picks it up.
+  exe:
+    desc: Build build/msct.exe for Windows amd64 (task exe VERSION=1.2.3 sets the version)
+    vars:
+      VERSION: '{{.VERSION | default "0.9.0"}}'
+      SYSO: cmd/msct/rsrc_windows_amd64.syso
+    cmds:
+      - |
+        set -eu
+        trap 'rm -f {{.SYSO}}' EXIT
+        {{.GO}} run ./tools/winres -icon packaging/icon/msct.ico \
+          -manifest packaging/windows/msct.exe.manifest \
+          -version {{.VERSION}} -o {{.SYSO}}
+        mkdir -p build
+        GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-H=windowsgui" \
+          -o build/msct.exe ./cmd/msct
+        rm -f {{.SYSO}}
+        {{.GO}} run ./tools/winres -check build/msct.exe
 
   # msct.app in build/: the binary, packaging/Info.plist with the version, the
   # icon from packaging/icon, and an ad-hoc signature (codesign -s -), which needs no certificate and no

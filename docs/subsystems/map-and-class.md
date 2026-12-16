@@ -9,14 +9,21 @@ how a replay gets its text without a recognizer.
 Source: `internal/core/domain/mapname.go`, `jobname.go`, `textlines.go`, `textreader.go`,
 `maps.go`, `rules_text.go`, `screen.go` (`lookAtMap`, `readMap`, `lookAtJob`, `textFailed`),
 `journal.go` (`Canonical`), `watch.go` (`HandleLook`), `internal/core/entity/gamemap.go`,
-`internal/core/valobj/text.go`, `internal/adapters/vision`, `internal/adapters/textfile`.
+`internal/core/valobj/text.go`, `internal/adapters/vision`, `internal/adapters/winocr`,
+`internal/adapters/textfile`.
 
 ## Why text is special
 
 Every other reader in msct draws what the game would draw and compares pixels. The map name
 and the class cannot be read that way: they are free text, in a font msct holds no
 description of. So they go to a text recognizer behind `ports.TextRecognizer`. On macOS that
-is `adapters/vision` (Apple's Vision framework, accurate mode, no language correction).
+is `adapters/vision` (Apple's Vision framework, accurate mode, no language correction). On
+Windows it is `adapters/winocr` (Windows.Media.Ocr, the system's own recognizer, for en-US or
+else the user's profile languages), built in Phase 22 and wired in Phase 23. Windows reads
+nothing without an OCR language: the adapter then answers `*winocr.ErrNoLanguage`, which
+`TextReader` treats as any failure (a rest, below), so the map name and the class are not read
+while every other reader keeps working. How well it reads the domain's 36 to 60 pixel lines
+has not been measured yet ([adapters](adapters.md#winocr)).
 
 The recognizer is slow. With real Vision a map read took about 210 ms and a class read about
 150 ms on the owner's machine (recorded in `docs/plan.md`), against a look every 1.5
@@ -267,7 +274,8 @@ and that compares pixels and never reads them; see [exp](exp.md). The party list
 by its bars alone; see [party and items](party-and-items.md).
 
 The pictures go to the recognizer the composition root wired (`adapters/vision` in
-`cmd/msct`). msct itself makes no network calls.
+`cmd/msct` on macOS; `adapters/winocr` on Windows from Phase 23). Both recognizers run on the
+machine: msct itself makes no network calls.
 
 ## How a replay gets its text
 
@@ -296,7 +304,7 @@ it has to be recorded again. `testdata/replay/maps-1x` is the checked-in session
 - [session](session.md): what a new, a hidden or a renamed map does to the numbers.
 - [journal](journal.md): the log's lines, renaming a map, aliases in the database.
 - [exp](exp.md): the EXP line both readers are placed from, and the character check.
-- [adapters](adapters.md): `adapters/vision` and `adapters/textfile`.
+- [adapters](adapters.md): `adapters/vision`, `adapters/winocr` and `adapters/textfile`.
 - [dev tools](../guides/dev-tools.md): `tools/replay` and `-record-text`.
 - [rules](../rules.md): maps and the log in a user's words.
 - [tunables](../reference/tunables.md): `TextRules`, `MapsRules`, `MapNameRules`,

@@ -13,11 +13,31 @@ Source: every `_test.go` file, `testdata/`, `tools/parity/README.md`, `Taskfile.
 task test                                                        # everything, with the race detector
 GOOS=darwin go test -race -count=1 ./internal/core/domain        # one package
 GOOS=darwin go test -count=1 -v -run TestMesosBoxReadsTheRecordedScenes ./internal/core/domain
-GOOS=darwin go test -short ./...                                 # without the two tests that open a window
+GOOS=darwin go test -short ./...                                 # without the tests that open a window or link an exe
+task test:amd64                                                  # everything as amd64, under Rosetta
+task check                                                       # the whole done check, tests included
 ```
 
 `task test` is `GOOS=darwin go test -race -count=1 ./...`. `-v` matters for the reader
 tests: they log their counts (read right, declined, wrong) with `t.Logf`.
+
+`task test:amd64` (`GOOS=darwin GOARCH=amd64 go test -count=1 ./...`) runs them the way the
+Windows runner's CPU rounds floating point. Two tests know the difference: the quick-slot edge
+of `TestHUDEdgesHoldTheQuickSlots` has room for it, and `TestReplayOfTwoMapsGivesTheHandWorkedLog`
+holds its text counts (`Text.Missed`, `Text.Added`) only on arm64, where the recorded answers
+were made (the `textfile` limit in [adapters](../subsystems/adapters.md#textfile)); its log
+holds on every CPU.
+
+On Windows the tests run in `.github/workflows/windows.yml`, by hand only, with cgo off.
+Nothing Windows-only can run on the Mac: a test under `//go:build windows`, such as
+`internal/platformrules`' `TestAdjustTakesNoTitleBar`, is only compiled there, by
+`GOOS=windows go vet ./...`. The lock tests of `adapters/lockfile` and `cmd/msct`
+(`unix || windows`) run on the Mac, and meet `LockFileEx` only on the runner. So do
+`cmd/msct`'s console tests (`console_test.go`, over a fake console); the runner adds
+`platform_windows_test.go` (every port of the Windows wiring is built, and the test's own
+streams are left alone) and `tools/doctor`'s `smoke_windows_test.go` (a real picture of a
+test window through `win32` and `gdi` together, skipped without a desktop). The workflow then
+builds `msct.exe` as `task exe` does and runs `tools/winres -check` on it.
 
 ## The kinds of test
 
@@ -28,11 +48,12 @@ tests: they log their counts (read right, declined, wrong) with `t.Logf`.
 | Port holder tests | `internal/core/domain` (`gamewindow_test.go`, `settings_test.go`, `desktop_test.go`, `watch_test.go`) | The object is built over hand-written `fakeXxx` types for the ports it holds |
 | Image maths | `internal/pixel` | Each operation is compared with OpenCV's own output, recorded in `testdata/golden/` |
 | Engine | `internal/engine` | The loop over a `fakeWatcher` and a `fakeClock`: ticks, commands, panics, the one flush at stop |
-| Adapters in plain Go | `adapters/api`, `watcher`, `replay`, `textfile`, `sqlite`, `lockfile`, and the `gate` and `actions` of `carbon` | Fakes for the ports they call; `sqlite` opens a real database in `t.TempDir()` |
-| Platform smoke tests | `adapters/quartz`, `screencapturekit`, `vision`, `carbon`, `appkit` (files under `darwin && cgo`) | The real system is called once; each skips itself where it cannot run (below), except `vision`'s `TestReadLinesReadsTheClassName`, which needs only macOS and never skips |
-| Stub tests | `*_other_test.go` in `adapters/quartz`, `screencapturekit`, `vision` and `appkit` (the pairs of `carbon` and of `internal/overlay` have none) | Every call answers `*valobj.ErrUnsupported`; compiled by `GOOS=linux go vet ./...` |
+| Shared plain Go | `internal/hotkeys` (the gate and the actions, over a fake registrar, API and window list), `internal/windowmatch` (the game window rule), `internal/platformrules` | Fakes for the ports they call; `platformrules` has one test per side of its pair |
+| Adapters in plain Go | `adapters/api`, `watcher`, `replay`, `textfile`, `sqlite`, `lockfile`, `carbon`'s wrapper over the gate (`TestTheAdapterForwardsToTheGate`) and key codes, `win32`'s decisions over a `fakeDesktop` (with its points, version resource, layout and `callErr` tests), `gdi`'s over a `fakeShooter` and a `fakeWindows` (with its frame, layout and `callErr` tests, and the timeout with a fake that blocks), and `winhotkey`'s wrapper over the gate, key codes, layout and `callErr` tests, with its registrar's thread over a `fakeQueue` (`registrar_test.go`), and `winocr`'s over a `fakeSystem` that counts every object's references and every live HSTRING, so each test, every failure path included, ends with nothing leaked (with its picture, word order, layout, `callErr` and IID tests; `com_test.go` computes each parameterized IID from its WinRT signature) | Fakes for the ports they call; `sqlite` opens a real database in `t.TempDir()` |
+| Platform smoke tests | `adapters/quartz`, `screencapturekit`, `vision`, `carbon`, `appkit` (files under `darwin && cgo`); on Windows, `adapters/win32`, `adapters/gdi`, `adapters/winhotkey`, `adapters/winocr` and `internal/wintest` (files under `windows`, compiled on the Mac by the Windows vet, run by the Windows workflow) | The real system is called once; each skips itself where it cannot run (below), except `vision`'s `TestReadLinesReadsTheClassName`, which needs only macOS and never skips |
+| Stub tests | `*_other_test.go` in `adapters/quartz`, `screencapturekit`, `vision`, `appkit`, `win32`, `gdi`, `winhotkey` and `winocr` (the pairs of `carbon` and of `internal/overlay` have none) | Every call answers `*valobj.ErrUnsupported`; compiled by `GOOS=linux go vet ./...` |
 | Overlay | `internal/overlay` (`layout_test.go`, `card_test.go`, `dock_test.go`, `ui_test.go`, `model_test.go`) | Pure functions over a `fakeAPI`: no window is opened, except by the smoke test |
-| Tools | `tools/replay`, `tools/readframe`, `tools/doctor`, `tools/npz2png`, `tools/internal/frames`, `cmd/msct` | The tool's own functions are called directly; no process is started |
+| Tools | `tools/replay`, `tools/readframe`, `tools/doctor`, `tools/npz2png`, `tools/winres`, `tools/internal/frames`, `cmd/msct` | The tool's own functions are called directly; no process is started, except by `tools/winres`' link test (below) |
 
 Three of these deserve a closer look.
 
@@ -58,7 +79,7 @@ test write"). Each folder's own `README.md` is the detail.
 
 | Folder | What it holds | Who writes it | Which tests read it |
 |---|---|---|---|
-| `testdata/frames/` | Fixtures: cut-outs of real screenshots with the name strips blacked out (EXP bars at six window sizes, status bars, inventories, party rows, Use tabs), and `screen_parts.json` and `usetab.json`, which say what is where on them | Checked in by hand; no script makes them | The reader tests of `core/domain`, `tools/readframe`, `tools/internal/frames`, `adapters/vision` |
+| `testdata/frames/` | Fixtures: cut-outs of real screenshots with the name strips blacked out (EXP bars at six window sizes, status bars, inventories, party rows, Use tabs), and `screen_parts.json` and `usetab.json`, which say what is where on them | Checked in by hand; no script makes them | The reader tests of `core/domain`, `tools/readframe`, `tools/internal/frames`, `adapters/vision`, `adapters/winocr` (on Windows) |
 | `testdata/synth/` | Synth scenes: drawn pictures of one part of the game's interface, each with what it must read as in `scenes.json`. One folder per part: `exp`, `badge`, `percent_only`, `filter`, `mesos`, `glyphs`, `money`, `party`, `potions` | `tools/parity` | The reader tests of `core/domain`; a few tests of `tools/readframe`; `tools/replay` (`potions/table.json`) |
 | `testdata/golden/` | Recorded outputs: OpenCV's for `internal/pixel` (`pixel`, `shape`, `glyph`), the reference's answers on 21 of the 25 fixtures (`readers.json`; the four `usetab_gh*.png` are not in it), and the icon matcher's fingerprints (`potion_icons.json`) | `tools/parity`; `potion_icons.json` by a Go test, below | `internal/pixel`, and `exppaint_test.go`, `expshape_test.go`, `levelbadge_test.go`, `mesosbox_test.go`, `partybars_test.go`, `potionicon_golden_test.go` in `core/domain` |
 | `testdata/replay/` | Six drawn sessions: folders of whole-window pictures named by time, each with an `expected.json` | `tools/parity`; `maps-1x/text.json` by `tools/replay -record-text` | `tools/replay`, `tools/readframe`, `adapters/replay`, and two files of `core/domain` (`desktop_dock_test.go`, `screen_text_bench_test.go`) |
@@ -146,11 +167,16 @@ None of these fails where it cannot run: each skips itself and says why.
 | `TestStarReferencesMatchTheIcons`, `TestUseTabTellsEveryStarIcon` (`core/domain/usetab_reference_test.go`) | The star icons | `assets/throwingstars/` is not there |
 | `TestCaptureSmoke` (`tools/doctor`), `TestWindowThatIsGone` (`adapters/screencapturekit`) | Screen Recording for the terminal | The permission is missing, or there is no window to picture |
 | `TestWindowServerSmoke`, `TestBoundsSmoke` (`adapters/quartz`) | A login session | The window server lists no windows |
+| `TestTheSystemListsATestWindow`, `TestAMinimisedTestWindowKeepsItsSize`, `TestAnAlwaysOnTopTestWindowIsTopmost`, `TestTheOverlayCallsOnATestWindow` (`adapters/win32`), `TestPicturesAWindowOfItsOwn`, `TestWindowThatIsGone`, `TestAMinimisedTestWindowIsNotPictured` (`adapters/gdi`), `TestAWindowOpensAndCloses` (`internal/wintest`) | Windows and a desktop; each opens a window for a moment | No window can be opened (`internal/wintest.New` fails) |
 | `TestCarbonRegistersAndUnregisters` (`adapters/carbon`) | A login session | There is none, or another application has the test's key |
+| `TestRegistersReplacesAndUnregisters`, `TestASecondRegistrarFindsTheKeyTaken`, `TestAPostedPressArrivesOnPresses`, `TestCloseEndsTheThread` (`adapters/winhotkey`) | Windows; each registers Ctrl+Alt+Shift+F11 for a moment and presses no key | The registrar's thread cannot start, or another application has the test's key |
+| `TestReadLinesReadsTheClassName`, `TestReadLinesKeepsOrderAndLeavesBlanksEmpty`, `TestReadLinesAcceptsAShortLastRow` (`adapters/winocr`) | Windows with an OCR language for en-US or one of the user's languages; no window | Windows has none (`*winocr.ErrNoLanguage`). `TestStringsRoundTrip`, `TestTheFactoriesAreThere` and `TestTheSlotsAnswerWhatTheyShould` need no language and run on any Windows; the last stops before the recognizer without one, and `TestTheFactoriesAreThere` skips where a class is not registered |
 | `TestVisionReadsTheClassOnTheStatusBars`, `TestVisionReadsTheMapNameOfADrawnWindow` (`tools/readframe`) | Apple Vision | Vision does not answer a blank picture |
-| `TestOverlayOpensAndCloses` (`internal/overlay`), `TestOverlayVisibilitySpike` (`adapters/appkit`) | A login session; each opens a window for a few seconds | `-short`, or no login session |
-| `TestSetTextOnTheClipboard` (`adapters/appkit`) | To be asked for: it overwrites the clipboard | `MSCT_TEST_CLIPBOARD` is not `1` |
-| `TestOpenShowsAFolder` (`adapters/appkit`) | To be asked for: it opens a Finder window | `MSCT_TEST_OPEN` is not `1` |
+| `TestOverlayOpensAndCloses` (`internal/overlay`), `TestOverlayVisibilitySpike` (`adapters/appkit`) | A login session; each opens a window for a few seconds. On Windows the overlay's also needs OpenGL 3.2 | `-short`, or no login session (on Windows: no `internal/wintest` window can be opened), or, on Windows, no graphics driver for a transparent window |
+| `TestSetTextOnTheClipboard` (`adapters/appkit`, and `adapters/win32` on Windows) | To be asked for: it overwrites the clipboard | `MSCT_TEST_CLIPBOARD` is not `1` |
+| `TestOpenShowsAFolder` (`adapters/appkit`, and `adapters/win32` on Windows) | To be asked for: it opens a Finder or an Explorer window | `MSCT_TEST_OPEN` is not `1` |
+| `TestAlertClosesByItself` (`adapters/win32`) | Windows, and to be asked for: it shows a message box for two seconds | `MSCT_TEST_ALERT` is not `1` |
+| `TestCheckALinkedExe`, `TestCheckRefusesAnExeWithoutResources` (`tools/winres`) | The `go` command, to link a tiny Windows amd64 exe in a temporary folder with the local toolchain (`GOTOOLCHAIN=local`, `GOPROXY=off`: nothing is downloaded); it runs on the Mac | `-short`, or no `go` command on the `PATH` |
 
 `frames/` is git-ignored, so on a fresh clone the first three are skipped. Two things to
 know once you harvest frames of your own:

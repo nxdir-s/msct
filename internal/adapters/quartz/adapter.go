@@ -7,7 +7,7 @@
 //
 // It is a platform pair: windows.go with shim_darwin.{h,m} on macOS, and
 // windows_other.go, which answers *valobj.ErrUnsupported, everywhere else.
-// The matching rule itself (match.go) is plain Go.
+// The matching rule itself is plain Go in internal/windowmatch.
 package quartz
 
 import (
@@ -17,6 +17,7 @@ import (
 
 	"github.com/nxdir-s/msct/internal/core/entity"
 	"github.com/nxdir-s/msct/internal/core/valobj"
+	"github.com/nxdir-s/msct/internal/windowmatch"
 )
 
 // Adapter implements ports.Windows over the macOS window server.
@@ -68,7 +69,7 @@ func (a *Adapter) Find(ctx context.Context, match valobj.WindowMatch) (*entity.W
 		return nil, err
 	}
 
-	i, ok := pick(windows, &match, a.ownPID)
+	i, ok := windowmatch.Pick(windows, &match, a.ownPID)
 	if !ok {
 		return nil, &valobj.ErrNoWindow{}
 	}
@@ -95,13 +96,13 @@ func (a *Adapter) Bounds(ctx context.Context, id uint32) (*entity.Window, error)
 
 // Candidates returns every window with what the rule made of it, for
 // tools/doctor: the same list and the same choice as Find.
-func (a *Adapter) Candidates(ctx context.Context, match valobj.WindowMatch) ([]Candidate, error) {
+func (a *Adapter) Candidates(ctx context.Context, match valobj.WindowMatch) ([]windowmatch.Candidate, error) {
 	windows, err := a.List(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	return explain(windows, &match, a.ownPID), nil
+	return windowmatch.Explain(windows, &match, a.ownPID), nil
 }
 
 // Frontmost returns the frontmost application's window: of its windows on

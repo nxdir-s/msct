@@ -1,4 +1,4 @@
-package carbon
+package hotkeys
 
 import (
 	"context"
@@ -25,9 +25,10 @@ func (e *ErrTaken) Error() string {
 	return "the hotkey " + e.Key + " is taken by another application"
 }
 
-// registrar registers hotkeys with the system and hands out their presses:
-// Carbon on macOS, a fake in the tests. ids are small numbers from 1.
-type registrar interface {
+// Registrar registers hotkeys with the system and hands out their presses:
+// adapters/carbon on macOS, adapters/winhotkey on Windows, a fake in the
+// tests. ids are small numbers from 1.
+type Registrar interface {
 	// Register registers key under id. It answers *ErrTaken when another
 	// application has the key.
 	Register(id uint32, key valobj.Hotkey) error
@@ -129,7 +130,7 @@ func (f *front) inFront(ctx context.Context, now time.Time, match valobj.WindowM
 // system through a registrar. Every change unregisters everything and
 // registers anew: a key list is short.
 type keys struct {
-	reg    registrar
+	reg    Registrar
 	logger *slog.Logger
 
 	// active is the action of each registered id, on is true while the
@@ -144,7 +145,7 @@ type keys struct {
 	retry  bool
 }
 
-func newKeys(reg registrar, logger *slog.Logger) *keys {
+func newKeys(reg Registrar, logger *slog.Logger) *keys {
 	return &keys{reg: reg, logger: logger, active: map[uint32]entity.HotkeyAction{}}
 }
 

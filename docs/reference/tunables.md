@@ -6,7 +6,9 @@ what must hold before and after a value is changed.
 
 Source: `internal/core/domain/rules.go`, `rules_readers.go`, `rules_mesos.go`, `rules_text.go`,
 `rules_party.go` and `rules_stars.go`. Every value printed here is the one in the body of
-`DefaultRules()` or of the `default...Rules()` function it calls.
+`DefaultRules()` or of the `default...Rules()` function it calls. Production wires
+`DefaultRules()` through `internal/platformrules.Adjust`, which changes one value on Windows
+(`Window.MaxTitleBar`, below) and none elsewhere.
 
 The six files hold about 2,500 lines, most of them comments that say what each field means.
 This page lists the hundred or so values that matter most; **the rest are in the files, each
@@ -133,7 +135,7 @@ Shares are of the level's EXP requirement; "reads" are readings fed to the track
 |---|---|---|
 | `Match` | `valobj.DefaultWindowMatch()` | The rule that tells the game's window from the others |
 | `Resolutions` | 800 x 600, 1024 x 768, 1280 x 720, 1280 x 960, 1366 x 768, 1600 x 900, 1600 x 1200, 1920 x 1080, 1920 x 1200, 2560 x 1440 | The client sizes the game offers |
-| `MaxTitleBar` | 60 | A window as wide as a resolution and up to this many points taller has a title bar on top |
+| `MaxTitleBar` | 60; 0 on Windows | A window as wide as a resolution and up to this many points taller has a title bar on top. On Windows `internal/platformrules.Adjust` sets it to 0, because `adapters/win32` reports the client area as the frame: there is no title bar to cut. `cmd/msct`, `tools/doctor` and `tools/capture` all wire `DefaultRules()` through `Adjust` |
 | `InsetTop` | -1 | Zero or more: cut exactly that many pixel rows off every capture. Negative: measure. `tools/replay -inset-top` sets it |
 | `BandMin` | 8 | The fewest pure black rows at the bottom of a capture that are taken for a full-screen band |
 | `Repeats` | 3, 2 | How many times a capture's pixels may be repeated, the largest first |

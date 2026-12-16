@@ -5,6 +5,10 @@
 /build/
 *.app/
 /dist/
+# task exe builds build/msct.exe, from a .syso it writes beside cmd/msct and
+# removes again.
+*.exe
+*.syso
 *.test
 *.out
 *.prof

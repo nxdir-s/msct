@@ -1,4 +1,4 @@
-//go:build unix
+//go:build unix || windows
 
 package lockfile
 
@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -37,9 +38,12 @@ func TestOneCopyPerDataFolder(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, strconv.Itoa(os.Getpid())+"\n", string(data), "the file names the copy that holds it")
 
-	info, err := os.Stat(filepath.Join(dir, FileName))
-	require.NoError(t, err)
-	assert.Equal(t, fileMode, info.Mode().Perm())
+	// Windows has no Unix permission bits to check.
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(filepath.Join(dir, FileName))
+		require.NoError(t, err)
+		assert.Equal(t, fileMode, info.Mode().Perm())
+	}
 
 	// A second copy is refused and told which process holds it.
 	second := NewAdapter(quiet(), dir)
@@ -118,9 +122,10 @@ func TestTheLockOfAKilledCopyIsTakenOver(t *testing.T) {
 	assert.False(t, exited.Success())
 
 	// The system let go of the dead process's lock; its id is still in
-	// the file and does not matter.
+	// the file and does not matter. Windows lets go of a dead process's
+	// locks a moment after it ends, so the lock is asked for until then.
 	a := NewAdapter(quiet(), dir)
-	require.NoError(t, a.Acquire())
+	require.Eventually(t, func() bool { return a.Acquire() == nil }, 5*time.Second, 10*time.Millisecond)
 	require.NoError(t, a.Release())
 }
 

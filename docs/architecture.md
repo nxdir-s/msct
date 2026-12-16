@@ -63,15 +63,29 @@ interface, with who implements and who calls it, is in [ports](reference/ports.m
 ## The composition root
 
 `cmd/msct/main.go` is the one place that wires the program: outbound adapters, then domain
-objects (each with `domain.DefaultRules()`), then inbound adapters, then the runtime: the
+objects (each with `domain.DefaultRules()` as `internal/platformrules` adjusts it for the
+system), then inbound adapters, then the runtime: the
 engine on a goroutine of its own, the hotkeys, and the overlay on the main thread, or with
 `-headless` the engine alone on the main goroutine. The start-up order and the reasons for it,
 the mailbox, commands and shutdown are in [the engine](subsystems/engine.md).
+
+What is the system's is in one file per system: `cmd/msct/platform.go` is the `platform` struct
+(the six ports of the system, the hotkeys, the rules hook, the overlay's options for the system
+and what is closed at the end). `platform_mac.go` (`!windows`, so also the Linux stub build)
+builds it from the macOS adapters, and `platform_windows.go` from the Windows ones: `win32` for
+the window list, the overlay's window, the clipboard and Explorer, `gdi` over that window list
+for the capture, `winocr` for the text and `winhotkey` for the hotkeys, with the overlay calling
+the Option key Alt. Each file has `alert`, a function of its own, because a refused copy shows
+it before any port is built. `main.go` names no system. On Windows, `main` first points
+standard output and standard error at the terminal's console when they go nowhere
+(`console.go`, `console_windows.go`; see [the engine](subsystems/engine.md#the-console-on-windows)).
 
 ## Project layout
 
 ```
 cmd/msct/main.go                    composition root: the overlay app (-headless prints instead of drawing)
+cmd/msct/platform.go                what msct takes from the system; platform_mac.go and platform_windows.go build it
+cmd/msct/console.go                 Windows: standard output and error to the terminal's console when they go nowhere
 internal/
   ports/
     core.go                         domain interfaces
@@ -86,21 +100,29 @@ internal/
     api/adapter.go                  inbound: ports.API (commands to the mailbox, reads from the board)
     watcher/adapter.go              inbound: ports.Watcher (look, command, stop)
     carbon/                         inbound: global hotkeys calling ports.API, registered while the game or msct is in front
-    lockfile/                       one copy of msct per data directory (flock on msct.lock); used by cmd/msct only
+    winhotkey/                      inbound, Windows: the same hotkeys (RegisterHotKey on a locked thread of their own), behind the same gate
+    lockfile/                       one copy of msct per data directory (flock, or LockFileEx on Windows, on msct.lock); used by cmd/msct only
     quartz/                         outbound: window list, one window's bounds, frontmost app, Screen Recording permission
+    win32/                          outbound, Windows: window list (client areas in points), one window's bounds, foreground window
     screencapturekit/               outbound: window-alone capture
+    gdi/                            outbound, Windows: one window's client area (PrintWindow into a DIB), in the window's own DPI awareness
     vision/                         outbound: text recognition
+    winocr/                         outbound, Windows: text recognition (Windows.Media.Ocr over hand-bound WinRT, no cgo)
     appkit/                         outbound: overlay window level, place and activation, pasteboard, open folder; an alert for cmd/msct
     sqlite/                         outbound: log and settings; migrations/*.sql
     replay/                         outbound: Windows + Capture + Clock served from a folder of PNGs
     textfile/                       outbound: text recognition answered from a file of recorded answers (tools/replay)
+  hotkeys/                          not an adapter: the hotkeys' Gate, Registrar and actions, shared by every system's hotkey adapter
+  windowmatch/                      not an adapter: the game window rule (Candidate, Pick, Explain), shared by every system's window list
+  platformrules/                    not an adapter: Adjust, the domain's rules for this system (a pair: adjust_windows.go, adjust_other.go)
+  wintest/                          not an adapter, for tests only: a real window on its own message-loop thread, for the Windows-only tests
   engine/                           look loop + mailbox; drives ports.Watcher; owns the clock
   headless/                         a ports.Watcher that prints one line per look, for msct -headless and tools/replay
   overlay/                          Ebitengine delivery: views + kit/ (widgets); uses ports.API and ports.OverlayWindow
   config/                           config.New(config.WithX()...) from env, typed errors
   logs/                             slog handler
 assets/                             embed.go + game font JSON, potion table, star table, party shapes, filter bar, Manrope, README.md, NOTICE.md
-tools/{doctor,capture,readframe,replay,shot,npz2png}/main.go   Go dev tools; tools/internal/frames is what several of them share
+tools/{doctor,capture,readframe,replay,shot,npz2png,winres}/main.go   Go dev tools; tools/internal/frames is what several of them share
 tools/arch.sh                       the dependency rule below, run by `task arch`
 tools/parity/                       dev-only Python: msct's own scripts calling OpenCV, write goldens and drawn scenes (not part of the build; nothing downloaded is ever run, except the pinned test-scene generators and readers, in a network-blocked sandbox, to write test data)
 docs/README.md                      the index of the documentation: start there
@@ -109,9 +131,11 @@ docs/rules.md                       the tracking rules in plain words
 docs/plan.md, docs/history.md       the build plan, and what each phase built
 docs/{guides,subsystems,howto,reference}/   how to work here, how each part works, recipes for common changes, lookup pages
 packaging/Info.plist                the bundle's Info.plist; `task app` builds build/msct.app (git-ignored) and signs it ad hoc
-packaging/icon/                     the app icon: two SVGs and the checked-in AppIcon.icns that `task icon` renders from them
+packaging/icon/                     the app icon: two SVGs, and the checked-in AppIcon.icns (`task icon`) and msct.ico (`task ico`) rendered from them
+packaging/windows/msct.exe.manifest msct.exe's manifest (DPI awareness, Windows 10 and 11, asInvoker); `task exe` builds build/msct.exe with it, the icon and a version through tools/winres
 testdata/{frames,synth,golden,replay}/   test frames; scenes drawn by tools/parity (with OpenCV, and by the pinned test-scene generators); OpenCV's outputs and the recorded answers; drawn sessions to replay
-Taskfile.yml                        the tasks; every go command with GOOS=darwin
+Taskfile.yml                        the tasks; every go command with GOOS=darwin, the cross checks with GOOS=windows or linux; `task check` runs them all
+.github/workflows/windows.yml       vet, build and test on a Windows runner, with cgo off, then msct.exe as `task exe` builds it; started by hand only
 ```
 
 Which phase of the build plan built which of these is in [history](history.md).
@@ -133,7 +157,7 @@ start where it stops.
 | [Pixel](subsystems/pixel.md) | The image maths under the readers, and its parity with OpenCV |
 | [The engine](subsystems/engine.md) | Start-up, the look loop, the mailbox and the clock, commands, the API adapter, stored settings, headless, shutdown |
 | [The overlay](subsystems/overlay.md) | From a Snapshot to the card, the panels, docking, the pill, hotkeys and click-through, idling |
-| [Adapters](subsystems/adapters.md) | Every package under `internal/adapters`, platform pairs and shims, what was measured on the owner's Mac, and a Windows backend |
+| [Adapters](subsystems/adapters.md) | Every package under `internal/adapters`, platform pairs and shims, what was measured on the owner's Mac, and msct on Windows with what is unverified there |
 
 ## One look
 
@@ -166,11 +190,16 @@ stored settings on `CommandApplySettings`, and to whom, is in "Settings and the 
 [the engine](subsystems/engine.md#settings-and-the-engine); the keys are in
 [database](reference/database.md).
 
-## A Windows backend
+## Windows
 
-The core, the engine, the overlay and the API adapter are plain Go, so a port of msct to
-Windows needs new adapters and nothing else. Which ports they implement is in the section
-"A Windows backend" of [adapters](subsystems/adapters.md#a-windows-backend).
+msct runs on macOS and, built as `msct.exe`, on Windows. The core, the engine, the overlay and
+the API adapter are plain Go and the same on both; Windows has adapters of its own (`win32`,
+`gdi`, `winocr`, `winhotkey`, and the lock's `LockFileEx` side), all pure Go with no cgo, wired
+in `cmd/msct/platform_windows.go`. The core's one difference is a rule: `Window.MaxTitleBar`
+is 0, set by `internal/platformrules`, because a Windows frame is the client area. `task exe`
+builds the exe on the Mac with its icon, version and manifest (`tools/winres`). Which adapter
+serves which port, how the exe is built, and what has **not been verified on Windows yet** are
+in the section "Windows" of [adapters](subsystems/adapters.md#windows).
 
 ## Dependency rule
 
@@ -182,11 +211,15 @@ Checked by `task arch` in every phase.
 - `core/domain` imports only the standard library, `ports`, `entity`, `valobj` and
   `internal/pixel`, the one sibling package the core may use. No cgo anywhere in core.
 - Adapters import `ports`, `core/entity` and `core/valobj` (and `internal/pixel` if they need
-  image maths). Nothing imports an adapter except `cmd/` and `tools/`.
+  image maths, and the shared plain Go of `internal/hotkeys` and `internal/windowmatch`).
+  Nothing imports an adapter except `cmd/` and `tools/`.
+- `internal/hotkeys`, `internal/windowmatch` and `internal/platformrules` are plain Go that
+  both systems share. They depend on no adapter, not on the overlay or the engine, not on
+  Ebitengine and not on cgo.
 
-`task arch` (`tools/arch.sh`) turns this into four checks over `GOOS=darwin go list`: the
-first three over everything a package depends on (`-deps`), the fourth over what each package
-imports itself.
+`task arch` (`tools/arch.sh`) turns this into five checks over `go list`, run once with
+`GOOS=darwin` and once with `GOOS=windows`: the first three and the fifth over everything a
+package depends on (`-deps`), the fourth over what each package imports itself.
 
 1. `./internal/core/...` lists no `internal/adapters`, `internal/overlay`, `internal/engine`,
    `ebiten` or cgo (`C`, `runtime/cgo`), and outside the standard library only
@@ -196,10 +229,12 @@ imports itself.
 3. `internal/pixel` lists nothing outside the standard library but itself and `core/valobj`,
    and no cgo.
 4. No package under `internal/` imports `internal/adapters/...`.
+5. `./internal/hotkeys`, `./internal/windowmatch` and `./internal/platformrules` each list no
+   `internal/adapters`, `internal/overlay`, `internal/engine`, `ebiten` or cgo.
 
 That the overlay does not import `core/domain` is true of its imports (of msct's own
 packages only `core/entity`, `core/valobj`, `ports` and `overlay/kit`), but it is not one of
-the four checks.
+the five checks.
 
 ## Threading model
 
@@ -224,15 +259,22 @@ the four checks.
 - Ebitengine owns the main thread. AppKit calls (window level, place and activation policy,
   pasteboard, opening the data folder) run through `ebiten.RunOnMainThread`. ScreenCaptureKit
   and Vision completion handlers are bridged with a semaphore and a timeout on the engine
-  goroutine.
+  goroutine. On Windows (`adapters/winocr`, wired in Phase 23) the engine goroutine locks its
+  OS thread for one text read, makes every Windows Runtime call on it, and polls the
+  recognition's status every millisecond up to the same kind of timeout; the process's
+  multithreaded apartment, kept alive by the adapter, needs no thread of its own.
 - **Hotkeys** run on a goroutine of their own (`adapters/carbon`): every 250 ms it asks
   `ports.Windows.Frontmost` what is in front and registers or lets go of the keys. Carbon is
   called on the main thread only: the shim hands each call to the main dispatch queue and
   waits for it (two seconds at most; a call not answered in time is made again at the next
   look), and Ebitengine's event loop serves that queue. A press comes back on the main
   thread, through a `cgo.Handle`, as a non-blocking send to the goroutine, which calls
-  `ports.API` like a click would. The adapter and the overlay share their state (the
-  reported status, the hold) only through the API adapter.
+  `ports.API` like a click would. On Windows (`adapters/winhotkey`, wired in Phase 23) the
+  same gate hands its calls instead to one goroutine locked to its OS thread, which owns that
+  thread's message queue: it is woken with a posted message, makes each call (two seconds at
+  most, as on macOS), and a press comes to it as `WM_HOTKEY`, a non-blocking send to the
+  gate's goroutine; nothing needs the main thread. The adapter and the overlay share their
+  state (the reported status, the hold) only through the API adapter.
 - SQLite: WAL, `busy_timeout`, one write connection (writes queue behind each other in Go
   and begin with `BEGIN IMMEDIATE`) and a few read connections. The engine goroutine writes
   log rows, and the day of the last backup. Settings are written on the goroutine that calls

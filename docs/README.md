@@ -52,7 +52,7 @@ How each part of the program works, and why.
 | [Pixel](subsystems/pixel.md) | Every image operation with the reader that uses it, parity with OpenCV, work buffers, adding an operation |
 | [The engine](subsystems/engine.md) | Start-up, the look loop, the mailbox and the clock, commands, the API adapter, stored settings, headless, shutdown |
 | [The overlay](subsystems/overlay.md) | From a Snapshot to the card, the kit, the panels, docking, the pill, hotkeys and click-through, idling, `Script` |
-| [Adapters](subsystems/adapters.md) | Every package under `internal/adapters`, platform pairs and shims, what was measured on the owner's Mac, a Windows backend |
+| [Adapters](subsystems/adapters.md) | Every package under `internal/adapters`, platform pairs and shims, what was measured on the owner's Mac, msct on Windows and what is unverified there |
 
 ## How-to
 

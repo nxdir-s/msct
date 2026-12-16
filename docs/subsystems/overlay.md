@@ -8,7 +8,8 @@ it before changing the card, a panel or the docking. What the user sees is in
 Source: `internal/overlay/*.go`, `internal/overlay/kit/*.go`, and for the dock
 `internal/core/domain/desktop.go`, `internal/core/valobj/dock.go`,
 `internal/core/entity/settings.go`, `internal/ports/primary.go`, `internal/ports/secondary.go`
-and the window part of `internal/adapters/appkit`. `tools/shot` takes its pictures.
+and the window parts of `internal/adapters/appkit` and `internal/adapters/win32`. `tools/shot`
+takes its pictures.
 
 ## The boundary
 
@@ -63,8 +64,11 @@ flowchart TD
   widget (`TestUIAClickNeedsBothEnds`); `ui.act` maps the widget's ID to what it does.
 
 Three files import Ebitengine: `draw.go`, `shell.go` and `kit/canvas.go`. Everything else is
-pure Go and is tested with no window. Only `shell.go` is a platform file (`darwin && cgo`);
-its pair `shell_other.go` answers `*valobj.ErrUnsupported`.
+pure Go and is tested with no window. Only `shell.go` is a platform file, built where msct has
+a window adapter (`(darwin && cgo) || windows`); its pair `shell_other.go`
+(`(!darwin || !cgo) && !windows`) answers `*valobj.ErrUnsupported`. `shell_test.go` and
+`stub_test.go` follow the same split, so the shell's tests build on Windows and the stub's on
+Linux.
 
 ### File by file
 
@@ -72,7 +76,7 @@ its pair `shell_other.go` answers `*valobj.ErrUnsupported`.
 |---|---|
 | `overlay.go` | `Overlay`, `NewOverlay`, the options, `Run`; `Script` and `Director`; `drag`; the loop's constants (`ticksPerSecond`, `idleAfter`, `idleFrame`) |
 | `shell.go` | the `ebiten.Game`: input, `Update`, `Draw`, the dock poller, placing, showing, hiding, idling |
-| `shell_other.go` | the stub `run` where there is no macOS window |
+| `shell_other.go` | the stub `run` where there is no window adapter (neither macOS nor Windows) |
 | `ui.go` | `ui` and `Input`: polling the API, clicks, keys, fields, `save`, what each widget ID does (`act`) |
 | `scene.go` | `Scene`, `View`, `Picture`, hit testing (`At`, `Find`, `IDs`), `Parts` for the tests |
 | `layout.go` | `Layout`, the `state` struct, the `builder` and its text measuring, the panels' sizes, every widget ID |
@@ -360,7 +364,8 @@ The overlay is placed by its bottom-right corner.
 
 - **`OverlayWindow.Place`** puts the window's top-left corner at a point in the same global
   points as the dock; `TopLeft` reads it back (AppKit's y is flipped against the first screen,
-  which is the adapter's business: see [the adapters](adapters.md)). Ebitengine resizes a
+  and on Windows the points are Ebitengine's per display, which is the adapter's business: see
+  [the adapters](adapters.md)). Ebitengine resizes a
   window from its top left, so after every `fit` the window is placed again and keeps its
   bottom-right corner.
 - **Shown only once placed.** The window starts hidden and is shown only after it has been
@@ -368,7 +373,8 @@ The overlay is placed by its bottom-right corner.
   leave.
 - **`OverlayWindow.Raise(layer)`** puts it above the game's `Layer`: as it shows, and when the
   layer changes. `ebiten.SetWindowFloating` resets the level, so `shell.raise` is the one place
-  that calls either. The window is always floating.
+  that calls either. The window is always floating. Windows has no levels: there `Raise` is
+  `HWND_TOPMOST`, and the layer is not used.
 - **Hiding is `ebiten.SetWindowVisible(false)`**, with clicks let through meanwhile. A spike
   settled it before the dock was built: `TestOverlayVisibilitySpike` (`adapters/appkit`) opens
   a real window and shows that a hidden window keeps `Update` running, idle or not, keeps the
@@ -422,6 +428,12 @@ and the two share state only through the API:
 - **`API.HoldHotkeys`** holds the hotkeys off while a text field has the keyboard or a key is
   being chosen (`ui.hold`), so that "!" can be typed and the chosen keys reach the overlay
   (`TestUIHoldsTheHotkeysWhileTyping`).
+- **The Option key's name.** A key is stored with the Mac's names (`Ctrl+Option+R`,
+  `valobj.Hotkey`) on every system. What the overlay shows calls the modifier by the name
+  `WithOptionKeyName` gives it (`DefaultOptionKey`, "Option", unless told otherwise; "Alt" on
+  Windows from Phase 23): the key buttons, the summary row, the click-through row, the key on
+  a card that lets clicks through and the words for keys that make no hotkey (`shownHotkey`,
+  `TestOptionKeyName`). On Windows, Alt is the key that sets `Option`.
 
 **Click-through** is `ebiten.SetWindowMousePassthrough`. Its hotkey is the only way back, so
 `canClickThrough` allows it only while the hotkeys are on, the click-through action has a
@@ -453,12 +465,41 @@ A cursor that only rests on the window does not count: the card sits on the game
 cursor often is. As soon as the user does something the loop is back at `FPSModeVsyncOn`. A
 scripted overlay never idles, so its pictures do not wait.
 
+## On Windows
+
+The same shell runs on Windows, over `adapters/win32`'s `ports.OverlayWindow`, with these
+differences:
+
+- **No taskbar button.** With `WithAccessory`, `RunGameOptions.SkipTaskbar` takes the button
+  away when the window is made (Ebitengine ignores it on macOS), and `SetActivation(true)`
+  gives the window `WS_EX_TOOLWINDOW`, which keeps it away across a hide and a show: the
+  shell sets it while the window is still hidden, in `start`.
+- **The names.** The Option modifier is shown as Alt (above), and the note title says "kept
+  on this computer only" on both systems.
+- **OpenGL 3.2.** A transparent window cannot use Ebitengine's DirectX driver, so on Windows
+  the overlay runs on OpenGL 3.2; a machine without it (no GPU driver, as on a CI runner)
+  cannot open the window. The smoke test then skips: its child process prints a line of its
+  own (`smokeNoGraphics`) and the parent calls `t.Skip`. Whether a desktop is there at all is
+  asked per system (`guiSession`: launchd on macOS, a `internal/wintest` window on Windows).
+- **Points** are Ebitengine's on each display (see [the adapters](adapters.md#win32)); the
+  first monitor Ebitengine lists is the main one, as on macOS, so the pill's first spot
+  (`pillSpot`) is worked out the same way.
+- **DPI awareness** is per monitor (v2) from the first instruction in `msct.exe`, whose
+  manifest asks for it (`packaging/windows/msct.exe.manifest`, linked in by `task exe`); in a
+  build without the manifest (`go run`) `win32.NewAdapter` and GLFW ask for the same at start.
+- **The icon.** Explorer shows the exe's icon (`packaging/icon/msct.ico`), but the window's
+  own (its taskbar button, when there is one, and Alt+Tab) is Windows' default application
+  icon: Ebitengine registers its window class with `IDI_APPLICATION` and does not look for an
+  icon resource, and the shell sets none (`ebiten.SetWindowIcon`).
+- **None of this has run on Windows yet**; the list of what is unverified is in
+  [the adapters](adapters.md#unverified-on-windows).
+
 ## Threads
 
 Ebitengine owns the main thread from `Overlay.Run` on, and runs `Update` and `Draw` off it.
 The shell starts two goroutines: the dock poller (`watchDock`) and, when not scripted, `wake`.
-Both end when the loop does. Everything that reaches AppKit goes through
-`ebiten.RunOnMainThread`: `OverlayWindow.Place`, `TopLeft`, `Raise` and `SetActivation` in the
+Both end when the loop does. Everything that reaches AppKit, or the window on Windows, goes
+through `ebiten.RunOnMainThread`: `OverlayWindow.Place`, `TopLeft`, `Raise` and `SetActivation` in the
 shell, and `API.CopyEntry` and `API.OpenDataFolder` through `ui.onMain`. Every other API call
 runs on the game loop. The model as a whole is in [the architecture](../architecture.md).
 
@@ -498,7 +539,7 @@ in `layoutCases`.
 ## See also
 
 - [The engine](engine.md): the board the Snapshot comes from, commands, `adapters/api`.
-- [The adapters](adapters.md): the AppKit window calls and the Carbon hotkeys.
+- [The adapters](adapters.md): the AppKit and Win32 window calls and the Carbon hotkeys.
 - [Ports](../reference/ports.md): every method of `ports.API` and `ports.OverlayWindow`.
 - [Data model](../reference/data-model.md): `Snapshot`, `Dock`, `Settings` in full.
 - [Show a new value](../howto/show-a-new-value.md): from a Snapshot field to the card.

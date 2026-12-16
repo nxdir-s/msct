@@ -3,7 +3,8 @@
 Every package under `internal/adapters`, one section each: the port it implements, the system
 call or library behind it, its files, which goroutine may call it, its errors and how it is
 tested. After them: the platform pair pattern and the shim, what was measured on the owner's
-Mac, and what a Windows backend would need.
+Mac, and msct on Windows: which adapter serves which port there, how the exe is built, and
+what has not been verified on a Windows machine yet.
 
 Source: `internal/adapters/**` (the Go files, each `shim_darwin.h` and `shim_darwin.m`, and
 the tests), `internal/ports/secondary.go`, `internal/core/valobj/errors.go`,
@@ -19,6 +20,7 @@ lists of the ports are in [ports](../reference/ports.md), and the shared typed e
 flowchart LR
     OV["internal/overlay"] --> PAPI["ports.API"]
     CARBON["adapters/carbon"] --> PAPI
+    WINHOTKEY["adapters/winhotkey"] --> PAPI
     PAPI -.-> AAPI["adapters/api"]
     AAPI --> PMB["ports.Mailbox"]
     PMB -.-> ENG["internal/engine"]
@@ -29,22 +31,29 @@ flowchart LR
     ENG --> PCLK["ports.Clock"]
     OV --> POW["ports.OverlayWindow"]
     CARBON --> PWIN["ports.Windows"]
+    WINHOTKEY --> PWIN
     DOM --> PWIN
     DOM --> PCAP["ports.Capture"]
     DOM --> PTXT["ports.TextRecognizer"]
     DOM --> PDB["ports.Database"]
     DOM --> PDESK["ports.Clipboard and ports.Opener"]
     PWIN -.-> QUARTZ["adapters/quartz"]
+    PWIN -.-> WIN32["adapters/win32"]
     PWIN -.-> REPLAY["adapters/replay"]
     PCAP -.-> SCK["adapters/screencapturekit"]
+    PCAP -.-> GDI["adapters/gdi"]
+    GDI --> PWIN
     PCAP -.-> REPLAY
     PCLK -.-> REPLAY
     PCLK -.-> SYSCLK["engine.SystemClock"]
     PTXT -.-> VISION["adapters/vision"]
+    PTXT -.-> WINOCR["adapters/winocr"]
     PTXT -.-> TEXTFILE["adapters/textfile"]
     PDB -.-> SQLITE["adapters/sqlite"]
     PDESK -.-> APPKIT["adapters/appkit"]
     POW -.-> APPKIT
+    PDESK -.-> WIN32
+    POW -.-> WIN32
 ```
 
 A solid arrow is a call, a dotted one "is implemented by". `adapters/lockfile` is not in the
@@ -66,16 +75,18 @@ screen. `ScreenAccess` is `CGPreflightScreenCaptureAccess`, and with `request` a
 `CGRequestScreenCaptureAccess`; the system shows its prompt the first time only, and a grant
 reaches only processes started after it.
 
-**`Find` and `match.go`.** `Find` lists the windows and applies a `valobj.WindowMatch` in plain
-Go. `judge` gives one window a verdict with a reason: a rule with an `ID` takes that window and
+**`Find` and `internal/windowmatch`.** `Find` lists the windows and applies a
+`valobj.WindowMatch` through `internal/windowmatch`, plain Go that every system's window list
+shares (it moved out of quartz in Phase 17). `judge` gives one window a verdict with a reason: a rule with an `ID` takes that window and
 no other; otherwise a window below layer 0, msct's own, or one whose owner is on the deny-list
 is turned down; an owner that contains one of the rule's names is taken when its layer and
-size allow; a title that does is taken only when the rule allows titles. `pick` then takes, of
+size allow; a title that does is taken only when the rule allows titles. `windowmatch.Pick` then takes, of
 the accepted windows, the largest on screen, or the largest of all when none is on screen; of
 two equally large the earlier, which is the one in front. What the default rule is, and why a
 title alone never picks the game, is in [one look](one-look.md).
 
-**Files:** `adapter.go`, `match.go`, the pair `windows.go` and `windows_other.go`, the shim.
+**Files:** `adapter.go`, the pair `windows.go` and `windows_other.go`, the shim.
+`Candidates` (for `tools/doctor`) is `windowmatch.Explain` over the same list.
 **Threading.** No state but its own process id. It is called from the engine goroutine
 (`GameWindow`), the hotkey goroutine (`Frontmost`, `Find`) and the overlay's goroutines
 (`Bounds`, through `Desktop.Dock`). One caveat: `NSWorkspace` follows a change of the frontmost
@@ -86,6 +97,137 @@ application only in a process that runs the main run loop, as the overlay does.
 the rule with tables of windows and no system call (`TestJudge`, `TestJudgeByTitle`,
 `TestJudgeByID`, `TestPick`, `TestExplain`). `windows_test.go` asks the real window server
 (`TestWindowServerSmoke`, `TestBoundsSmoke`) and skips without a GUI session.
+
+## win32
+
+**Ports:** on Windows, `ports.Windows` (`List`, `Find`, `Bounds`, `Frontmost`,
+`ScreenAccess`), `ports.OverlayWindow` (`Raise`, `SetActivation`, `Place`, `TopLeft`),
+`ports.Clipboard` (`SetText`) and `ports.Opener` (`Open`). Three more methods serve
+`tools/doctor` and are not part of a port: `Candidates`, `DisplayScale` and `Describe`; and
+`Alert`, as appkit's, serves the composition root. `cmd/msct` (`platform_windows.go`),
+`tools/doctor` and `tools/capture` take it on Windows since Phase 23.
+
+**How.** A window's ID is its `HWND` as a `uint32` (handles fit in 32 bits; one that comes
+back is sign-extended, as Windows does). `List` is `EnumWindows`, front to back, keeping
+only `WS_VISIBLE` windows and leaving out the shell's desktop window (`GetShellWindow`,
+Program Manager). `OnScreen` is false for a minimised (iconic) window and for one DWM
+cloaks (on another virtual desktop, or a suspended app's); when DWM cannot say, the window
+counts as not cloaked. A window that goes away while it is listed is left out, and so is one
+the system will not describe (logged at debug level).
+
+- **Frame = client area**, from `GetClientRect` and `ClientToScreen`: the Windows frame has
+  no title bar above the game, which is why `internal/platformrules` sets
+  `Window.MaxTitleBar = 0`. A minimised window has no client area; it reports the rectangle
+  it comes back to (`GetWindowPlacement`'s `rcNormalPosition`), frame included, moved from
+  workspace to screen coordinates by its display's work area (not for a tool window), or
+  that work area when it comes back maximised. Only its size and `OnScreen` matter then.
+- **Points** are Ebitengine's: each display's top-left corner in pixels plus the offset from
+  it divided by the display's scale (its effective DPI over 96, `GetDpiForMonitor`). A
+  window's frame is converted by the display it is mostly on. `toPoints` and `toPixels`
+  (`points.go`) are pure; a point on no display uses the nearest one. Two displays of
+  different scales leave a gap between them in points, which is harmless, as points go
+  back to pixels only on the display they came from.
+- **Layer** is 0, or `valobj.LayerTopmost` (19) for a `WS_EX_TOPMOST` window, which is
+  below `DefaultWindowMatch`'s `OwnerMaxLayer`, so an "always on top" game is still taken.
+- **Owner** is the program's `FileDescription`, else its file name without `.exe`, else
+  (when the process cannot be opened, as an elevated one) the window's class. The program
+  is `QueryFullProcessImageNameW`'s path; its version resource (`GetFileVersionInfoW`) is
+  read in plain Go (`version.go`), preferring the language its `Translation` lists first,
+  and is read once per path for the adapter's life. **Title** is `InternalGetWindowText`.
+- **`Frontmost`** is `GetForegroundWindow`, with its owner and title; no window in front
+  (the focus is moving) is `*valobj.ErrNoWindow`. **`ScreenAccess`** is always true:
+  Windows asks no permission.
+- **`NewAdapter`** makes the process per-monitor DPI aware (v2,
+  `SetProcessDpiAwarenessContext`), so that every answer is in real pixels.
+  `ERROR_ACCESS_DENIED`, which means the manifest or GLFW set an awareness already, counts as
+  success; any other refusal is logged at debug level.
+- **Doctor extras:** `Candidates` is `windowmatch.Explain` over the same list,
+  `DisplayScale` the scale of the display a window (in points) is mostly on, and `Describe`
+  a `Details`: class, program path and description, the whole window, client area and
+  restored rectangle in pixels, the visible, iconic, cloaked and topmost flags, the display
+  and its scale, and the DPI awareness of the process and of the window.
+
+**The overlay window, the clipboard, Explorer and the alert** (Phase 19).
+
+- **The overlay window** is Ebitengine's: this process's top-level window of class `GLFW30`
+  (GLFW's) that is not titled `GLFW message window` (GLFW's hidden helper window of the same
+  class). It is looked for with `EnumWindows` among every top-level window, hidden ones
+  included, because the shell places the window before it first shows it; the handle is
+  remembered while `IsWindow` holds. Before it exists every window call is
+  `*win32.ErrNoOverlayWindow`. `WithOverlayClass` names another class, for the tests.
+- **`Raise`** is `SetWindowPos(HWND_TOPMOST)` with `SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE`.
+  Windows has no window levels, so the layer is not used: an "always on top" game shares the
+  topmost band, and the overlay, raised last, is above it.
+- **`Place`** turns the point into pixels (`toPixels`), moves the window with
+  `SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE`, reads its place back (`GetWindowRect`) and puts
+  it down once more when it landed elsewhere (a move onto a display of another scale makes
+  GLFW resize it). A second miss is logged at debug level and left. **`TopLeft`** is
+  `GetWindowRect` turned into points.
+- **`SetActivation(accessory)`** sets `WS_EX_TOOLWINDOW` and clears `WS_EX_APPWINDOW` (which
+  GLFW sets, and which would keep the taskbar button), or the reverse, and keeps every other
+  bit: Ebitengine's click passthrough is `WS_EX_TRANSPARENT|WS_EX_LAYERED` on the same window.
+  Ebitengine's `RunGameOptions.SkipTaskbar` takes the button away only until the window is
+  shown again; the style keeps it away across a hide and a show.
+- **`SetText`** puts `CF_UNICODETEXT` on the clipboard: the text in UTF-16 with its ending
+  zero is copied (`RtlMoveMemory`) into a `GMEM_MOVEABLE` block, and the clipboard is opened
+  for the overlay window (for no window before it exists), tried up to ten times 10 ms apart
+  while another program holds it. A block the clipboard did not take is freed. Text with a
+  zero byte is `*win32.ErrBadText`.
+- **`Open`** checks that the path is a folder (`*win32.ErrNoFolder`), then asks
+  `ShellExecuteW` to `explore` it, with COM started on the calling thread for the call.
+- **`Alert`** is `MessageBoxTimeoutW` (warning icon, topmost, in front), which closes by
+  itself after the wait; on a system whose user32 lacks it, `MessageBoxW`.
+
+**Files:** `adapter.go` (the `Adapter`, its methods and the decisions that use more than
+one answer), `desktop.go` (the unexported `desktop` interface, the facts it answers, and the
+frame, layer, owner and minimised-window rules), `points.go`, `version.go`, `overlay.go`
+(the overlay window), `clipboard.go`, `open.go` (`Open` and `Alert`), `layout.go` (`RECT`,
+`POINT`, `WINDOWPLACEMENT`, `MONITORINFO` and the constants, untagged because
+`golang.org/x/sys/windows` builds on Windows only), `errors.go` (`callErr`, the one helper
+that turns a call's `(r1, errno)` into a typed error, and the adapter's own errors), and the
+pairs `desktop_windows.go` with `desktop_other.go` and `overlay_windows.go` with
+`overlay_other.go` (system calls only). `desktop_windows.go` calls what
+`golang.org/x/sys/windows` has and goes through `LazyProc` fields for the rest; a procedure
+older systems lack is looked up before it is called. The `EnumWindows` and
+`EnumDisplayMonitors` callbacks are made once, when the desktop is built, and get their list
+through their last argument, a typed pointer, so no `uintptr` is turned into a pointer.
+
+**Threading.** No state but its own process id, the descriptions and the overlay window's
+handle, which a mutex guards and which is never held across a system call. It may be called
+from several goroutines at once, as quartz is. The overlay window calls make no assumption
+about the goroutine; the shell makes them on the main thread through
+`ebiten.RunOnMainThread`, which is the thread that owns the window.
+
+**Errors:** `*valobj.ErrNoWindow` (no match, a window that is gone, including
+`ERROR_INVALID_WINDOW_HANDLE` from any call, nothing in front), `*valobj.ErrPlatform` with
+the Windows error code (the list or the display list fails, no display at all, a window on
+no display in `DisplayScale`, a window call, the clipboard, Explorer or a message box that
+fails), `*win32.ErrNoOverlayWindow`, `*win32.ErrNoFolder`, `*win32.ErrBadText`, and
+`*valobj.ErrUnsupported` everywhere but Windows.
+**Tests:** on every system, over a `fakeDesktop` (`adapter_test.go`: the order, the hidden
+and shell windows, the owner chain and its cache, the client area in points, minimised,
+tool and maximised windows, cloaking, the layer, `Find` through `windowmatch`, a window
+that is gone, the DPI awareness, `DisplayScale`, `Describe`; `overlay_test.go`: the overlay
+window among hidden windows, the message window and other processes' GLFW windows, the
+remembered handle, no window yet, `Raise`'s and `Place`'s flags, the read-back retry, the
+extended style bits, the clipboard's retries, owner, block and close, a folder or not, and
+the timed alert), the points (`points_test.go`:
+scales 1, 1.5 and 2, two displays of different scales, a negative origin, the round trip, a
+point on no display), the version resource, the layouts' sizes and `callErr`; the stub's
+`TestEveryCallIsUnsupportedHere` off Windows; and on Windows only,
+`smoke_windows_test.go` and `overlay_windows_test.go`, which open real windows with
+`internal/wintest` (the overlay calls run on a test window named by its class) and skip
+where none can be opened. The tests that touch the clipboard, open an Explorer window or
+show a message box run only with `MSCT_TEST_CLIPBOARD=1`, `MSCT_TEST_OPEN=1` or
+`MSCT_TEST_ALERT=1`.
+
+**`internal/wintest`** (not an adapter; only tests import it) opens a real top-level window
+of a given size, position and solid colour, optionally `WS_EX_TOPMOST`, on a locked thread
+of its own that pumps its messages, and closes it. It is a `WS_POPUP` window, so its client
+area is the whole window, and its window procedure is `DefWindowProcW` itself, so it makes
+no Go callback. `Minimize` and `Restore` wait until the window is iconic or not. Its
+`doc.go` and its layouts (`WNDCLASSEXW`, `MSG`) are untagged; the window is in
+`window_windows.go`.
 
 ## screencapturekit
 
@@ -130,6 +272,87 @@ refusal. **Tests:** `adapter_test.go` (options, a cancelled context) and
 `TestWindowThatIsGone`, which skips without the permission. Real pictures are taken by the
 smoke test of `tools/doctor`.
 
+## gdi
+
+**Port:** on Windows, `ports.Capture`. `Window(ctx, id)` returns the window's **client area**
+as a `valobj.Frame`, which is what `ports.Windows` (`adapters/win32`) reports as a window's
+frame on Windows, so `GameWindow` has no title bar to cut (`Window.MaxTitleBar` is 0 there,
+through `internal/platformrules`). `Shot` is `Window` with what the system said kept, for
+`tools/doctor`; `Close` frees nothing, because no system object outlives a shot. `cmd/msct`,
+`tools/doctor` (client area and whole window) and `tools/capture` take it on Windows since
+Phase 23.
+
+**How.**
+
+- **`NewAdapter(logger, windows ports.Windows, ...)`.** Each shot asks `windows.Bounds` first,
+  so a window that is gone is `*valobj.ErrNoWindow` straight from it, and a window with no
+  width or height in points is `*valobj.ErrPlatform` with nothing asked of the system.
+- **The picture.** `PrintWindow(hwnd, dc, PW_CLIENTONLY|PW_RENDERFULLCONTENT)` into a top-down
+  (negative height) 32-bit `BI_RGB` DIB section selected into a `CreateCompatibleDC(0)`. After
+  `GdiFlush` the section's bytes are copied with `RtlMoveMemory` into Go memory, so the
+  section's address stays a `uintptr` and is never made a Go pointer; then the bitmap is
+  selected out, and the bitmap and the DC are deleted. The rows are B, G, R, A, `width*4`
+  bytes each with no padding, as screencapturekit's are, and every alpha is set to 255:
+  `PrintWindow` leaves it 0, which `GameWindow` would take for an empty picture. A
+  `PrintWindow` that answers `FALSE` is `*valobj.ErrPlatform`; a black picture is never taken
+  for a failure.
+- **Not pictured.** A minimised window (`IsIconic`), or a client area of 0×0, is
+  `*valobj.ErrPlatform` ("the window is minimised", "the window's client area is empty")
+  without a `PrintWindow`. `GameWindow.explain` then lists the windows again; win32 lists a
+  minimised window off screen, so the player is told the game is minimised.
+- **`Frame.Scale`** is the client area's width in pixels at capture time over the window's
+  width in points from `Bounds`: 1.5 for a DPI-aware window on a display at 150%, and 1 for a
+  DPI-virtualised (unaware) one, which is pictured at its own size.
+- **DPI.** The shot's goroutine locks its OS thread. Where user32 has
+  `GetWindowDpiAwarenessContext` and `SetThreadDpiAwarenessContext` (Windows 10 1607 and
+  later), it takes on the window's own awareness around `GetClientRect` and `PrintWindow`, and
+  puts the old one back after; a context that cannot be put back keeps the thread locked, so
+  it ends with the goroutine. Without the calls, or when the system refuses (logged at debug
+  level), the picture is taken in the process's own awareness. `Shot` also reports the
+  window's DPI (`GetDpiForWindow`) and its display's (`GetDpiForMonitor`), read in the
+  process's own awareness, each 0 where it is not known.
+- **The timeout bridge.** The system calls run on a goroutine of their own; the call waits
+  `DefaultTimeout` (3 s, `WithTimeout`), or until the context's deadline when that comes
+  sooner, and then answers `*valobj.ErrTimeout` (a cancelled context answers its own error).
+  A shot that answers late frees its own DC and bitmap and puts its answer in a channel that
+  has room for it. Only one shot runs at a time: a slot is held until the system answers, so
+  a window that never answers ties up one thread, and the looks after it time out waiting for
+  the slot instead of starting threads of their own.
+- **`WithClientOnly(false)`** takes the whole window instead, frame and title bar included
+  (`PW_RENDERFULLCONTENT` alone, at `GetWindowRect`'s size), for the doctor to compare; the
+  scale is still the client area's. The default is the client area.
+
+**Files:** `adapter.go` (the `Adapter`, `Shot`, the timeout bridge and every decision: the
+order of the calls, the thread, what is not pictured), `shooter.go` (the unexported `shooter`
+interface and the sizes it answers), `frame.go` (`frameOf`, the alpha and the packing, and
+`scaleOf`), `layout.go` (`RECT`, `BITMAPINFOHEADER`, `BITMAPINFO`, the flags, untagged),
+`errors.go` (`callErr`, the one helper that turns a call's `(r1, errno)` into a typed error),
+and the pair `shooter_windows.go` (`windows`: system calls only, through `LazyProc` fields
+built in the constructor; a procedure older systems lack is looked up before it is called)
+with `shooter_other.go` (`!windows`). It does not import `adapters/win32`: the window ID is
+the handle's low 32 bits, sign-extended, as win32 hands it out.
+
+**Threading.** The engine goroutine calls it, once per look. It keeps no state but the slot,
+so it may be called from several goroutines; the shots themselves are taken one at a time.
+
+**Errors:** `*valobj.ErrNoWindow` (from `Bounds`, or `ERROR_INVALID_WINDOW_HANDLE` from any
+call), `*valobj.ErrTimeout`, `*valobj.ErrPlatform` with the Windows error code (a minimised
+window, an empty client area, `PrintWindow` or another call that fails), and
+`*valobj.ErrUnsupported` everywhere but Windows. **Tests:** on every system, over a
+`fakeShooter` and a `fakeWindows` (`adapter_test.go`: the options, a cancelled context,
+`ErrNoWindow` passed through from `Bounds` and from the system, a minimised window and empty
+client areas with no `PrintWindow`, the frame and the flags, the scale of plain and
+DPI-virtualised windows, the order of the calls around the DPI awareness and its failures,
+the whole window, the DPIs in `Shot`, a failed and a black picture, the timeout with a fake
+that blocks (released, and waited for, at the end), the context's deadline and its cancel),
+`frame_test.go` (the alpha, the stride, a wrong size), `layout_test.go` (the structure sizes,
+the top-down DIB) and `errors_test.go` (`callErr`); the stub's `TestWindowIsUnsupportedHere`
+off Windows; and on Windows only, `smoke_windows_test.go`: `TestPicturesAWindowOfItsOwn`
+(a 400×300 `internal/wintest` window of one colour: its size, its colour in the middle, an
+alpha of 255, as the client area and as the whole window), `TestWindowThatIsGone` and
+`TestAMinimisedTestWindowIsNotPictured`, each with a `fakeWindows` that answers the test
+window's size, and skipped where no window can be opened.
+
 ## vision
 
 **Port:** `ports.TextRecognizer`. `ReadLines(ctx, images)` returns one string per grey
@@ -150,6 +373,132 @@ state. The engine goroutine calls it through `TextReader`.
 `read_test.go` against the real framework, which needs no permission and no window:
 `TestReadLinesReadsTheClassName` reads the class word cut from the `status_gh*` fixtures at 36,
 48 and 60 pixels of height.
+
+## winocr
+
+**Port:** on Windows, `ports.TextRecognizer`, as [vision](#vision) on macOS, and answering the
+same way: `ReadLines(ctx, images)` returns one string per grey picture, in order, empty where
+nothing was read; a picture whose size and pixels disagree is `*winocr.ErrBadImage`, and the
+system is not asked. `Close` lets go of what the adapter keeps. `cmd/msct` and
+`tools/doctor -ocr` take it on Windows since Phase 23; msct closes it after the capture.
+
+**How.** `Windows.Media.Ocr`, the system's own recognizer, reached by hand over the Windows
+Runtime: no go-ole, no cgo, about as much combase plumbing as the plan said.
+
+- **The apartment.** The first `ReadLines` calls `CoIncrementMTAUsage`, which keeps the
+  process's multithreaded apartment alive; every thread that has no apartment of its own is
+  then in it, so no thread is initialised for COM (`RoInitialize` is not used). `Close` calls
+  `CoDecrementMTAUsage`.
+- **The recognizer.** `OcrEngine`'s statics (`RoGetActivationFactory` for
+  `IOcrEngineStatics`): `TryCreateFromLanguage` with a `Windows.Globalization.Language` made by
+  `ILanguageFactory.CreateLanguage("en-US")` (`WithLanguage`; an empty tag skips it), else
+  `TryCreateFromUserProfileLanguages`. When both answer no engine, Windows has no OCR language
+  the adapter can use, and the answer is `*winocr.ErrNoLanguage`. `TextReader` rests after it
+  as after any failure: the map name and the class are not read, every other reader keeps
+  working, and the next try, a minute later, makes the recognizer again, so installing the
+  language needs no restart. The recognizer comes with a language's optional "Optical
+  character recognition" feature (Settings, Time & language, Language & region); English
+  (United States) normally has it. The recognizer and the factories of `Buffer` and
+  `SoftwareBitmap` are made once and kept until `Close`; when one cannot be made, what was
+  made is let go and the next call starts again.
+- **The picture.** Each grey picture becomes `Bgra8` pixels (the grey in B, G and R, every
+  alpha 255) with a margin of `DefaultPadding` (8, `WithPadding`) pixels round it, of the
+  picture's own edge colour: the median grey of its outermost pixels. The domain's pictures
+  already have a white border, so for them the margin is white and only makes the picture
+  larger; a raw crop with a dark ground (`tools/doctor -ocr`, the smoke test) gets no bright
+  frame the recognizer could take for a stroke. The pixels go into a
+  `Windows.Storage.Streams.Buffer` (`IBufferFactory.Create`, the bytes written through
+  `IBufferByteAccess::Buffer` with `RtlMoveMemory`, then `put_Length`), and the bitmap is
+  `SoftwareBitmap.CreateCopyFromBuffer(buffer, Bgra8, width, height)`, which makes it
+  premultiplied; with every alpha 255 that is the same pixels, so the overload that takes an
+  alpha mode is not needed.
+- **The wait.** `IOcrEngine.RecognizeAsync` answers an `IAsyncOperation<OcrResult>`; its
+  `IAsyncInfo.get_Status` is polled every millisecond for up to `DefaultTimeout` (15 s,
+  `WithTimeout`, the same as vision's), or until the context's deadline when that comes
+  sooner. Then `Completed` is `GetResults`, `Error` is `*valobj.ErrPlatform` with the
+  operation's `get_ErrorCode`, `Canceled` is `*valobj.ErrPlatform`, and a recognition still
+  running is cancelled (`IAsyncInfo.Cancel`) and answers `*valobj.ErrTimeout` (a cancelled
+  context answers its own error). The synchronous calls before it (making the recognizer and
+  the bitmap) are not bounded: they are expected to be quick, and the first `RecognizeAsync`
+  is the one that loads the model.
+- **The text.** `IOcrResult.get_Lines`, then each `IOcrLine.get_Words`, each an
+  `IVectorView` (`get_Size`, `GetAt`); each `IOcrWord`'s `get_BoundingRect` and `get_Text`
+  (an HSTRING, copied out with `WindowsGetStringRawBuffer` and `RtlMoveMemory`, then deleted).
+  Every word of every line is sorted by its left edge and the words are joined with spaces,
+  as vision joins the pieces Vision finds: a picture is one line, so a line the recognizer
+  splits in two is put back together left to right.
+- **The plumbing.** A method is called through the object's vtable: the vtable's address and
+  the method's are read with `RtlMoveMemory` into a local `uintptr` (never a Go pointer), and
+  the call is `syscall.SyscallN(method, object, args..., out)`, with each Go pointer made in
+  the call expression itself. An HRESULT is the low 32 bits of the answer. Every object the
+  adapter is given is released (`IUnknown::Release`) on every path, failures and timeouts
+  included, and every HSTRING is deleted. The answers of `RecognizeAsync`, `get_Lines` and
+  `get_Words` are asked for (`QueryInterface`) as the parameterized interface they should be,
+  so a slot that answers something else fails with `E_NOINTERFACE` instead of a call into the
+  wrong method. A count past 1024 lines or words is not believed. All the calls of one
+  `ReadLines` run on the calling goroutine with its OS thread locked; one call runs at a time.
+- **`com.go`** holds every runtime class name, IID and vtable slot, each citing the Windows
+  SDK header it comes from (10.0.22621.0: `windows.media.ocr.h`, `windows.globalization.h`,
+  `windows.storage.streams.h`, `windows.graphics.imaging.h`, `windows.foundation.h`,
+  `windows.foundation.collections.h`, `asyncinfo.h`, `robuffer.h`). A slot counts IUnknown's
+  three methods and IInspectable's three before an interface's own, in declaration order
+  (`IBufferByteAccess` derives from IUnknown alone, so its one method is slot 3).
+
+**Not yet verified on Windows.** None of it has run: the IIDs and slots were written from the
+published headers without the SDK at hand, and are checked only on a Windows system, by the
+workflow or by the owner. On the Mac, the parameterized IIDs are computed from their WinRT
+signatures and match the ones the headers list, which also checks the IIDs of `IOcrResult`,
+`IOcrLine` and `IOcrWord`; `IAsyncInfo`, `IBufferByteAccess`, `IUnknown`, `IInspectable`,
+`IAsyncOperation<T>` and `IVectorView<T>` are fixed by the standard. Marked `UNVERIFIED` in
+`com.go`, to check against the headers: the IIDs of `IOcrEngineStatics`, `ILanguageFactory`,
+`IBufferFactory` and `ISoftwareBitmapStatics`, and the method order (so the slots) of
+`IOcrEngineStatics`, `ISoftwareBitmapStatics`, `IOcrEngine`, `IOcrResult`, `IOcrLine` and
+`IOcrWord`. On Windows, `TestTheFactoriesAreThere` checks the four IIDs and
+`TestTheSlotsAnswerWhatTheyShould` the slot of `CreateCopyFromBuffer`, both without any OCR
+language; the slots of `IOcrEngineStatics` and of the recognizer and its results are checked
+only by the tests that read, which need one. Also unverified: that the CI runner, or the player's
+Windows, has the en-US OCR language (the reading tests skip without it), and how well
+Windows.Media.Ocr reads the domain's 36 to 60 pixel lines, which vision reads at every height
+on the owner's Mac.
+
+**Files:** `doc.go`, `adapter.go` (the `Adapter`, its options, `ReadLines` and `Close`),
+`read.go` (every decision: the session, the order of the calls, what is released when, the
+polling, the text), `picture.go` (`bgraOf`, the margin, `valid`), `words.go` (`lineOf`),
+`com.go` (the classes, IIDs, slots and enumerations, untagged), `layout.go` (`GUID` and
+`Windows.Foundation.Rect`, untagged), `errors.go` (`ErrBadImage`, `ErrNoLanguage`, and
+`callErr`, the one helper that turns an HRESULT into a typed error), `system.go` (the small
+`system` interface), and the pair `system_windows.go` (`windows`: combase and kernel32 through
+`LazyProc` fields built in the constructor, and the vtable calls; system calls only) with
+`system_other.go` (`!windows`).
+
+**Threading.** The engine goroutine calls it through `TextReader`. A mutex holds one
+`ReadLines` or `Close` at a time; the objects kept between calls are agile and live in the
+multithreaded apartment, so the next call may run on another thread.
+
+**Errors:** `*winocr.ErrBadImage`, `*winocr.ErrNoLanguage`, `*valobj.ErrTimeout`,
+`*valobj.ErrPlatform` with the HRESULT in `Code` and in hexadecimal in `Detail` (a call that
+fails, a recognition that fails or that the system cancels, a call that answers no object, a
+count past belief), and `*valobj.ErrUnsupported` everywhere but Windows. **Tests:** on every
+system, over a `fakeSystem` that keeps a reference count per object and a list of live
+HSTRINGs (`read_test.go`: the order and the blanks, the words of several lines sorted, the
+bitmap's exact bytes and format, the session made once and closed, the language then the
+profile, `ErrNoLanguage` and the try after it, every step failing in turn and every object
+call answering none, each with nothing left once closed, the polling, the timeout and the
+cancel, the context's deadline and its cancel, a recognition that fails with or without a
+code, one the system cancelled, an unknown status, a count past belief, an answer of the wrong
+interface), `adapter_test.go` (the options, no pictures, malformed pictures, a cancelled
+context, none of which calls the system), `picture_test.go` (the padded bytes, the edge
+colour, a short last row), `words_test.go`, `errors_test.go` (`callErr`, the low 32 bits, the
+named HRESULTs), `com_test.go` (every IID parses and none is used twice; the parameterized IIDs
+computed from their signatures, the algorithm checked on IIDs of the standard types; the slots'
+shape) and `layout_test.go` (the sizes of `GUID` and `Rect`); off Windows,
+`TestReadLinesIsUnsupportedHere`; and on Windows only, `smoke_windows_test.go`:
+`TestReadLinesReadsTheClassName` (vision's crops of the `status_gh*` fixtures at 36, 48 and 60
+pixels), `TestReadLinesKeepsOrderAndLeavesBlanksEmpty` and `TestReadLinesAcceptsAShortLastRow`,
+which skip on `*winocr.ErrNoLanguage`, and `TestStringsRoundTrip`, `TestTheFactoriesAreThere`
+(each factory by its IID) and `TestTheSlotsAnswerWhatTheyShould` (the runtime class of the
+language, the buffer, the bitmap and, with a language, the recognizer each slot made), which
+need no OCR language.
 
 ## appkit
 
@@ -195,7 +544,13 @@ without a GUI session) and checks `Place` and `TopLeft` on it.
 **Inbound.** It implements no port: it drives `ports.API` from global hotkeys, and asks
 `ports.Windows` what is in front. `Start` begins a goroutine of its own; `Stop` ends it.
 
-**The gate** (`gate.go`). A Carbon hotkey (`RegisterEventHotKey`) is system-wide: while it is
+Since Phase 17 what decides is not in this package but in `internal/hotkeys`, plain Go that
+the Windows hotkeys ([winhotkey](#winhotkey)) share: the `Gate` (the looks below, the keys,
+the report) and the actions. The `Adapter` is a thin wrapper over a `*hotkeys.Gate`: it gives the gate Carbon's
+registrar as a factory the gate calls at `Start`, and `hotkeys.WithWait` with the wait `Stop`
+needs on the main thread; `WithEvery`, `WithOwnPID` and `WithRule` are passed on to the gate.
+
+**The gate** (`internal/hotkeys/gate.go` and `keys.go`). A Carbon hotkey (`RegisterEventHotKey`) is system-wide: while it is
 registered the key reaches no other application, so with Shift+1 registered "!" could not be
 typed anywhere. The keys are therefore registered only while they are wanted. Every
 `DefaultEvery` (250 ms) the goroutine takes one look:
@@ -210,7 +565,7 @@ typed anywhere. The keys are therefore registered only while they are wanted. Ev
    the same application stays in front, and asked again after `recheck` (5 s). Anything that
    cannot be found out counts as "not in front".
 4. `keys.apply` unregisters everything and registers the wanted keys anew whenever "on" or the
-   wanted keys changed. A key another application has is `*carbon.ErrTaken` and goes on the
+   wanted keys changed. A key another application has is `*hotkeys.ErrTaken` and goes on the
    failed list.
 
 **Registering on the main dispatch queue.** Carbon is called on the main thread only. Every
@@ -226,7 +581,7 @@ registrar. That function must not block the main thread, so it does a non-blocki
 key's id into a channel of `pressQueue` (8) and drops the press when there is no room. The
 adapter's goroutine receives it and calls the API, as a click would.
 
-**Actions** (`actions.go`, `TestWhatAPressDoes`). Start or Pause as the last Snapshot says the
+**Actions** (`internal/hotkeys/actions.go`, `TestWhatAPressDoes`). Start or Pause as the last Snapshot says the
 session stands; "Save to log"; Reset; "Log this run" and "No Reset" switched to the opposite of
 the Snapshot's. The log and click-through hotkeys change a stored setting (`LogOpen`,
 `ClickThrough`) with a read, a change and `API.SaveSettings`; the overlay follows the stored
@@ -244,24 +599,117 @@ the handler. A key that cannot be let go is logged; `Stop` returns the first fai
 last let-go and the removal and logs the ones after it. It is called on the main thread once the overlay has ended, and the goroutine's
 last calls need that very thread; so while it waits, `Stop` keeps the main run loop turning.
 
-**Files:** `doc.go`, `adapter.go`, `gate.go`, `actions.go`, `keys.go` (the virtual key codes),
-the pair `hotkeys_darwin.go` and `hotkeys_other.go`, the shim.
+**Files:** `doc.go`, `adapter.go` (the wrapper over the gate), `keys.go` (the virtual key
+codes), the pair `hotkeys_darwin.go` and `hotkeys_other.go`, the shim. The gate is
+`internal/hotkeys`: `doc.go`, `gate.go`, `keys.go`, `actions.go`.
 
-**Errors:** `*carbon.ErrTaken`, `*carbon.ErrUnknownAction`, `*valobj.ErrTimeout`,
+**Errors:** `*hotkeys.ErrTaken`, `*hotkeys.ErrUnknownAction`, `*valobj.ErrTimeout`,
 `*valobj.ErrPlatform`, `*valobj.ErrUnsupported`. **Tests:** what decides is plain Go behind the
-small `registrar` interface, so `gate_test.go` runs the whole adapter with a fake registrar, a
-fake API and a fake window list (`TestHotkeysWhileTheGameIsInFront`,
+small `hotkeys.Registrar` interface, so `internal/hotkeys/gate_test.go` runs the whole gate
+with a fake registrar, a fake API and a fake window list (`TestHotkeysWhileTheGameIsInFront`,
 `TestNoHotkeysWhileAnotherAppIsInFront`, `TestHeldOffSwitchedOffAndRebound`,
-`TestStopUnregisters`). `TestCarbonRegistersAndUnregisters` registers a real key and skips
-without a window server session.
+`TestStopUnregisters`). In carbon, `TestTheAdapterForwardsToTheGate` checks the options reach
+the gate and that `Stop` lets everything go, `TestKeyCodes` the key codes, and
+`TestCarbonRegistersAndUnregisters` registers a real key and skips without a window server
+session.
+
+## winhotkey
+
+**Inbound**, on Windows: the global hotkeys, behind the same `hotkeys.Gate` as
+[carbon](#carbon). It implements no port: it drives `ports.API` from the hotkeys, and the gate
+asks `ports.Windows.Frontmost` (`adapters/win32`) what is in front. `cmd/msct` takes it on
+Windows since Phase 23, with `WithRule` and `WithOwnPID`.
+
+The `Adapter` is the same thin wrapper as carbon's: `NewAdapter(logger, api, windows, ...)`
+gives the gate the Windows registrar as its factory, and `WithEvery`, `WithOwnPID` and
+`WithRule` are passed on to the gate. `Stop` waits for the gate's goroutine the plain way
+(no `hotkeys.WithWait`): no call needs the main thread, so it may be called from any
+goroutine.
+
+**How.**
+
+- **The keys** (`keys.go`). `RegisterHotKey` takes a virtual-key code and modifier flags.
+  `0` to `9` and `A` to `Z` are their characters' codes (`0x30` to `0x39`, `0x41` to `0x5A`),
+  and `F1` to `F12` are `0x70` to `0x7B`. Ctrl is `MOD_CONTROL`, Option (the stored name; the
+  overlay says Alt) is `MOD_ALT`, Shift is `MOD_SHIFT`, and every key also has `MOD_NOREPEAT`,
+  so a key held down is one press. A virtual-key code names the key, not its place, so on a
+  layout other than the American one a letter's hotkey follows the letter.
+- **One thread owns the hotkeys** (`registrar.go`). A hotkey registered with no window
+  belongs to the thread that registered it: its presses come to that thread's message queue
+  as `WM_HOTKEY`, and only that thread can let it go. So the registrar starts one goroutine
+  that locks its OS thread for its whole life, makes the thread's queue (`PeekMessageW` with
+  `PM_NOREMOVE`) and only then says it is ready, so nothing is posted to a thread without a
+  queue. It then waits on `GetMessageW`.
+- **Requests.** `Register` and `Unregister` put a request on a channel and wake the thread
+  with `PostThreadMessageW` and a private message, `WM_APP`; the thread runs every waiting
+  request in order and answers each through a channel that has room for the answer. A caller
+  waits at most two seconds (`waitFor`), then gets `*valobj.ErrTimeout`; the request stays
+  queued and is run at the next wake, before the request of that wake, so the gate's let-go
+  after a timeout finds the key registered (the gate does everything again after a timeout,
+  as with carbon). `Register` lets an id go before registering it again, because
+  `RegisterHotKey` would keep the old key beside the new one. What is registered is known
+  exactly: only the thread changes it. An id with nothing registered is `*valobj.ErrPlatform`
+  without a system call.
+- **Errors.** `ERROR_HOTKEY_ALREADY_REGISTERED` (1409: another hotkey, of any application, or
+  of another registrar in this process, has the keys) is `*hotkeys.ErrTaken`, which puts the
+  action on the failed list. Every other failure is `*valobj.ErrPlatform` with the Windows
+  error code. The one helper is `callErr` (`errors.go`).
+- **A press.** `WM_HOTKEY`'s `wParam` is the id. One that is registered is a non-blocking send
+  into a channel of `pressQueue` (8), as carbon's: the thread never waits on the gate, and a
+  press with no room is dropped. An id that is not registered (just let go, or the system's
+  own negative ids) is dropped too.
+- **`Close`** posts `WM_QUIT`; the thread lets every key go, refuses the requests still
+  waiting (they are never run), and ends with its OS thread. `Close` waits at most two seconds
+  and answers the first key that would not go (the ones after it are logged), or why the
+  thread ended before (`GetMessageW` failing ends it, keys let go). A registrar whose thread
+  does not start within two seconds is `*valobj.ErrTimeout` from `Start`; if it starts later,
+  it is told to end at once.
+
+**Not yet verified on Windows.** Nobody has run it against the game (it is wired since
+Phase 23; the owner's run on Windows is still to come). A game that reads the keyboard through DirectInput or raw input
+may still see a key that is registered as a hotkey; a hotkey does not fire while the game runs
+elevated (as administrator) and msct does not; and plain `F12` is reserved for the debugger
+(`RegisterHotKey` documents it), so a user who picks `F12` with no modifier may find it refused
+(no default uses it).
+
+**Files:** `doc.go`, `adapter.go` (the wrapper over the gate), `keys.go` (the virtual-key
+codes and the modifier flags), `registrar.go` (the thread's loop and every decision, behind
+the small `queue` interface), `layout.go` (`MSG`, `POINT`, the messages and constants,
+untagged), `errors.go` (`callErr`), and the pair `hotkeys_windows.go` (`windows`: the
+`queue` over `LazyProc` fields built in the constructor, system calls only) with
+`hotkeys_other.go` (`!windows`, `*valobj.ErrUnsupported`).
+
+**Threading.** The gate's goroutine calls `Register`, `Unregister` and `Close`; the
+registrar's own thread makes every system call. The two share only channels.
+
+**Errors:** `*hotkeys.ErrTaken`, `*hotkeys.ErrUnknownAction` (from the gate),
+`*valobj.ErrTimeout`, `*valobj.ErrPlatform`, `*valobj.ErrUnsupported` off Windows.
+**Tests:** on every system, `keys_test.go` (`TestKeyCodes`: every key the settings offer has a
+code of its own, and the SDK's values; `TestModifiers`), `errors_test.go` (1409 to
+`*hotkeys.ErrTaken` through `callErr`, and the codes), `layout_test.go` (the `MSG` layout and
+the constants), `registrar_test.go` (the thread over a `fakeQueue`: the queue made before any
+post, a late start, an id let go before it is registered again, a taken key, keys and ids that
+cannot be registered, presses and the full press queue, a request not answered in time and
+run at the next wake, requests from several goroutines, `Close`, a key that would not go, a
+`Close` not answered in time, a request left at the end never run, a queue that cannot be
+read) and `adapter_test.go` (`TestTheAdapterForwardsToTheGate` with a fake registrar, and
+`TestTheGateOverTheRegistrar`, the gate over the real registrar and a `fakeQueue`); off
+Windows, `TestStartIsUnsupportedHere`; and on Windows only, `smoke_windows_test.go`:
+`TestRegistersReplacesAndUnregisters` (Ctrl+Alt+Shift+F11 registered, registered again under
+the same id, let go), `TestASecondRegistrarFindsTheKeyTaken`,
+`TestAPostedPressArrivesOnPresses` (a `WM_HOTKEY` posted to the thread) and
+`TestCloseEndsTheThread`. They press no key, skip when the registrar's thread cannot start,
+and skip when another application has the key.
 
 ## lockfile
 
 **No port.** `cmd/msct` uses it directly to keep msct to one copy per data directory: two
 copies would each keep their own log and settings in the same database.
 
-**How.** `Acquire` opens `msct.lock` (`FileName`, mode 0600) in the data directory and takes
-`flock` on it, exclusive and without waiting. When another open file holds the lock it answers
+**How.** `Acquire` opens `msct.lock` (`FileName`, mode 0600 on Unix) in the data directory and
+takes the system's lock on it, exclusive and without waiting: `flock` on Unix, and on Windows
+`LockFileEx` on one byte far past the content, because a Windows lock keeps other processes
+from reading the bytes it covers and the second copy reads the process id at the start. When another open file holds the lock it answers
 `*lockfile.ErrRunning` with the process id read from the file; otherwise it writes its own.
 `Release` empties the file, unlocks and closes it. A file that cannot be emptied is the error
 only when the unlock and the close worked; otherwise it is logged, and the failure after it
@@ -274,7 +722,9 @@ file (`TestALeftoverFileIsTakenOver`). The file only says who holds the lock, fo
 copy's message. It is never removed: a copy that opened it just before it was removed could
 then lock a file nobody else sees.
 
-**Files:** `adapter.go`, the pair `lock_unix.go` (build tag `unix`) and `lock_other.go`.
+**Files:** `adapter.go` and three sides: `lock_unix.go` (build tag `unix`), `lock_windows.go`
+(`windows`) and `lock_other.go` (`!unix && !windows`). The tests run on Unix and Windows; the
+0600 check is Unix only.
 **Errors:** `*lockfile.ErrRunning`, `*lockfile.ErrLock`. **Threading:** the main goroutine
 alone, first thing and last thing.
 
@@ -385,7 +835,20 @@ func windowBounds(uint32) (*entity.Window, error) {
 | `vision` | `read.go` | `read_other.go` |
 | `appkit` | `window.go`, `desktop.go` | `window_other.go`, `desktop_other.go` |
 | `carbon` | `hotkeys_darwin.go` | `hotkeys_other.go` |
-| `lockfile` | `lock_unix.go` (`unix`) | `lock_other.go` (`!unix`) |
+| `lockfile` | `lock_unix.go` (`unix`) | `lock_windows.go` (`windows`), `lock_other.go` (`!unix && !windows`) |
+| `win32` | none (Windows only: `desktop_windows.go`, `overlay_windows.go`, `windows`) | `desktop_other.go`, `overlay_other.go` (`!windows`) |
+| `gdi` | none (Windows only: `shooter_windows.go`, `windows`) | `shooter_other.go` (`!windows`) |
+| `winhotkey` | none (Windows only: `hotkeys_windows.go`, `windows`) | `hotkeys_other.go` (`!windows`) |
+| `winocr` | none (Windows only: `system_windows.go`, `windows`) | `system_other.go` (`!windows`) |
+
+**The Windows side** (from Phase 17). A Windows adapter is pure Go, with no cgo, and its pair
+is `x_windows.go` with `//go:build windows` and `x_other.go` with `//go:build !windows`,
+returning `*valobj.ErrUnsupported`. The decisions live in untagged Go behind a small interface
+and are tested on the Mac with fakes. The plain Go that both systems share is not in an
+adapter at all: `internal/hotkeys` (the hotkeys' gate and actions), `internal/windowmatch` (the
+game window rule) and `internal/platformrules` (the domain's rules for the system, a pair of
+its own: `adjust_windows.go` and `adjust_other.go`). `cmd/msct` builds the system's ports in
+`platform_mac.go` (`!windows`) and `platform_windows.go` (`windows`, since Phase 23).
 
 **The shim.** Each macOS adapter owns its own `shim_darwin.h` and `shim_darwin.m`; none is
 shared. The header is the C face: plain C types, a status enum, a struct for the answer, and a
@@ -396,10 +859,12 @@ object: the Go side turns the status into a typed error, which keeps the Objecti
 and puts the decisions where the tests can reach them.
 
 **Why `GOOS=linux go vet ./...` must pass.** It is the only check that compiles the other side
-of every pair. A function added to `x.go` and forgotten in `x_other.go` builds on the Mac, and
+of every macOS pair (`GOOS=windows go vet ./...`, also part of `task check`, compiles the
+Windows side). A function added to `x.go` and forgotten in `x_other.go` builds on the Mac, and
 only this check catches it. The stub sides have tests of their own under the same build tag
-(`TestEveryCallIsUnsupportedHere` in `quartz` and `appkit`, `TestWindowIsUnsupportedHere`,
-`TestReadLinesIsUnsupportedHere`), which the vet compiles too.
+(`TestEveryCallIsUnsupportedHere` in `quartz`, `appkit` and `win32`, `TestWindowIsUnsupportedHere`
+in `screencapturekit` and `gdi`, `TestReadLinesIsUnsupportedHere` in `vision` and `winocr`,
+`TestStartIsUnsupportedHere` in `winhotkey`), which the vet compiles too.
 
 ## What was measured on the owner's Mac
 
@@ -428,30 +893,63 @@ The window's corners are rounded: a few pixels at each corner of a capture are t
 
 Several defaults rest on these figures: `ResolutionBest` is the capture's default, `Raise`
 puts the overlay one layer above the game's, and `List` includes windows that are not on
-screen, to which `pick` falls back.
+screen, to which `windowmatch.Pick` falls back.
 
-## A Windows backend
+## Windows
 
-The core, the engine, the overlay and the API adapter are plain Go. A port of msct to Windows
-needs these adapters, and nothing else:
+The core, the engine, the overlay and the API adapter are plain Go, so msct on Windows is new
+adapters and their wiring, and nothing else changed in the core but one rule
+(`Window.MaxTitleBar` is 0, through `internal/platformrules`, because the Windows frame is the
+client area). Phases 17 to 24 of [the build plan](../plan.md) built it; [history](../history.md)
+says which phase built what.
 
-| Port | What it does | macOS adapter |
+| Port | What it does | macOS | Windows |
+|---|---|---|---|
+| `ports.Windows` | list the windows, find the game's, one window's live bounds, say which application is in front, check the capture permission | [`quartz`](#quartz) | [`win32`](#win32): client areas in Ebitengine's points; `ScreenAccess` is always true |
+| `ports.Capture` | a picture of one window alone, at the game's own pixels | [`screencapturekit`](#screencapturekit) | [`gdi`](#gdi): `PrintWindow` of the client area |
+| `ports.TextRecognizer` | read the map name and the class from small pictures | [`vision`](#vision) | [`winocr`](#winocr): Windows.Media.Ocr over hand-bound WinRT |
+| `ports.OverlayWindow` | keep msct's window above the game's, place it in global points, the activation policy | [`appkit`](#appkit) | [`win32`](#win32): the process's `GLFW30` window, `HWND_TOPMOST`, `WS_EX_TOOLWINDOW` |
+| `ports.Clipboard` | copy a log line | [`appkit`](#appkit) | [`win32`](#win32): `CF_UNICODETEXT` |
+| `ports.Opener` | show the data folder | [`appkit`](#appkit) | [`win32`](#win32): Explorer |
+| the hotkeys | drive `ports.API` from global hotkeys while the game or msct is in front | [`carbon`](#carbon) | [`winhotkey`](#winhotkey): `RegisterHotKey` on a thread of its own |
+| the single-instance lock | one copy per data folder | [`lockfile`](#lockfile): `flock` | [`lockfile`](#lockfile): `LockFileEx` |
+
+`ports.Database` (`adapters/sqlite`, pure Go), `adapters/replay` and `adapters/textfile` run as
+they are. The wiring is one file per system, `cmd/msct/platform_mac.go` and
+`platform_windows.go` ([the engine](engine.md#per-system)); `tools/doctor` and `tools/capture`
+have a Windows side of their own ([dev tools](../guides/dev-tools.md#on-windows)). On Windows
+the data folder is `%AppData%\msct` (`os.UserConfigDir()`).
+
+**The exe.** `task exe` builds `build/msct.exe` on the Mac for Windows on amd64: a GUI program
+(`-H=windowsgui`, no console window; [the console on Windows](engine.md#the-console-on-windows)
+says how a terminal still gets its output), with the icon, a version resource and
+`packaging/windows/msct.exe.manifest` linked in from a `.syso` that msct's own
+[`tools/winres`](../guides/dev-tools.md#toolswinres) writes, and checks in the exe afterwards.
+The manifest asks for per-monitor DPI awareness v2 (with `true/pm` before Windows 10 1607),
+names Windows 10 and 11, runs as the user who starts it (`asInvoker`) and uses Common Controls
+6. The same build runs in `.github/workflows/windows.yml`, which is started by hand.
+
+### Unverified on Windows
+
+Nobody has run msct on Windows yet: everything Windows-specific was cross-compiled and vetted
+from the Mac, and the Windows-only tests run only in the workflow, which is started by hand.
+Each line below is an assumption until the workflow or the owner's run on Windows (with
+`tools/doctor` first) says otherwise. They sit beside [what was measured on the owner's
+Mac](#what-was-measured-on-the-owners-mac), which has no Windows counterpart yet.
+
+| What | What the code assumes | What checks it |
 |---|---|---|
-| `ports.Windows` | list the windows, find the game's, one window's live bounds, say which application is in front, check the capture permission | `adapters/quartz` |
-| `ports.Capture` | a picture of one window alone, at the game's own pixels | `adapters/screencapturekit` |
-| `ports.TextRecognizer` | read the map name and the class from small pictures | `adapters/vision` |
-| `ports.OverlayWindow` | keep msct's window above the game's, place it in global points, the activation policy | `adapters/appkit` |
-| `ports.Clipboard` | copy a log line | `adapters/appkit` |
-| `ports.Opener` | show the data folder | `adapters/appkit` |
-| a hotkey adapter | drive `ports.API` from global hotkeys while the game or msct is in front | `adapters/carbon` |
-
-`ports.Database` (`adapters/sqlite`, pure Go) and the single-instance lock
-(`adapters/lockfile`, `flock` on Unix) are not platform code in that sense: SQLite runs as is,
-and the lock needs a Windows twin of `lock_unix.go` (`LockFileEx`), not a new port. Ebitengine
-draws the overlay on Windows already; the shell's `SetWindowMousePassthrough` and
-`FPSModeVsyncOffMinimum` work there too. `adapters/replay` and `adapters/textfile` are plain
-Go as well. What is not there yet is the wiring: `cmd/msct/main.go` names the macOS adapters
-directly, and the pairs' stub side covers everything that is not `darwin && cgo`.
+| `PrintWindow` on the game | `PW_CLIENTONLY\|PW_RENDERFULLCONTENT` gives a live picture of the game's client area, also while another window is in front. A DirectX game may give a black or a stale picture instead; then Phase 25 ([the build plan](../plan.md)) brings Windows.Graphics.Capture | `tools/doctor` on Windows with the game open: its two PNGs |
+| The game's window and owner | the owner is the game's `FileDescription` (else its file name, else, when the process cannot be opened, the window's class), and the client area is one of the `Window.Resolutions` | `tools/doctor`'s window list and candidates |
+| Hotkeys against the game | `RegisterHotKey` presses arrive while the game is in front. A game reading the keyboard through DirectInput or raw input (`RIDEV_NOHOTKEYS`) may keep them from msct. A game run as administrator is untried too: whether the hotkeys arrive while it is in front, and whether a msct that is not elevated can open its process (the owner) and picture its window | the owner, pressing a hotkey with the game in front |
+| No taskbar button | `RunGameOptions.SkipTaskbar` at start and `WS_EX_TOOLWINDOW` (with `WS_EX_APPWINDOW` cleared) keep the button away across a hide and a show | the owner, with `-accessory`, docking and undocking |
+| OpenGL 3.2 | a transparent Ebitengine window opens on OpenGL 3.2. The CI runner has no GPU driver (the overlay's smoke test skips there), and Windows on arm64 has OpenGL only through a compatibility layer | the owner's machine; arm64 is vetted, never built into an exe |
+| The text | an en-US OCR language is installed (on the runner and on the player's Windows; the reading tests skip without one), and Windows.Media.Ocr reads the domain's 36 to 60 px lines as well as Vision does on the Mac | the workflow's `winocr` tests, then `tools/doctor` and a session on Windows |
+| `winocr`'s bindings | the IIDs and vtable slots marked `UNVERIFIED` in `internal/adapters/winocr/com.go` (four IIDs, the method order of six interfaces) match the Windows SDK headers ([winocr](#winocr)) | `TestTheFactoriesAreThere` and `TestTheSlotsAnswerWhatTheyShould` in the workflow; the reading tests for the rest |
+| Placement across displays | points are each display's origin in pixels plus pixels over its scale; a window moved onto a display of another scale lands where `Place` put it, after one retry | the owner, with displays of mixed DPI |
+| The console | `AttachConsole(ATTACH_PARENT_PROCESS)` and `CONOUT$` give a GUI `msct.exe` started from a terminal its output, with edge cases untried: one stream redirected and the other not, `> NUL`, a terminal closed meanwhile, Windows Terminal against the old console host | the owner, from cmd.exe and PowerShell |
+| The lock | `LockFileEx` on one byte at offset 2^62 works on the file system that holds `%AppData%`, and a second copy can still read the process id | `lockfile`'s tests in the workflow (NTFS); other file systems untried |
+| The exe itself | Windows starts `msct.exe` with its manifest (a mistake in it is a side-by-side error before `main`), Explorer shows the icon, and Properties shows the version. `tools/winres -check` reads all three back on the Mac, but no Windows loader has read them | the workflow's exe step builds it; only a start on Windows proves it |
 
 ## See also
 

@@ -15,10 +15,10 @@ The adapter is `sqlite.Adapter`, which implements `ports.Database`. It uses
 
 | Path | What it is | Made by |
 |---|---|---|
-| `os.UserConfigDir()/msct`, on macOS `~/Library/Application Support/msct` | The data folder, mode 0700. `MSCT_DATA_DIR` names another | `cmd/msct`, at start |
+| `os.UserConfigDir()/msct`, on macOS `~/Library/Application Support/msct`, on Windows `%AppData%\msct` (the roaming profile) | The data folder, mode 0700 (on Windows the mode is not used: the folder takes the profile's permissions). `MSCT_DATA_DIR` names another | `cmd/msct`, at start |
 | `overlay.db` | The database. Beside it SQLite keeps its write-ahead files, `overlay.db-wal` and `overlay.db-shm`, while the database is open | The adapter, at first open |
 | `backups/` | The daily copies, mode 0700 | The adapter, at the first backup |
-| `msct.lock` | The single-instance lock: an advisory `flock`, with the holder's process id written in. It is never removed | `adapters/lockfile` |
+| `msct.lock` | The single-instance lock: an advisory `flock` (on Windows `LockFileEx` on one byte far past the content), with the holder's process id written in. It is never removed | `adapters/lockfile` |
 
 `cmd/msct` takes the lock before it opens the database, so two copies of msct never write one
 file. `tools/replay` keeps its own `replay.db` in a temporary folder and removes it afterwards;

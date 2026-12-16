@@ -1,0 +1,55 @@
+# The Windows checks, on a real Windows machine: vet, build and test, with
+# cgo off as msct is built for Windows. The Windows-only tests skip where
+# there is no desktop, or no en-US language pack for the text. Then msct.exe
+# is built as `task exe` builds it, and its resources are checked.
+#
+# Started by hand only (Actions > windows > Run workflow); nothing starts it
+# on a push. Nothing is installed on the runner beyond Go, from go.mod.
+name: windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: windows-latest
+    env:
+      CGO_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: vet
+        run: go vet ./...
+
+      - name: build
+        run: go build ./...
+
+      - name: test
+        run: go test -count=1 ./...
+
+      # The same steps as `task exe`: tools/winres writes the icon, the
+      # version and the manifest as a .syso beside cmd/msct, the linker
+      # takes it in, the .syso is removed whether the build worked or not,
+      # and -check reads the resources back out of the exe.
+      - name: exe
+        shell: pwsh
+        env:
+          GOARCH: amd64
+        run: |
+          $syso = 'cmd/msct/rsrc_windows_amd64.syso'
+          go run ./tools/winres -icon packaging/icon/msct.ico -manifest packaging/windows/msct.exe.manifest -version 0.9.0 -o $syso
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          go build -trimpath -ldflags "-H=windowsgui" -o build/msct.exe ./cmd/msct
+          $built = $LASTEXITCODE
+          Remove-Item -Force $syso
+          if ($built -ne 0) { exit $built }
+          go run ./tools/winres -check build/msct.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -55,7 +55,7 @@ func TestUIHotkeysPanel(t *testing.T) {
 
 	// A plain letter is no hotkey: the word says what is.
 	x.d.Press(valobj.Hotkey{Key: "R"})
-	assert.Equal(t, textHotkeyBadKeys, x.u.st.notice)
+	assert.Equal(t, hotkeyBadKeys("Option"), x.u.st.notice)
 	assert.Equal(t, entity.HotkeyReset, x.u.st.choosing, "still waiting")
 
 	// Keys that make one become the action's, and the hold ends.
@@ -287,4 +287,60 @@ func TestComboKeys(t *testing.T) {
 	assert.True(t, modifierKey("ShiftLeft"))
 	assert.True(t, modifierKey("MetaRight"))
 	assert.False(t, modifierKey("S"))
+}
+
+// On Windows the Option modifier is Alt: every place that shows a key says
+// so, and the settings keep storing it as Option.
+func TestOptionKeyName(t *testing.T) {
+	x := newUIUnderTest(t, func(api *fakeAPI) {
+		working(api)
+		api.settings.Hotkeys = entity.DefaultHotkeys()
+		api.settings.Hotkeys[entity.HotkeyStart] = "Option+1"
+		api.settings.Hotkeys[entity.HotkeyClickThrough] = "Ctrl+Option+T"
+	})
+	x.u.st.optionKey = "Alt"
+
+	x.click(idSettings)
+	assert.Contains(t, labelTexts(x.u.scene), "Alt+1 starts and pauses, and more")
+	assert.Contains(t, labelTexts(x.u.scene), "Clicks pass through (Ctrl+Alt+T stops it)")
+
+	x.click(idHotkeys)
+	assert.Equal(t, "Alt+1", buttonByID(t, x.u.scene, "hotkey:start").Text)
+	assert.Equal(t, "Ctrl+Alt+T", buttonByID(t, x.u.scene, "hotkey:click_through").Text)
+
+	x.click("hotkey:reset")
+	x.d.Press(valobj.Hotkey{Key: "R"})
+	assert.Equal(t, "Use Ctrl, Alt or Shift with a number or a letter, or an F key.", x.u.st.notice)
+
+	x.d.Press(valobj.Hotkey{Ctrl: true, Option: true, Shift: true, Key: "R"})
+	assert.Equal(t, "Ctrl+Option+Shift+R", x.lastSaved().Hotkeys[entity.HotkeyReset], "stored as ever")
+	assert.Equal(t, "Ctrl+Alt+Shift+R", buttonByID(t, x.u.scene, "hotkey:reset").Text)
+}
+
+// Without a name of its own the Option modifier is called Option, as on the
+// Mac; NewOverlay starts with that name and WithOptionKeyName changes it.
+func TestOptionKeyNameDefault(t *testing.T) {
+	x := newUIUnderTest(t, working)
+
+	x.click(idSettings)
+	x.click(idHotkeys)
+	x.click("hotkey:reset")
+	x.d.Press(valobj.Hotkey{Key: "R"})
+	assert.Equal(t, "Use Ctrl, Option or Shift with a number or a letter, or an F key.", x.u.st.notice)
+
+	x.d.Press(valobj.Hotkey{Ctrl: true, Option: true, Key: "R"})
+	assert.Equal(t, "Ctrl+Option+R", buttonByID(t, x.u.scene, "hotkey:reset").Text)
+
+	assert.Equal(t, DefaultOptionKey, NewOverlay(newFakeAPI(), &fakeWindow{}, nil, quiet()).optionKey)
+	assert.Equal(t, "Alt", NewOverlay(newFakeAPI(), &fakeWindow{}, nil, quiet(), WithOptionKeyName("Alt")).optionKey)
+}
+
+func TestShownHotkey(t *testing.T) {
+	assert.Equal(t, "Ctrl+Alt+Shift+F12", shownHotkey("Ctrl+Option+Shift+F12", "Alt"))
+	assert.Equal(t, "Alt+O", shownHotkey("Option+O", "Alt"), "the key O is not the modifier")
+	assert.Equal(t, "Shift+1", shownHotkey("Shift+1", "Alt"))
+	assert.Equal(t, "Ctrl+Option+R", shownHotkey("Ctrl+Option+R", DefaultOptionKey))
+	assert.Equal(t, "Ctrl+Alt+R", shownHotkey("Option+Ctrl+R", "Alt"), "written in the usual order")
+	assert.Equal(t, "not a key", shownHotkey("not a key", "Alt"))
+	assert.Empty(t, shownHotkey("", "Alt"))
 }

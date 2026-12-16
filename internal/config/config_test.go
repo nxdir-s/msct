@@ -72,10 +72,12 @@ func TestWithDataDir(t *testing.T) {
 func TestWithDataDirNoConfigDir(t *testing.T) {
 	clearEnv(t)
 
-	// os.UserConfigDir reads HOME on macOS and XDG_CONFIG_HOME then HOME on
-	// Linux; with both empty it cannot name a directory.
+	// os.UserConfigDir reads HOME on macOS, XDG_CONFIG_HOME then HOME on
+	// Linux and AppData on Windows; with all of them empty it cannot name a
+	// directory.
 	t.Setenv("HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("AppData", "")
 
 	_, err := New(WithDataDir())
 	require.Error(t, err)
@@ -85,11 +87,13 @@ func TestWithDataDirNoConfigDir(t *testing.T) {
 	assert.Contains(t, err.Error(), "no user config directory (set "+DataDir+")")
 	assert.NotNil(t, errors.Unwrap(err))
 
-	t.Setenv(DataDir, "/var/tmp/msct-data")
+	// An absolute path on every system.
+	dir := filepath.Join(t.TempDir(), "msct-data")
+	t.Setenv(DataDir, dir)
 
 	cfg, err := New(WithDataDir())
 	require.NoError(t, err)
-	assert.Equal(t, "/var/tmp/msct-data", cfg.DataDir)
+	assert.Equal(t, dir, cfg.DataDir)
 }
 
 func TestWithTick(t *testing.T) {

@@ -537,7 +537,7 @@ func layoutCases(snap *valobj.Snapshot, scale int) []layoutCase {
 
 	st = base()
 	st.view, st.hotkeys = ViewHotkeys, valobj.HotkeyStatus{Supported: true, Active: true}
-	st.choosing, st.notice = entity.HotkeyClickThrough, textHotkeyBadKeys
+	st.choosing, st.notice = entity.HotkeyClickThrough, hotkeyBadKeys(DefaultOptionKey)
 	cases = append(cases, layoutCase{name: "hotkeys, choosing with a notice", st: st})
 
 	st = base()
@@ -1225,7 +1225,7 @@ func TestLogPanelSelection(t *testing.T) {
 
 	assert.False(t, list.Rows[4].Quiet)
 
-	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge (kept on this Mac only)")
+	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge (kept on this computer only)")
 	assert.ElementsMatch(t, []string{idDone, idSaveLog, "row:0", "row:1", "row:2", "row:3", "row:4", idNote, idNoteSave, idCopy, idRename, idDelete}, scene.IDs())
 	assert.Equal(t, "Delete all 3 party sizes", buttonByID(t, scene, idDelete).Text)
 	assert.Equal(t, "Copy line", buttonByID(t, scene, idCopy).Text)
@@ -1250,7 +1250,7 @@ func TestLogPanelSelection(t *testing.T) {
 	log.picked, log.sel = true, 2
 	scene = logScene(t, hunting(), log)
 
-	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge · 3ppl (kept on this Mac only)")
+	assert.Contains(t, labelTexts(scene), "Note for Sep 30 · Windy Ridge · 3ppl (kept on this computer only)")
 	assert.Equal(t, "Delete entry", buttonByID(t, scene, idDelete).Text)
 
 	// A line whose potions were counted says what it used, under the

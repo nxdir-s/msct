@@ -1,13 +1,13 @@
 # Dev tools
 
-How to use each development tool, with one real example each: `msct -headless`, the six Go
+How to use each development tool, with one real example each: `msct -headless`, the seven Go
 tools under `tools/`, `tools/parity` and `tools/arch.sh`. It is for anyone who wants to see
 what msct sees without the overlay, to reproduce a session, or to check a change to a reader
 or a layout.
 
 Source: `cmd/msct/main.go`, `internal/headless/printer.go`, `tools/doctor`, `tools/capture`,
-`tools/readframe`, `tools/replay`, `tools/shot`, `tools/npz2png`, `tools/internal/frames`,
-`tools/arch.sh`, `Taskfile.yml` and `testdata/replay/`.
+`tools/readframe`, `tools/replay`, `tools/shot`, `tools/npz2png`, `tools/winres`,
+`tools/internal/frames`, `tools/arch.sh`, `Taskfile.yml` and `testdata/replay/`.
 
 The full flag tables, the environment variables and the meaning of every field of the
 headless line are in [configuration](../reference/configuration.md). This page shows usage.
@@ -17,12 +17,13 @@ headless line are in [configuration](../reference/configuration.md). This page s
 | Tool | Use it to | Needs the game | Needs Screen Recording | Writes |
 |---|---|---|---|---|
 | `msct -headless` | Follow a live session in a terminal | yes | yes | The log in the data folder |
-| `tools/doctor` | See which window msct picks and what a capture of it is like | yes | for the capture | One PNG under `frames/` |
+| `tools/doctor` | See which window msct picks and what a capture of it is like | yes | for the capture | One PNG under `frames/` (two on Windows) |
 | `tools/capture` | Harvest frames of the game | yes | yes | PNGs under `frames/` |
 | `tools/readframe` | Run every reader on one picture | no | no | Nothing, or debug pictures where you say |
 | `tools/replay` | Run a folder of captures through the whole program | no | no | Nothing (`text.json` with `-record-text`) |
 | `tools/shot` | Take a picture of every view of the overlay | no | yes, unless `-offscreen` | PNGs under `frames/shots/` |
 | `tools/npz2png` | Turn a NumPy array file into PNGs | no | no | PNGs beside the `.npz` |
+| `tools/winres` | Write `msct.exe`'s icon, version and manifest, and check them in the exe | no | no | A `.ico` or a `.syso` where you say |
 | `tools/arch.sh` | Check the dependency rule | no | no | Nothing |
 
 The permission belongs to the terminal the tool runs in (System Settings > Privacy &
@@ -48,10 +49,12 @@ task arch    # the dependency rule of docs/architecture.md
 task run     # start msct
 task app     # build/msct.app, signed ad hoc
 task icon    # packaging/icon/AppIcon.icns from its SVGs (needs rsvg-convert)
+task exe     # build/msct.exe for Windows amd64, with its resources (tools/winres)
+task ico     # packaging/icon/msct.ico from the same SVGs (needs rsvg-convert)
 ```
 
 `msct` itself takes three flags: `-headless` (no overlay, below), `-exit-after DURATION`
-(stop by itself) and `-accessory` (no Dock icon and no menu bar). The overlay needs no flag
+(stop by itself) and `-accessory` (no Dock icon and no menu bar; on Windows, no taskbar button). The overlay needs no flag
 for the game's window: it asks for that window's layer itself and sits above it.
 
 ## msct -headless
@@ -115,6 +118,49 @@ nominal` captures at one pixel per point, `-legacy` uses `CGWindowListCreateImag
 of ScreenCaptureKit, and `-ocr X,Y,W,H` reads that line of the capture with Vision at 36, 48
 and 60 pixels tall.
 
+### On Windows
+
+msct is not yet tested on Windows; the doctor is how a first run there is checked. With the
+game open, in a terminal (PowerShell or Command Prompt) at the repository's root:
+
+```
+go run ./tools/doctor > doctor.txt                     # everything below, into one file
+go run ./tools/doctor -ocr X,Y,W,H > doctor.txt        # and read a line of the client area's picture
+go run ./tools/doctor -no-capture                      # stop after the window list
+```
+
+It prints, in order:
+
+- **Process**: the doctor's DPI awareness (it makes itself per-monitor aware, as msct does)
+  and a reminder that Windows asks no capture permission.
+- **Windows**: every window that could be the game (`-all`: every window), with what the
+  rule made of it and what the system says: the program's description and exe, the window
+  class and title, topmost, cloaked, visible and minimised, the whole window and the client
+  area in screen pixels, the display with its scale and DPI, and the DPI awareness of the
+  window and of the doctor.
+- **Pick**: the picked window, why it won, its client area in points and pixels, where a
+  minimised one comes back, and the game resolution the domain measures. On Windows the frame
+  is the client area, so there is no title bar to measure (`MaxTitleBar` is 0, from
+  `internal/platformrules`).
+- **Capture**, twice: the client area (`PrintWindow` with `PW_CLIENTONLY`, what msct reads),
+  then the whole window, frame included, to compare. Each prints the picture's size, the
+  client area in pixels, the window in points, the pixels per point with the window's and the
+  display's DPI, the share of pure-black pixels (a warning above 90%: `PrintWindow` did not get
+  the game's pixels), the first capture's time and the median, worst and best of `-n` more.
+  The client area is saved as `frames/doctor-<time>.png` and the whole window beside it as
+  `frames/doctor-<time>-window.png`.
+- **Text**, with `-ocr X,Y,W,H`: that area of the client area's picture read with
+  Windows.Media.Ocr at 36, 48 and 60 pixels tall, as on macOS. Without an OCR language
+  installed (en-US first, then the profile's languages) it fails with `*winocr.ErrNoLanguage`.
+
+`-resolution`, `-legacy` and `-request` are macOS only; given on Windows, they are ignored and
+the doctor says so first.
+
+**What to send back:** `doctor.txt`, and the two PNGs with the character and player names
+blacked out (or say what they show: the game, a black picture, an old picture). Whether the
+client-area picture is the game and not black decides whether msct needs another capture on
+Windows (Phase 25 of `docs/plan.md`).
+
 ## tools/capture
 
 ```
@@ -130,6 +176,12 @@ what `tools/replay` replays.
 The game is found by its application's name (`valobj.DefaultWindowMatch`). For a game that
 msct finds only through Pick window, give `-window ID` with the id `tools/doctor` lists.
 `-resolution nominal` captures at one pixel per point.
+
+On Windows (`go run ./tools/capture -o frames -n 20`) each PNG is the game's client area,
+taken through GDI as msct takes it, with no title bar to cut off: `tools/readframe` reads them
+as they are (its default), and `tools/replay` needs `-inset-top 0` for them. `-resolution` is macOS only;
+given on Windows, it is ignored and the tool says so. Send a few of these back after the
+doctor's run when the doctor's picture was the game.
 
 A subfolder per session keeps sessions apart, and keeps your captures out of a test that
 replays whatever lies directly in `frames/` ([testing](testing.md)).
@@ -334,6 +386,58 @@ The example is how `assets/filter_bar.bar.png` was made, once. That PNG is check
 embedded, so running the example rewrites a tracked file; `TestFilterBarAsset` holds its
 pixels to the array's bytes.
 
+## tools/winres
+
+```
+task exe                                                      # what it is for
+GOOS=darwin go run ./tools/winres -check build/msct.exe
+build/msct.exe: amd64, windows GUI
+icon: 7 pictures, 16, 24, 32, 48, 64, 128, 256 px
+version: 0.9.0.0
+  FileDescription: msct
+  FileVersion: 0.9.0
+  InternalName: msct
+  OriginalFilename: msct.exe
+  ProductName: msct
+  ProductVersion: 0.9.0
+manifest: 1935 bytes, dpiAwareness PerMonitorV2
+```
+
+msct's own resource tool for the Windows exe, so that nothing downloaded is run to build it.
+It has three modes:
+
+- **`-ico OUT.ico PNG|DIR...`** packs square PNGs of at most 256 px (files, or every `*.png`
+  of a folder), one per size, into a `.ico`. Each picture stays a PNG, which Windows Vista and
+  later read at every size. `task ico` renders the 16, 24 and 32 px pictures from
+  `msct-small.svg` and the 48, 64, 128 and 256 px ones from `msct.svg`, as `task icon` does
+  for the `.icns`.
+- **`-icon ICO|PNG|DIR -manifest FILE -version X.Y.Z -o OUT.syso`** writes a COFF object for
+  amd64 with one `.rsrc` section: the pictures as `RT_ICON` 1 to n, the `RT_GROUP_ICON` 1 that
+  lists them (the icon Explorer shows), an `RT_VERSION` 1 and the manifest as `RT_MANIFEST` 1,
+  all in US English. The version resource has the fixed part (the version's one to four
+  numbers) and the strings `FileDescription`, `FileVersion`, `InternalName`,
+  `OriginalFilename`, `ProductName` and `ProductVersion`; no company, and no copyright, because
+  `LICENSE` names no holder. Each data entry's address gets an `IMAGE_REL_AMD64_ADDR32NB`
+  relocation against the section's symbol, so the Go linker writes the section's address plus
+  the offset (its `loadpe` and `addpersrc`). The manifest must be well-formed XML with an
+  `<assembly>` root, or the tool refuses it: Windows will not start an exe whose manifest is
+  broken.
+- **`-check EXE`** opens a linked exe with `debug/pe`, finds the resource directory and walks
+  it with code of its own (none of the writer's), then checks that the group icon's pictures
+  are there at the sizes it lists, that the version block parses and has every string above,
+  and that the manifest parses. It prints what it found, or fails.
+
+`task exe` puts the `.syso` at `cmd/msct/rsrc_windows_amd64.syso`, where only a Windows amd64
+build of `cmd/msct` takes it, builds with `-trimpath -ldflags -H=windowsgui`, removes the
+`.syso` whether the build worked or not, and runs `-check`. A `.syso` left behind by an
+interrupted run is git-ignored; delete it, or every Windows amd64 build of `cmd/msct` carries
+the old resources. The workflow does the same on the Windows runner.
+
+The tests (`tools/winres/*_test.go`) work out the version block's and the resource tree's
+offsets by hand, read the `.syso` back with `debug/pe`, round-trip the `.ico`, and link a tiny
+Windows exe with the local toolchain to run `-check` on it (skipped with `-short` or without a
+`go` command).
+
 ## tools/parity
 
 Dev-only Python that recorded the test data under `testdata/golden/` and `testdata/synth/`
@@ -347,15 +451,18 @@ anything in the folder. [Testing](testing.md) summarises what it wrote.
 
 ```
 task arch        # or: sh tools/arch.sh
-arch: ok
+arch: ok (darwin, windows)
 ```
 
-The dependency rule as four checks over `GOOS=darwin go list`: what `internal/core` may
-depend on, that `core/entity` and `core/valobj` import only the standard library, what
-`internal/pixel` may use, and that nothing under `internal/` imports an adapter. The rule
-and the four checks are written out in [architecture](../architecture.md).
+The dependency rule as five checks over `go list`, run for `GOOS=darwin` and again for
+`GOOS=windows`: what `internal/core` may depend on, that `core/entity` and `core/valobj`
+import only the standard library, what `internal/pixel` may use, that nothing under
+`internal/` imports an adapter, and that `internal/hotkeys`, `internal/windowmatch` and
+`internal/platformrules` reach no adapter, overlay, engine, Ebitengine or cgo. The rule and
+the five checks are written out in [architecture](../architecture.md).
 
-A violation prints a line starting `arch:` that names the packages, and the script exits
+A violation prints a line starting `arch (darwin):` or `arch (windows):` that names the
+packages, and the script exits
 non-zero. Run it after adding an import to anything under `internal/`. It is a script and
 not a task body because Task reads `{{...}}` as its own template, and `go list -f` needs
 those braces.
