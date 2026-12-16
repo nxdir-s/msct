@@ -16,6 +16,8 @@
 package lockfile
 
 import (
+	"errors"
+	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -45,7 +47,8 @@ func (e *ErrRunning) Error() string {
 	return "msct is already running for this data folder (process " + strconv.Itoa(e.PID) + ", " + e.Path + ")"
 }
 
-// ErrLock is a lock file that could not be opened, locked or written.
+// ErrLock is a lock file that could not be opened, locked, written,
+// cleared, unlocked or closed.
 type ErrLock struct {
 	Op   string
 	Path string
@@ -111,21 +114,24 @@ func (a *Adapter) Acquire() error {
 
 	held, err := lock(file)
 	if err != nil {
-		file.Close()
+		a.close(file)
 
 		return &ErrLock{Op: "lock", Path: a.path, Err: err}
 	}
 
 	if held {
 		pid := readPID(file)
-		file.Close()
+		a.close(file)
 
 		return &ErrRunning{PID: pid, Path: a.path}
 	}
 
 	if err := writePID(file, a.pid); err != nil {
-		_ = unlock(file)
-		file.Close()
+		if unlockErr := unlock(file); unlockErr != nil {
+			a.cleanupFailed("unlock", unlockErr)
+		}
+
+		a.close(file)
 
 		return &ErrLock{Op: "write", Path: a.path, Err: err}
 	}
@@ -144,27 +150,58 @@ func (a *Adapter) Release() error {
 	file := a.file
 	a.file = nil
 
-	// The process id is taken out, so the file no longer names a copy.
-	_ = file.Truncate(0)
+	// The process id is taken out, so the file no longer names a copy. A
+	// file that still names one does not keep the lock from being let go:
+	// it is the error only when nothing after it fails.
+	var cleared error
+	if err := file.Truncate(0); err != nil {
+		cleared = &ErrLock{Op: "clear", Path: a.path, Err: err}
+	}
 
 	if err := unlock(file); err != nil {
-		file.Close()
+		if cleared != nil {
+			a.cleanupFailed("clear", cleared)
+		}
+
+		a.close(file)
 
 		return &ErrLock{Op: "unlock", Path: a.path, Err: err}
 	}
 
 	if err := file.Close(); err != nil {
+		if cleared != nil {
+			a.cleanupFailed("clear", cleared)
+		}
+
 		return &ErrLock{Op: "close", Path: a.path, Err: err}
 	}
 
-	return nil
+	return cleared
+}
+
+// close closes the lock file after another failure, which is the error;
+// a close that fails too is logged.
+func (a *Adapter) close(file *os.File) {
+	if err := file.Close(); err != nil {
+		a.cleanupFailed("close", err)
+	}
+}
+
+// cleanupFailed logs a cleanup of the lock file that failed after another
+// failure, which is the error returned.
+func (a *Adapter) cleanupFailed(op string, err error) {
+	a.logger.Warn("the lock file's cleanup failed", slog.String("op", op), slog.String("path", a.path), slog.String("error", err.Error()))
 }
 
 // readPID is the process id in the file, 0 when there is none.
 func readPID(file *os.File) int {
 	buf := make([]byte, 32)
 
-	n, _ := file.ReadAt(buf, 0)
+	// A file shorter than buf ends the read with io.EOF.
+	n, err := file.ReadAt(buf, 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return 0
+	}
 
 	pid, err := strconv.Atoi(strings.TrimSpace(string(buf[:n])))
 	if err != nil || pid < 0 {

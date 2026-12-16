@@ -202,14 +202,18 @@ func NewAdapter(ctx context.Context, logger *slog.Logger, opts ...Option) (*Adap
 
 	version, err := a.migrate(ctx)
 	if err != nil {
-		_ = write.Close()
+		if closeErr := write.Close(); closeErr != nil {
+			a.logger.WarnContext(ctx, "closing the database failed", slog.String("error", closeErr.Error()))
+		}
 
 		return nil, err
 	}
 
 	read, err := sql.Open("sqlite", a.dsn(false))
 	if err != nil {
-		_ = write.Close()
+		if closeErr := write.Close(); closeErr != nil {
+			a.logger.WarnContext(ctx, "closing the database failed", slog.String("error", closeErr.Error()))
+		}
 
 		return nil, &ErrDatabase{Op: "open", Err: err}
 	}
@@ -218,7 +222,9 @@ func NewAdapter(ctx context.Context, logger *slog.Logger, opts ...Option) (*Adap
 	a.read = read
 
 	if err := read.PingContext(ctx); err != nil {
-		_ = a.Close()
+		if closeErr := a.Close(); closeErr != nil {
+			a.logger.WarnContext(ctx, "closing the database failed", slog.String("error", closeErr.Error()))
+		}
 
 		return nil, &ErrDatabase{Op: "open", Err: err}
 	}
@@ -333,14 +339,18 @@ func (a *Adapter) apply(ctx context.Context, m *migration) error {
 	}
 
 	if _, err := tx.ExecContext(ctx, m.sql); err != nil {
-		_ = tx.Rollback()
+		if rbErr := tx.Rollback(); rbErr != nil {
+			a.logger.WarnContext(ctx, "rolling back a migration failed", slog.String("migration", m.name), slog.String("error", rbErr.Error()))
+		}
 
 		return &ErrDatabase{Op: "migrate " + m.name, Err: err}
 	}
 
 	// A pragma takes no bound value; the number is msct's own.
 	if _, err := tx.ExecContext(ctx, "PRAGMA user_version = "+strconv.Itoa(m.number)); err != nil {
-		_ = tx.Rollback()
+		if rbErr := tx.Rollback(); rbErr != nil {
+			a.logger.WarnContext(ctx, "rolling back a migration failed", slog.String("migration", m.name), slog.String("error", rbErr.Error()))
+		}
 
 		return &ErrDatabase{Op: "migrate " + m.name, Err: err}
 	}
@@ -393,7 +403,7 @@ func (a *Adapter) SetSetting(ctx context.Context, key, value string) error {
 // Entries returns every log entry, the newest day first and, within a day,
 // the entry made last first (date descending, then id descending).
 func (a *Adapter) Entries(ctx context.Context) ([]entity.Entry, error) {
-	return entries(ctx, a.read)
+	return entries(ctx, a.logger, a.read)
 }
 
 // SaveEntry inserts e when its ID is zero, setting the ID, and updates it
@@ -411,7 +421,7 @@ func (a *Adapter) DeleteEntry(ctx context.Context, id int64) error {
 // to the name the log shows instead. With none it is an empty map, never
 // nil.
 func (a *Adapter) Aliases(ctx context.Context) (map[string]string, error) {
-	return aliases(ctx, a.read)
+	return aliases(ctx, a.logger, a.read)
 }
 
 // SetAlias stores shown as the name the log shows for name, in place of any
@@ -428,7 +438,7 @@ func (a *Adapter) NewTransactionAdapter(ctx context.Context) (ports.DatabaseTx, 
 		return nil, &ErrDatabase{Op: "begin", Err: err}
 	}
 
-	return &TxAdapter{tx: tx}, nil
+	return &TxAdapter{tx: tx, logger: a.logger}, nil
 }
 
 // Backup writes a copy of the database to the backup directory as
@@ -457,13 +467,18 @@ func (a *Adapter) Backup(ctx context.Context) error {
 	}
 
 	if _, err := a.read.ExecContext(ctx, "VACUUM INTO ?", fresh); err != nil {
-		_ = os.Remove(fresh)
+		// VACUUM INTO may have failed before it made the file.
+		if rmErr := os.Remove(fresh); rmErr != nil && !errors.Is(rmErr, fs.ErrNotExist) {
+			a.logger.WarnContext(ctx, "deleting a failed backup failed", slog.String("path", fresh), slog.String("error", rmErr.Error()))
+		}
 
 		return &ErrDatabase{Op: "backup", Err: err}
 	}
 
 	if err := os.Rename(fresh, target); err != nil {
-		_ = os.Remove(fresh)
+		if rmErr := os.Remove(fresh); rmErr != nil {
+			a.logger.WarnContext(ctx, "deleting a failed backup failed", slog.String("path", fresh), slog.String("error", rmErr.Error()))
+		}
 
 		return &ErrDatabase{Op: "backup", Err: err}
 	}
@@ -531,8 +546,9 @@ func (a *Adapter) Close() error {
 
 // TxAdapter is the ports.DatabaseTx over one SQLite transaction.
 type TxAdapter struct {
-	tx   *sql.Tx
-	done bool
+	tx     *sql.Tx
+	logger *slog.Logger
+	done   bool
 }
 
 // Entries returns every log entry as the transaction sees them.
@@ -541,7 +557,7 @@ func (t *TxAdapter) Entries(ctx context.Context) ([]entity.Entry, error) {
 		return nil, &ErrTxDone{}
 	}
 
-	return entries(ctx, t.tx)
+	return entries(ctx, t.logger, t.tx)
 }
 
 // SaveEntry inserts or updates e inside the transaction.
@@ -568,7 +584,7 @@ func (t *TxAdapter) Aliases(ctx context.Context) (map[string]string, error) {
 		return nil, &ErrTxDone{}
 	}
 
-	return aliases(ctx, t.tx)
+	return aliases(ctx, t.logger, t.tx)
 }
 
 // SetAlias stores one alias inside the transaction.
@@ -620,15 +636,29 @@ const entryColumns string = "date, map, map_read, level, job, party, exp, second
 	"potion_cost, potions, potion_seconds, note, updated_at, estimated, stars, star_seconds"
 
 // entries reads the whole log, ordered by date and then id, both descending.
-func entries(ctx context.Context, q querier) ([]entity.Entry, error) {
+// A close of the rows that fails after another error is logged.
+func entries(ctx context.Context, logger *slog.Logger, q querier) (out []entity.Entry, err error) {
 	rows, err := q.QueryContext(ctx, "SELECT id, "+entryColumns+" FROM entries ORDER BY date DESC, id DESC")
 	if err != nil {
 		return nil, &ErrDatabase{Op: "read entries", Err: err}
 	}
 
-	defer rows.Close()
+	defer func() {
+		closeErr := rows.Close()
+		if closeErr == nil {
+			return
+		}
 
-	out := []entity.Entry{}
+		if err == nil {
+			out, err = nil, &ErrDatabase{Op: "read entries", Err: closeErr}
+
+			return
+		}
+
+		logger.WarnContext(ctx, "closing the rows failed", slog.String("op", "read entries"), slog.String("error", closeErr.Error()))
+	}()
+
+	out = []entity.Entry{}
 
 	for rows.Next() {
 		var (
@@ -720,15 +750,29 @@ func deleteEntry(ctx context.Context, q querier, id int64) error {
 }
 
 // aliases reads the whole aliases table. An empty table gives an empty map.
-func aliases(ctx context.Context, q querier) (map[string]string, error) {
+// A close of the rows that fails after another error is logged.
+func aliases(ctx context.Context, logger *slog.Logger, q querier) (out map[string]string, err error) {
 	rows, err := q.QueryContext(ctx, "SELECT name, shown FROM aliases")
 	if err != nil {
 		return nil, &ErrDatabase{Op: "read aliases", Err: err}
 	}
 
-	defer rows.Close()
+	defer func() {
+		closeErr := rows.Close()
+		if closeErr == nil {
+			return
+		}
 
-	out := map[string]string{}
+		if err == nil {
+			out, err = nil, &ErrDatabase{Op: "read aliases", Err: closeErr}
+
+			return
+		}
+
+		logger.WarnContext(ctx, "closing the rows failed", slog.String("op", "read aliases"), slog.String("error", closeErr.Error()))
+	}()
+
+	out = map[string]string{}
 
 	for rows.Next() {
 		var name, shown string

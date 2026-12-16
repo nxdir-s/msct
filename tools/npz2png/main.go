@@ -127,10 +127,16 @@ func main() {
 		}
 
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "npz2png: "+err.Error())
+			warn(err)
 			os.Exit(1)
 		}
 	}
+}
+
+// warn reports err on standard error, as the tool reports every error. A
+// close that fails after another error is reported with it.
+func warn(err error) {
+	fmt.Fprintln(os.Stderr, "npz2png: "+err.Error())
 }
 
 // convert writes every array of the .npz at path as a PNG in dir and returns
@@ -164,14 +170,28 @@ func convert(path, dir string, bgr bool) ([]string, error) {
 }
 
 // readNpz returns the arrays of the .npz at path, in the zip's order.
-func readNpz(path string) ([]array, error) {
+func readNpz(path string) (arrays []array, err error) {
 	z, err := zip.OpenReader(path)
 	if err != nil {
 		return nil, &ErrOpen{path, err}
 	}
-	defer z.Close()
 
-	arrays := make([]array, 0, len(z.File))
+	defer func() {
+		closeErr := z.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			arrays, err = nil, &ErrOpen{path, closeErr}
+
+			return
+		}
+
+		warn(&ErrOpen{path, closeErr})
+	}()
+
+	arrays = make([]array, 0, len(z.File))
 
 	for i := range z.File {
 		f := z.File[i]
@@ -203,14 +223,28 @@ func readNpz(path string) ([]array, error) {
 
 // readMember returns the decompressed bytes of one zip member, refusing more
 // than maxArrayBytes whatever the zip's directory claims.
-func readMember(f *zip.File) ([]byte, error) {
+func readMember(f *zip.File) (raw []byte, err error) {
 	r, err := f.Open()
 	if err != nil {
 		return nil, err
 	}
-	defer r.Close()
 
-	raw, err := io.ReadAll(io.LimitReader(r, maxArrayBytes+1))
+	defer func() {
+		closeErr := r.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			raw, err = nil, closeErr
+
+			return
+		}
+
+		warn(&ErrOpen{f.Name, closeErr})
+	}()
+
+	raw, err = io.ReadAll(io.LimitReader(r, maxArrayBytes+1))
 	if err != nil {
 		return nil, err
 	}
@@ -450,7 +484,9 @@ func writePNG(path string, img image.Image) error {
 
 	enc := png.Encoder{CompressionLevel: png.BestCompression}
 	if err := enc.Encode(f, img); err != nil {
-		f.Close()
+		if closeErr := f.Close(); closeErr != nil {
+			warn(&ErrWrite{path, closeErr})
+		}
 
 		return &ErrWrite{path, err}
 	}

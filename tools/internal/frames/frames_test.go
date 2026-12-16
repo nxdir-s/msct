@@ -33,7 +33,9 @@ func TestSavePNGKeepsColoursAndSkipsStridePadding(t *testing.T) {
 	file, err := os.Open(path)
 	require.NoError(t, err)
 
-	defer file.Close()
+	defer func() {
+		assert.NoError(t, file.Close())
+	}()
 
 	img, err := png.Decode(file)
 	require.NoError(t, err)

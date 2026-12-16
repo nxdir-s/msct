@@ -322,8 +322,11 @@ to select an area on (`TestScreenShowsTheWholeFrameWhenThereIsNoLine`).
 `internal/headless` is msct without its overlay. `headless.Printer` is a `ports.Watcher`
 decorator: it stands between the engine and the watcher adapter, passes every call on, and
 after each look writes what the `Board` then holds as one line
-(`TestPrinterWritesOneLinePerLook`). A look that shutdown cut short writes nothing. The fields
-of the line are in [configuration](../reference/configuration.md).
+(`TestPrinterWritesOneLinePerLook`). A look that shutdown cut short writes nothing. A line
+that cannot be written is returned as a `*headless.ErrLine`, which carries the look's own
+error first when the look failed too; the engine logs it as "the look failed", like any look's
+error, and the run goes on as it would have (`TestPrinterReturnsALineItCouldNotWrite`). The
+fields of the line are in [configuration](../reference/configuration.md).
 
 Because it wraps the port, nothing else changes: the same engine, the same `Watch`. `cmd/msct
 -headless` runs the engine on the main goroutine, submits `CommandApplySettings` and then

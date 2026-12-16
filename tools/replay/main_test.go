@@ -302,7 +302,9 @@ func TestReplayOfAFolderWithoutFrames(t *testing.T) {
 func TestReplayOfTheLiveCaptures(t *testing.T) {
 	t.Parallel()
 
-	found, _ := filepath.Glob(filepath.Join(live, "frame-*.png"))
+	found, err := filepath.Glob(filepath.Join(live, "frame-*.png"))
+	require.NoError(t, err)
+
 	if len(found) == 0 {
 		t.Skip("no captures under ./frames (they are git-ignored)")
 	}

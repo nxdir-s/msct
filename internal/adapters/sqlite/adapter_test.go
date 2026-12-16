@@ -32,7 +32,7 @@ func open(t *testing.T, path string, opts ...Option) *Adapter {
 	db, err := NewAdapter(context.Background(), quietLogger(), append([]Option{WithPath(path)}, opts...)...)
 	require.NoError(t, err)
 
-	t.Cleanup(func() { _ = db.Close() })
+	t.Cleanup(func() { assert.NoError(t, db.Close()) })
 
 	return db
 }

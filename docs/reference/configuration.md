@@ -267,7 +267,7 @@ fields of `headless.Summary`; a replay puts three of its own in front.
 | `frames`, `scale`, `inset_top` | Replay only: the pictures replayed, the pixels per point found or given, and the rows cut off the top |
 | `looks` | The looks taken |
 | `read` | The looks that ended with an EXP reading on the board |
-| `failed` | The looks that ended with an error worth logging |
+| `failed` | The looks that ended with an error worth logging. A line that could not be written is logged but not counted |
 | `gained`, `levels`, `deaths` | `ExpGained` (with `~` as above), `LevelsGained`, `Deaths` |
 | `elapsed` | `Elapsed`, rounded to the millisecond |
 | `exp_hr`, `exp`, `pct`, `level`, `status` | As in the line |

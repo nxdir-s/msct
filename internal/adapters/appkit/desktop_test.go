@@ -101,7 +101,7 @@ func TestSetTextOnTheClipboard(t *testing.T) {
 
 	defer func() {
 		if had {
-			_ = setPasteboard("", before)
+			assert.NoError(t, setPasteboard("", before))
 		}
 	}()
 

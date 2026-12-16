@@ -3,6 +3,7 @@ package carbon
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"slices"
 	"time"
 
@@ -128,7 +129,8 @@ func (f *front) inFront(ctx context.Context, now time.Time, match valobj.WindowM
 // system through a registrar. Every change unregisters everything and
 // registers anew: a key list is short.
 type keys struct {
-	reg registrar
+	reg    registrar
+	logger *slog.Logger
 
 	// active is the action of each registered id, on is true while the
 	// wanted keys are registered, wanted the keys asked for, and failed
@@ -142,8 +144,8 @@ type keys struct {
 	retry  bool
 }
 
-func newKeys(reg registrar) *keys {
-	return &keys{reg: reg, active: map[uint32]entity.HotkeyAction{}}
+func newKeys(reg registrar, logger *slog.Logger) *keys {
+	return &keys{reg: reg, logger: logger, active: map[uint32]entity.HotkeyAction{}}
 }
 
 // want sets the keys asked for. It is true when they differ from the ones
@@ -209,8 +211,11 @@ func (k *keys) clear() {
 	for id := range k.active {
 		// A key the system no longer has is gone all the same. One the
 		// main thread was too busy to let go is let go when it gets to
-		// it: its calls are made in order.
-		_ = k.reg.Unregister(id)
+		// it: its calls are made in order. Either way it is no longer
+		// counted as registered; the log has why.
+		if err := k.reg.Unregister(id); err != nil {
+			k.logger.Warn("could not unregister a hotkey", slog.String("action", string(k.active[id])), slog.String("err", err.Error()))
+		}
 
 		delete(k.active, id)
 	}

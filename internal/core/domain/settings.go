@@ -316,8 +316,12 @@ func pricesField(key string, at *map[string]int64) field {
 				prices = map[string]int64{}
 			}
 
-			// A map of strings to numbers always marshals.
-			data, _ := json.Marshal(prices)
+			// A map of strings to numbers always marshals; were it not to,
+			// no prices is what is written.
+			data, err := json.Marshal(prices)
+			if err != nil {
+				return "{}"
+			}
 
 			return string(data)
 		},
@@ -362,8 +366,12 @@ func hotkeysField(key string, at *map[entity.HotkeyAction]string) field {
 				out[actions[i]] = (*at)[actions[i]]
 			}
 
-			// A map of strings to strings always marshals.
-			data, _ := json.Marshal(out)
+			// A map of strings to strings always marshals; were it not to,
+			// no keys is what is written, which reads back as the defaults.
+			data, err := json.Marshal(out)
+			if err != nil {
+				return "{}"
+			}
 
 			return string(data)
 		},

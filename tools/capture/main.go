@@ -56,7 +56,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, dir string, every time.Duration, count int, resolution string, id uint32) error {
+func run(ctx context.Context, dir string, every time.Duration, count int, resolution string, id uint32) (err error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 
 	res, err := parseResolution(resolution)
@@ -65,7 +65,23 @@ func run(ctx context.Context, dir string, every time.Duration, count int, resolu
 	}
 
 	shooter := screencapturekit.NewAdapter(logger, screencapturekit.WithResolution(res))
-	defer shooter.Close()
+
+	// A close that fails is the error when nothing else failed, and is
+	// logged when something did.
+	defer func() {
+		closeErr := shooter.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			err = closeErr
+
+			return
+		}
+
+		logger.WarnContext(ctx, "closing the capture failed", slog.String("error", closeErr.Error()))
+	}()
 
 	var windows ports.Windows = quartz.NewAdapter(logger)
 	var capture ports.Capture = shooter

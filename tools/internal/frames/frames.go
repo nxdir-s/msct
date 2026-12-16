@@ -82,7 +82,11 @@ func SavePNG(path string, f *valobj.Frame) error {
 
 	enc := png.Encoder{CompressionLevel: png.BestSpeed}
 	if err := enc.Encode(file, img); err != nil {
-		file.Close()
+		// The package holds no logger: a close that fails too goes with
+		// the cause, for the tool to report.
+		if closeErr := file.Close(); closeErr != nil {
+			return &valobj.ErrCleanup{Err: &ErrWrite{path, err}, Cleanup: &ErrWrite{path, closeErr}}
+		}
 
 		return &ErrWrite{path, err}
 	}
@@ -96,14 +100,28 @@ func SavePNG(path string, f *valobj.Frame) error {
 
 // LoadPNG reads the PNG at path as a Frame at capture scale 1: the colours
 // as stored and every pixel opaque, which is what cv2.imread gives (a
-// stored alpha is dropped, not multiplied in).
-func LoadPNG(path string) (*valobj.Frame, error) {
+// stored alpha is dropped, not multiplied in). A close that fails after
+// another failure comes back with it in a *valobj.ErrCleanup.
+func LoadPNG(path string) (frame *valobj.Frame, err error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, &ErrRead{path, err}
 	}
 
-	defer file.Close()
+	defer func() {
+		closeErr := file.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			frame, err = nil, &ErrRead{path, closeErr}
+
+			return
+		}
+
+		err = &valobj.ErrCleanup{Err: err, Cleanup: &ErrRead{path, closeErr}}
+	}()
 
 	img, err := png.Decode(file)
 	if err != nil {

@@ -24,7 +24,9 @@ type Summary struct {
 	// with an EXP reading on the board.
 	Looks int
 	Read  int
-	// Failed is how many looks ended with an error worth logging.
+	// Failed is how many looks ended with an error worth logging. A line
+	// that could not be written is not counted: it says nothing about the
+	// game.
 	Failed int
 	// First and Last are the engine's times of the first and last look.
 	First time.Time
@@ -104,6 +106,43 @@ type Printer struct {
 	sum Summary
 }
 
+// ErrLine is a look's line that the printer could not write. The engine
+// logs it as it logs a failed look, and the run goes on.
+type ErrLine struct {
+	// Look is the look's own error, nil when the look went well.
+	Look error
+	// Err is the write's error.
+	Err error
+}
+
+func (e *ErrLine) Error() string {
+	msg := "the look's line could not be written"
+	if e.Look != nil {
+		msg = e.Look.Error() + "; its line could not be written either"
+	}
+
+	if e.Err == nil {
+		return msg
+	}
+
+	return msg + ": " + e.Err.Error()
+}
+
+// Unwrap gives back the look's error first, then the write's, so errors.As
+// finds either.
+func (e *ErrLine) Unwrap() []error {
+	errs := make([]error, 0, 2)
+	if e.Look != nil {
+		errs = append(errs, e.Look)
+	}
+
+	if e.Err != nil {
+		errs = append(errs, e.Err)
+	}
+
+	return errs
+}
+
 // Option sets one optional part of a Printer.
 type Option func(p *Printer)
 
@@ -129,7 +168,9 @@ func NewPrinter(next ports.Watcher, board ports.Board, out io.Writer, opts ...Op
 }
 
 // ProcessLook takes the look and writes its line. A look that shutdown cut
-// short writes nothing.
+// short writes nothing. A line that cannot be written comes back as an
+// *ErrLine, with the look's own error in it when the look failed too; the
+// look is counted all the same, and the run goes on as it would have.
 func (p *Printer) ProcessLook(ctx context.Context, now time.Time) error {
 	err := p.next.ProcessLook(ctx, now)
 
@@ -156,7 +197,9 @@ func (p *Printer) ProcessLook(ctx context.Context, now time.Time) error {
 			p.sum.Read++
 		}
 
-		fmt.Fprintln(p.out, Line(snap, now))
+		if _, werr := fmt.Fprintln(p.out, Line(snap, now)); werr != nil {
+			err = &ErrLine{Look: err, Err: werr}
+		}
 	}
 
 	if p.ended != nil && p.stop != nil && p.ended() {

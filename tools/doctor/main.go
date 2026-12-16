@@ -76,7 +76,7 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, opt *options) error {
+func run(ctx context.Context, opt *options) (err error) {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	windows := quartz.NewAdapter(logger)
 
@@ -189,7 +189,23 @@ func run(ctx context.Context, opt *options) error {
 		screencapturekit.WithResolution(resolution),
 		screencapturekit.WithMethod(method),
 	)
-	defer capture.Close()
+
+	// A close that fails is the error when nothing else failed, and is
+	// logged when something did.
+	defer func() {
+		closeErr := capture.Close()
+		if closeErr == nil {
+			return
+		}
+
+		if err == nil {
+			err = closeErr
+
+			return
+		}
+
+		logger.WarnContext(ctx, "closing the capture failed", slog.String("error", closeErr.Error()))
+	}()
 
 	first, err := capture.Shot(ctx, picked.ID)
 	if err != nil {
@@ -249,7 +265,9 @@ func describe(ctx context.Context, windows *quartz.Adapter, w *entity.Window, ca
 
 	fmt.Printf("  bounds: %.0f,%.0f  %.0fx%.0f points\n", w.X, w.Y, w.Width, w.Height)
 
-	if scale, err := windows.DisplayScale(ctx, w); err == nil {
+	if scale, err := windows.DisplayScale(ctx, w); err != nil {
+		fmt.Println("  display: backing scale unknown: " + err.Error())
+	} else {
 		fmt.Printf("  display: %gx backing scale (%.0fx%.0f backing pixels)\n", scale, w.Width*scale, w.Height*scale)
 	}
 

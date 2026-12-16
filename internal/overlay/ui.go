@@ -111,7 +111,13 @@ func newUI(ctx context.Context, api ports.API, fonts *kit.Fonts, theme kit.Theme
 
 	u.st.settings = entity.DefaultSettings()
 
-	u.version, _ = api.SettingsVersion(ctx)
+	// A version that cannot be read stays 0.
+	version, err := api.SettingsVersion(ctx)
+	if err != nil {
+		u.logger.WarnContext(ctx, "could not read the settings' version", slog.String("err", err.Error()))
+	}
+
+	u.version = version
 
 	stored, err := api.Settings(ctx)
 	if err != nil {

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"os"
 	"sort"
 	"time"
 
@@ -147,7 +149,11 @@ func (rd reader) readPotions(frame *valobj.Frame, glyph float64, filtered bool, 
 		}
 
 		if crop, ok := pixel.View(frame, bound); ok {
-			if err := frames.SavePNG(debug, pixel.Copy(crop)); err == nil {
+			// A picture that could not be written is said on standard
+			// error, as the tool's errors are; the reading goes on.
+			if err := frames.SavePNG(debug, pixel.Copy(crop)); err != nil {
+				fmt.Fprintln(os.Stderr, "readframe: "+err.Error())
+			} else {
 				out.Debug = debug
 			}
 		}

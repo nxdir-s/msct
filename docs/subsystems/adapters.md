@@ -240,7 +240,8 @@ the hold both live in the API adapter (see [the engine](engine.md) and
 session), `Start` reports them unsupported and answers `*valobj.ErrUnsupported`.
 
 **`Stop`** cancels the goroutine, which lets every key go and reports once more, then removes
-the handler. It is called on the main thread once the overlay has ended, and the goroutine's
+the handler. A key that cannot be let go is logged; `Stop` returns the first failure of the
+last let-go and the removal and logs the ones after it. It is called on the main thread once the overlay has ended, and the goroutine's
 last calls need that very thread; so while it waits, `Stop` keeps the main run loop turning.
 
 **Files:** `doc.go`, `adapter.go`, `gate.go`, `actions.go`, `keys.go` (the virtual key codes),
@@ -262,7 +263,9 @@ copies would each keep their own log and settings in the same database.
 **How.** `Acquire` opens `msct.lock` (`FileName`, mode 0600) in the data directory and takes
 `flock` on it, exclusive and without waiting. When another open file holds the lock it answers
 `*lockfile.ErrRunning` with the process id read from the file; otherwise it writes its own.
-`Release` empties the file, unlocks and closes it.
+`Release` empties the file, unlocks and closes it. A file that cannot be emptied is the error
+only when the unlock and the close worked; otherwise it is logged, and the failure after it
+is returned.
 
 **A stale lock.** The lock is the operating system's, not the file: the system lets go of it
 when the process ends, however it ends. A lock left by a copy that crashed or was killed is

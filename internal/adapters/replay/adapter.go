@@ -156,7 +156,7 @@ func NewAdapter(logger *slog.Logger, dir string, opts ...Option) (*Adapter, erro
 		a.frames = a.frames[:a.limit]
 	}
 
-	size, err := sizeOf(filepath.Join(dir, a.frames[0].Name))
+	size, err := sizeOf(a.logger, filepath.Join(dir, a.frames[0].Name))
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +256,7 @@ func (a *Adapter) Window(ctx context.Context, id uint32) (*valobj.Frame, error) 
 	path := filepath.Join(a.dir, a.frames[a.next].Name)
 	a.next++
 
-	frame, err := load(path)
+	frame, err := load(a.logger, path)
 	if err != nil {
 		a.logger.WarnContext(ctx, "frame skipped", slog.String("error", err.Error()))
 
@@ -268,16 +268,19 @@ func (a *Adapter) Window(ctx context.Context, id uint32) (*valobj.Frame, error) 
 	return frame, nil
 }
 
-// sizeOf reads the size of the PNG at path from its header.
-func sizeOf(path string) (image.Config, error) {
+// sizeOf reads the size of the PNG at path from its header. A close that
+// fails after another failure is logged to logger.
+func sizeOf(logger *slog.Logger, path string) (cfg image.Config, err error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return image.Config{}, &ErrRead{Path: path, Err: err}
 	}
 
-	defer file.Close()
+	defer func() {
+		err = closeFile(logger, file, path, err)
+	}()
 
-	cfg, err := png.DecodeConfig(file)
+	cfg, err = png.DecodeConfig(file)
 	if err != nil {
 		return image.Config{}, &ErrRead{Path: path, Err: err}
 	}
@@ -286,14 +289,20 @@ func sizeOf(path string) (image.Config, error) {
 }
 
 // load reads the PNG at path as a Frame: the colours as stored and every
-// pixel opaque, as the capture that wrote it had them.
-func load(path string) (*valobj.Frame, error) {
+// pixel opaque, as the capture that wrote it had them. A close that fails
+// after another failure is logged to logger.
+func load(logger *slog.Logger, path string) (frame *valobj.Frame, err error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, &ErrRead{Path: path, Err: err}
 	}
 
-	defer file.Close()
+	defer func() {
+		err = closeFile(logger, file, path, err)
+		if err != nil {
+			frame = nil
+		}
+	}()
 
 	img, err := png.Decode(file)
 	if err != nil {
@@ -338,4 +347,22 @@ func load(path string) (*valobj.Frame, error) {
 	}
 
 	return f, nil
+}
+
+// closeFile closes the picture read from path. err is the read's own
+// error: when there is one, a close that fails too is logged and err is
+// returned; otherwise the close's error is.
+func closeFile(logger *slog.Logger, file *os.File, path string, err error) error {
+	closeErr := file.Close()
+	if closeErr == nil {
+		return err
+	}
+
+	if err != nil {
+		logger.Warn("closing a frame failed", slog.String("path", path), slog.String("error", closeErr.Error()))
+
+		return err
+	}
+
+	return &ErrRead{Path: path, Err: closeErr}
 }

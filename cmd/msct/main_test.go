@@ -81,7 +81,7 @@ func TestARefusedCopyOpensNothing(t *testing.T) {
 	first := lockfile.NewAdapter(quiet(), dir)
 	require.NoError(t, first.Acquire())
 
-	t.Cleanup(func() { _ = first.Release() })
+	t.Cleanup(func() { assert.NoError(t, first.Release()) })
 
 	refusedWith := error(nil)
 	code := withLock(lockfile.NewAdapter(quiet(), dir), func(err error) { refusedWith = err }, func() int {
