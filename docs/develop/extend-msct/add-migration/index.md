@@ -1,6 +1,6 @@
 ---
 title: "Add a migration"
-menuTitle: "Add a migration"
+linkTitle: "Add a migration"
 description: "How to change the shape of msct's SQLite database: the migration runner's rules, changing migration 0001 before the first release, adding 0002 after it, and the rest of the path for a new column."
 keywords:
   - msct

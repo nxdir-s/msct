@@ -1,6 +1,6 @@
 ---
 title: "Reader accuracy"
-menuTitle: "Reader accuracy"
+linkTitle: "Reader accuracy"
 description: "How often each of msct's readers reads a picture right, declines it, or reads it wrong, the six tests in internal/core/domain that produce those counts, and which counts the tests assert."
 keywords:
   - msct

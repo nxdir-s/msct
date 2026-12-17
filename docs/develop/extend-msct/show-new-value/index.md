@@ -1,6 +1,6 @@
 ---
 title: "Show a new value"
-menuTitle: "Show a new value"
+linkTitle: "Show a new value"
 description: "How to put a new number or text in front of the msct user, on the overlay's card, in the farming log, or in the headless line, from the Snapshot field to the layout, tests, and pictures."
 keywords:
   - msct

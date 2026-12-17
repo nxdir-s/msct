@@ -1,6 +1,6 @@
 ---
 title: "Map name and class"
-menuTitle: "Map name and class"
+linkTitle: "Map name and class"
 description: "How msct reads the two pieces of free text it needs, the map name from the minimap and the class from the status bar, through a fenced-in text recognizer, a vote, a map list, and aliases."
 keywords:
   - msct

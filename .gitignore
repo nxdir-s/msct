@@ -13,6 +13,12 @@
 *.out
 *.prof
 
+# task docs:build builds the documentation site into site/public; Hugo keeps
+# its generated resources and its build lock beside it.
+/site/public/
+/site/resources/
+/site/.hugo_build.lock
+
 # Frames harvested from the owner's game: they show character and player
 # names. Only fixtures with the name strips blacked out are committed, under
 # testdata/.

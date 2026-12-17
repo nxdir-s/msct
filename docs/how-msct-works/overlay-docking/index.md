@@ -1,6 +1,6 @@
 ---
 title: "Overlay docking"
-menuTitle: "Docking"
+linkTitle: "Docking"
 description: "How msct docks its overlay on the game's window: what the engine and the window server give it, the fields of valobj.Dock, the poller and the docking machine, the corner, and hiding."
 keywords:
   - msct

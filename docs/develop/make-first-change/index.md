@@ -1,6 +1,6 @@
 ---
 title: "Make your first verified change"
-menuTitle: "First change"
+linkTitle: "First change"
 description: "How to make a first change to msct that has passed every check: read the subsystem and its plan phase, keep a replay to compare against, add the test, run the checks, and leave it in the working tree."
 keywords:
   - msct

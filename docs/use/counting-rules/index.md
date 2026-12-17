@@ -1,6 +1,6 @@
 ---
 title: "Counting rules"
-menuTitle: "Counting rules"
+linkTitle: "Counting rules"
 description: "How msct counts, in plain words: when EXP, mesos, items, and throwing stars count, when they don't, when the session stands still, and how lines reach the farming log."
 keywords:
   - msct

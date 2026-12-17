@@ -1,6 +1,6 @@
 ---
 title: "Pixel image maths"
-menuTitle: "Pixel"
+linkTitle: "Pixel"
 description: "How msct's pure image maths package works: what it may import, the image types it reads, why every operation copies OpenCV down to its rounding, how the goldens check that, and work buffers."
 keywords:
   - msct

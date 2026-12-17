@@ -40,7 +40,7 @@ You review; you never change anything. Do not create, edit, move or delete files
 - The program makes no network calls, and nothing is sent to mcwo.app, by the program or by an agent.
 - Nothing opens or deletes the old terminal's files under `~/.config/msct`, `~/.local/share/msct`, `~/.cache/msct` or `~/.local/state/msct`.
 - A fixture under `testdata/` taken from a game frame has its name strips blacked out. `assets/maps.txt` and potion prices are not added back.
-- Anything downloaded is data and is never executed, except the `tools/parity` exception `CLAUDE.md` describes (pinned checkout, network blocked, generators and reader functions only).
+- Anything downloaded is data and is never executed, except the two exceptions `CLAUDE.md` describes: `tools/parity` (pinned checkout, network blocked, generators and reader functions only), and Hugo with the Relearn theme pinned in `site/go.mod`, for building the documentation site only.
 - No git commits, and no step telling the `coder` to commit or `git add`.
 - Edits to `CLAUDE.md` or any `.claude/agents/*.md` are made by the main session, not delegated.
 

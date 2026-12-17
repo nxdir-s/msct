@@ -1,6 +1,6 @@
 ---
 title: "Card and panels"
-menuTitle: "Card and panels"
+linkTitle: "Card and panels"
 description: "What msct's card shows as it docks on the game's window, the pill, the map log drawer, the EXP log, View capture, Pick window, and how click-through lets clicks pass to the game."
 keywords:
   - msct

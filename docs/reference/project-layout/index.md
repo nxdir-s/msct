@@ -1,6 +1,6 @@
 ---
 title: "Project layout"
-menuTitle: "Project layout"
+linkTitle: "Project layout"
 description: "Where everything in the msct repository lives: the full repository tree, the top-level directories, every package under internal/ with the page that explains it, and the overlay's files."
 keywords:
   - msct
@@ -72,6 +72,10 @@ packaging/windows/msct.exe.manifest msct.exe's manifest (DPI awareness, Windows 
 testdata/{frames,synth,golden,replay}/   test frames; scenes drawn by tools/parity (with OpenCV, and by the pinned test-scene generators); OpenCV's outputs and the recorded answers; drawn sessions to replay
 Taskfile.yml                        the tasks; every go command with GOOS=darwin, the cross checks with GOOS=windows or linux; `task check` runs them all
 .github/workflows/windows.yml       vet, build and test on a Windows runner, with cgo off, then msct.exe as `task exe` builds it; started by hand only
+.github/workflows/docs.yml          builds the documentation site with Hugo and deploys it to GitHub Pages, on a push to main that changes docs/, site/ or the workflow
+site/hugo.toml                      the documentation site's Hugo configuration; `task docs` serves the site, `task docs:build` builds it into site/public/ (git-ignored)
+site/go.mod, site/go.sum            the Relearn theme, pinned as a Hugo module
+site/layouts/                       the site's overrides of Relearn: the link render hook (_markup/render-link.html) and the heading partial
 ```
 
 Which phase of the build plan built which of these is in [docs/history.md](../../history.md).
@@ -88,6 +92,8 @@ Which phase of the build plan built which of these is in [docs/history.md](../..
 | `packaging/` | `Info.plist` for the bundle, `icon/` with the app icon, its SVGs and the Windows `msct.ico`, and `windows/` with `msct.exe`'s manifest |
 | `docs/` | These documents; [plan.md](../../plan.md) is the build history |
 | `Taskfile.yml` | The tasks: [Task targets](../task-targets/index.md) |
+| `site/` | The documentation site, built by Hugo from `docs/`: `hugo.toml`, `go.mod` and `go.sum` pinning the Relearn theme, and `layouts/` with the overrides. `public/` is git-ignored: [Preview the documentation site](../../develop/preview-documentation-site/index.md) |
+| `.github/workflows/` | `windows.yml`, the Windows checks, started by hand, and `docs.yml`, which deploys the documentation site to GitHub Pages |
 | `CLAUDE.md` | The rules that bind every change: commands, conventions, workflow, limits |
 | `build/` | Git-ignored: what `task app` and `task exe` make, and the scratch work of `task icon` and `task ico` |
 | `frames/` | Git-ignored: your own captures of the game. They show names: refer to [Contributor limits](../../develop/contributor-limits/index.md) |
@@ -168,6 +174,11 @@ The files of `internal/overlay`, with `kit/` for `internal/overlay/kit`:
 - `packaging/Info.plist`
 - `packaging/windows/msct.exe.manifest`
 - `.github/workflows/windows.yml`
+- `.github/workflows/docs.yml`
+- `site/hugo.toml`
+- `site/go.mod`
+- `site/layouts/_markup/render-link.html`
+- `site/layouts/partials/heading.html`
 - `tools/arch.sh`
 - `internal/overlay/*.go`
 - `internal/overlay/kit/*.go`

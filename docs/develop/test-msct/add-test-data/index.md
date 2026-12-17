@@ -1,6 +1,6 @@
 ---
 title: "Add test data"
-menuTitle: "Add test data"
+linkTitle: "Add test data"
 description: "How to add test data to msct: a fixture cut from a real frame with its names blacked out, a drawn scene, a whole drawn replay session, or recorded goldens for a new image operation."
 keywords:
   - msct

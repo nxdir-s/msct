@@ -1,6 +1,6 @@
 ---
 title: "Code conventions"
-menuTitle: "Conventions"
+linkTitle: "Conventions"
 description: "Why msct's Go code looks the way it does: for each code convention, the reason where one is recorded, one real example from the code, and what a reader of the rule alone wouldn't know."
 keywords:
   - msct

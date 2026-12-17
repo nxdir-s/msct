@@ -1,6 +1,6 @@
 ---
 title: "Install msct"
-menuTitle: "Install"
+linkTitle: "Install"
 description: "How to build msct from source as an ad-hoc signed macOS app bundle, what the bundle holds, how to render its icon again, and what msct deliberately doesn't ship."
 keywords:
   - msct

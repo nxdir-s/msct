@@ -1,6 +1,6 @@
 ---
 title: "Test suites"
-menuTitle: "Test suites"
+linkTitle: "Test suites"
 description: "Every kind of test in msct and where it lives, the tests that need the game, a login session, Windows or a permission and when each one skips itself, and the five reader benchmarks."
 keywords:
   - msct

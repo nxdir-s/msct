@@ -1,6 +1,6 @@
 ---
 title: "Errors"
-menuTitle: "Errors"
+linkTitle: "Errors"
 description: "Every typed error in msct, shared and package-local, with its fields, what it means, who returns it, and what becomes of it on the card, in the log, or for the caller."
 keywords:
   - msct

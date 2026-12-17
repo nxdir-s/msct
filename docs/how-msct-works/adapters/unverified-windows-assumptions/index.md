@@ -1,6 +1,6 @@
 ---
 title: "Unverified Windows assumptions"
-menuTitle: "Unverified on Windows"
+linkTitle: "Unverified on Windows"
 description: "The assumptions msct's Windows code makes that nobody has checked on a Windows machine yet, from PrintWindow and hotkeys to OCR, the console, the lock, and the exe, and what will check each one."
 keywords:
   - msct

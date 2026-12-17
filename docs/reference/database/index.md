@@ -1,6 +1,6 @@
 ---
 title: "Database"
-menuTitle: "Database"
+linkTitle: "Database"
 description: "The SQLite database msct keeps in its data folder, documenting every table and column, the kv settings keys, schema migrations, connections, transactions, backups, and file locations."
 keywords:
   - msct

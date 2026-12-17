@@ -1,0 +1,9 @@
+{{- /* Relearn 9.6.0's layouts/partials/heading.html, which prints the page's
+   title as an H1. Every page under docs/ opens with its own H1, the same as
+   its title, so such a page prints nothing here. A page of the theme's own,
+   like the search page (under /_relearn, made by a content adapter, so it has
+   a file all the same), keeps the theme's H1. */}}
+{{- if or (not .File) (hasPrefix .Path "/_relearn") }}
+{{- $title := partial "title.gotmpl" (dict "page" .) }}
+<h1 id="{{ $title | plainify | anchorize }}">{{ $title }}</h1>
+{{- end -}}

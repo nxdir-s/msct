@@ -1,6 +1,6 @@
 ---
 title: "Architecture"
-menuTitle: "Architecture"
+linkTitle: "Architecture"
 description: "How msct is built as a hexagonal architecture: the ports, the core, and the adapters, the composition root in cmd/msct, a map of every subsystem, and how msct handles time and data."
 keywords:
   - msct

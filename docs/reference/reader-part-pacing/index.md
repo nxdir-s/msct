@@ -1,6 +1,6 @@
 ---
 title: "Reader part pacing"
-menuTitle: "Pacing"
+linkTitle: "Pacing"
 description: "How often msct runs each reader part of Screen during a look, when a part is skipped, the Rules fields that set each pace, and the tests and benchmarks that hold the paces."
 keywords:
   - msct

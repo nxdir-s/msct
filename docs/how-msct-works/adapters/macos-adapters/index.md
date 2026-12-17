@@ -1,6 +1,6 @@
 ---
 title: "macOS adapters"
-menuTitle: "macOS adapters"
+linkTitle: "macOS adapters"
 description: "How msct's five macOS adapters, quartz, screencapturekit, vision, appkit, and carbon, serve their ports: the system calls behind them, their files, threading, errors, and tests."
 keywords:
   - msct

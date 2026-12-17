@@ -1,6 +1,6 @@
 ---
 title: "NPZ to PNG converter"
-menuTitle: "npz2png"
+linkTitle: "npz2png"
 description: "The flags and behaviour of tools/npz2png, the msct tool that converts the uint8 arrays of a NumPy .npz file to lossless PNG files the Go build reads, without unpickling anything."
 keywords:
   - msct

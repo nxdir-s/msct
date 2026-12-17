@@ -1,6 +1,6 @@
 ---
 title: "Debug a wrong or missing reading"
-menuTitle: "Debug a reading"
+linkTitle: "Debug a reading"
 description: "A decision path for the day msct shows a wrong number or none: tell a window, reader, or tracker problem apart, and use the card, View capture, the log, and the tools to find it."
 keywords:
   - msct

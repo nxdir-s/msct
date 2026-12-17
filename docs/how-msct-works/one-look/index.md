@@ -1,6 +1,6 @@
 ---
 title: "One look"
-menuTitle: "One look"
+linkTitle: "One look"
 description: "What msct does between two ticks of its engine: how it finds and pictures the game's window, prepares the frame, runs the reader parts, contains a part that breaks, and reports problems."
 keywords:
   - msct

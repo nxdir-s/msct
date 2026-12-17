@@ -66,7 +66,7 @@ Every page except the repository `README.md` starts with front matter in exactly
 ```yaml
 ---
 title: "Add a setting"
-menuTitle: "Add a setting"
+linkTitle: "Add a setting"
 description: "One sentence of at least 150 characters that names msct and says what the reader gets from the page, written for someone choosing between pages."
 keywords:
   - msct
@@ -76,7 +76,7 @@ weight: 400
 ---
 ```
 
-- `title`, `menuTitle` and `description` are always double-quoted, and a `"` inside one is escaped as `\"`.
+- `title`, `linkTitle` and `description` are always double-quoted, and a `"` inside one is escaped as `\"`.
 - `title` is under 70 characters and equals the page's single H1.
 - `keywords` holds three to six single terms.
 - No other keys.
@@ -104,13 +104,15 @@ weight: 400
   - Definition lists are written `- **Term**: explanation.`
 - **Card messages.** Quote the card's messages verbatim, in double quotes.
 - **Fences.** Every fence has a language tag: `sh` for commands, `text` for output and trees, and `go`, `sql`, `json`, `yaml`, `xml`, `markdown` or `mermaid` for the rest. Put a command and its output in two separate fences. Diagrams are Mermaid.
-- **Alerts.** Use GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) sparingly, at the top level only. Never use template shortcodes such as `{{< >}}`.
+- **Alerts.** Use GitHub alerts (`> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) sparingly, at the top level only.
+- **No shortcodes.** The pages are also built into a Hugo site, and Hugo reads `{{` followed by `<` or `%` as a shortcode even inside a code span or a fence, which fails the build. Never write that pair of characters anywhere in a page.
 
 ## Links
 
 - Links are relative and always name a file (`../engine/index.md`, `../../reference/tools/_index.md`), never a directory.
-- Link text is the target page's title or menuTitle, or a heading's text when you link an anchor.
+- Link text is the target page's title or linkTitle, or a heading's text when you link an anchor.
 - Never use "here", "this page" or "click here" as link text.
+- A link to a file outside `docs/`, or to `docs/plan.md` or `docs/history.md`, stays a relative link in the page. On the site it becomes a link to the file on GitHub.
 - Link an anchor on another page only when its heading is meant to be stable. When you rename a heading, grep `docs/` and `README.md` for its old anchor, and fix every link to it.
 - When prose names where a fact lives, make it a link to the page that owns the fact. The style guide's "One fact, one page" table says who owns what.
 

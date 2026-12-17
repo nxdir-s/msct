@@ -1,6 +1,6 @@
 ---
 title: "Mesos"
-menuTitle: "Mesos"
+linkTitle: "Mesos"
 description: "How msct reads the mesos count off the game's screen with its bitmap-font readers, tells the money windows, and turns counts into mesos gained, a rate, and the net mesos."
 keywords:
   - msct

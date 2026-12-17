@@ -1,6 +1,6 @@
 ---
 title: "Pixel operations"
-menuTitle: "Pixel operations"
+linkTitle: "Pixel operations"
 description: "Every image operation in msct's internal/pixel package, file by file, with what it does, the OpenCV or numpy call it reproduces, and the reader in core/domain that calls it."
 keywords:
   - msct

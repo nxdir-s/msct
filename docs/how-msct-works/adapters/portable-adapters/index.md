@@ -1,6 +1,6 @@
 ---
 title: "Portable adapters"
-menuTitle: "Portable adapters"
+linkTitle: "Portable adapters"
 description: "How msct's plain Go adapters that run on every system work: the lockfile that keeps one copy running, the SQLite database, the replay and textfile adapters, and the api and watcher adapters."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Test strategy"
-menuTitle: "Test strategy"
+linkTitle: "Test strategy"
 description: "The ideas behind msct's tests: parity with OpenCV and with the reference program, why every run uses the race detector, and how captures of the game are kept private in tests and fixtures."
 keywords:
   - msct
@@ -29,7 +29,8 @@ Its scripts are of two kinds:
 - The `ref_*.py` scripts run the pinned checkout's test-scene generators and reader functions, and nothing else of it, with the network blocked by the system.
   They write the other synth scenes, `readers.json`, and the other three sessions.
 
-The `ref_*.py` scripts are the one exception to "nothing downloaded is executed".
+The `ref_*.py` scripts are one of the two exceptions to "nothing downloaded is executed", and the only one in the tests.
+The other, Hugo and its theme for the documentation site, is in [Contributor limits](../../contributor-limits/index.md).
 [tools/parity/README.md](../../../../tools/parity/README.md) says exactly how the exception is kept: the pinned commit, the modules imported, the sandbox command, and the versions.
 
 A scene made with the reference carries two answers: `expect`, what must come out, and `answer`, what the reference's reader said.

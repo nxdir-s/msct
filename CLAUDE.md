@@ -33,6 +33,10 @@ drops every macOS adapter from the build. `GOOS=darwin` restores the native buil
 - All of the checks: `task check` (from Phase 17).
 - Windows exe: `task exe` (from Phase 24; builds `build/msct.exe`, amd64, with the icon,
   version and manifest embedded by the in-repo `tools/winres`). Windows icon: `task ico`.
+- Docs site: `task docs` (serves the Hugo site in `site/` from `docs/`, with live reload)
+  and `task docs:build` (builds it into `site/public/`, git-ignored). They need Hugo
+  0.172.3 or later; `.github/workflows/docs.yml` deploys the site to GitHub Pages on a push
+  to `main`. Neither is part of `task check`.
 
 A phase is done when build, vet, test, `task fmt`, `task arch`, the Linux vet, the Windows
 build and vet (amd64 and arm64) and the amd64 tests all pass. Until `task check` exists:
@@ -173,3 +177,7 @@ Flow: inbound adapter → domain → secondary port. Nothing sits between the do
   its app, installer, updater or anything that shares or uploads. The Windows resources
   (icon, version, manifest) are written by the in-repo `tools/winres`; no downloaded resource
   tool is run.
+- A second exception the owner allowed, for the documentation site only: Hugo and the
+  Relearn theme, pinned in `site/go.mod` and `site/go.sum`, which Hugo fetches as a module
+  and runs as templates when it builds `site/`. Nothing else downloaded is run, and nothing
+  from the site goes into the program.

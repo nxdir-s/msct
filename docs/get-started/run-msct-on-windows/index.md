@@ -1,6 +1,6 @@
 ---
 title: "Run msct on Windows"
-menuTitle: "Run on Windows"
+linkTitle: "Run on Windows"
 description: "How to run msct on Windows 10 or later from a clone with Go 1.27: run the doctor first, then msct itself, and start the msct.exe built on a Mac, which is still untested."
 keywords:
   - msct

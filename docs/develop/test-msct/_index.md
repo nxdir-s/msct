@@ -1,6 +1,6 @@
 ---
 title: "Test msct"
-menuTitle: "Test msct"
+linkTitle: "Test msct"
 description: "What msct's tests are, where they live, what data they read, and which of them touch the real machine, with how to run them, add test data, and update the embedded star table."
 keywords:
   - msct

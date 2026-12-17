@@ -1,6 +1,6 @@
 ---
 title: "How msct works"
-menuTitle: "How msct works"
+linkTitle: "How msct works"
 description: "How each part of msct works and why: the hexagonal architecture, the threading model, one look at the game, every reader and tracker, the engine, the overlay, and the adapters."
 keywords:
   - msct

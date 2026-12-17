@@ -1,6 +1,6 @@
 ---
 title: "Session replay tool"
-menuTitle: "replay"
+linkTitle: "replay"
 description: "The flags, output, and behaviour of tools/replay, the msct tool that runs a folder of captured or drawn frames through the whole program, deterministically, without the game or a permission."
 keywords:
   - msct

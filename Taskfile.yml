@@ -96,6 +96,36 @@ tasks:
       - task: vet:windows
       - task: test:amd64
 
+  # The documentation site: Hugo builds site/, which takes its pages from
+  # docs/ and the Relearn theme pinned in site/go.mod
+  # (docs/develop/preview-documentation-site/index.md). Neither task is part
+  # of check, as the first build fetches the theme. site/hugo.toml needs Hugo
+  # 0.172.3 or later, which the second precondition checks with a clearer
+  # message than Hugo's own.
+  docs:
+    desc: Serve the documentation site with live reload at http://localhost:1313/msct/ (needs Hugo 0.172.3 or later, brew install hugo)
+    preconditions:
+      - sh: command -v hugo
+        msg: 'hugo is missing: brew install hugo'
+      - sh: |
+          v="$(hugo version | sed -nE 's/^hugo v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
+          [ -n "$v" ] && echo "$v" | awk -F. '{ exit !($1 > 0 || $2 > 172 || ($2 == 172 && $3 >= 3)) }'
+        msg: 'hugo is older than 0.172.3: brew upgrade hugo'
+    cmds:
+      - hugo server --source site
+
+  docs:build:
+    desc: Build the documentation site into site/public, as GitHub Pages gets it (needs Hugo 0.172.3 or later, brew install hugo)
+    preconditions:
+      - sh: command -v hugo
+        msg: 'hugo is missing: brew install hugo'
+      - sh: |
+          v="$(hugo version | sed -nE 's/^hugo v([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
+          [ -n "$v" ] && echo "$v" | awk -F. '{ exit !($1 > 0 || $2 > 172 || ($2 == 172 && $3 >= 3)) }'
+        msg: 'hugo is older than 0.172.3: brew upgrade hugo'
+    cmds:
+      - hugo --source site --minify
+
   # packaging/icon/AppIcon.icns from the two SVGs beside it: msct-small.svg
   # for 16, 16@2x and 32 px, msct.svg for the rest. The .icns is checked in,
   # so `task app` needs neither tool. The iconset is scratch work in build/.

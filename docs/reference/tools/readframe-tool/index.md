@@ -1,6 +1,6 @@
 ---
 title: "Single-frame reader tool"
-menuTitle: "readframe"
+linkTitle: "readframe"
 description: "The flags and JSON output of tools/readframe, the msct tool that runs every reader on one picture or more, without the game or a permission, and can draw debug pictures of what it read."
 keywords:
   - msct

@@ -27,7 +27,8 @@ On Windows, where msct is still untested, follow [Run msct on Windows](docs/get-
 
 ## Documentation
 
-The documentation has six sections:
+The documentation is published as a site at <https://nxdir-s.github.io/msct/>, built from the pages under `docs/`.
+It has six sections:
 
 | Section | What you get from it |
 |---|---|

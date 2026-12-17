@@ -1,6 +1,6 @@
 ---
 title: "Farming log"
-menuTitle: "Farming log"
+linkTitle: "Farming log"
 description: "How msct keeps its farming log of one line per day, map, level, class and party size: how Journal times stretches and writes lines, the commands that change the log, NoJournal, and Logbook."
 keywords:
   - msct

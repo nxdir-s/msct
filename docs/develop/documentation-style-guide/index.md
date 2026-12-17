@@ -1,6 +1,6 @@
 ---
 title: "Documentation style guide"
-menuTitle: "Style guide"
+linkTitle: "Style guide"
 description: "The rules for writing msct's documentation: topic types, page layout, front matter, GitHub-native markup, voice, formatting, links, and the source files behind each page."
 keywords:
   - msct
@@ -150,7 +150,7 @@ Every page under `docs/`, section landings included, starts with front matter in
 ```yaml
 ---
 title: "Database"
-menuTitle: "Database"
+linkTitle: "Database"
 description: "The SQLite database msct keeps in its data folder, documenting every table and column, the kv settings keys, schema migrations, backups, and file locations."
 keywords:
   - msct
@@ -160,13 +160,13 @@ weight: 100
 ---
 ```
 
-- The keys are `title`, `menuTitle`, `description`, `keywords`, and `weight`, in that order, and no others.
+- The keys are `title`, `linkTitle`, `description`, `keywords`, and `weight`, in that order, and no others.
   There's no `aliases` key.
-- `title`, `menuTitle`, and `description` are always in double quotes.
+- `title`, `linkTitle`, and `description` are always in double quotes.
   Escape a `"` inside one as `\"`.
 - `title` is under 70 characters and is the same text as the page's single H1.
 - `description` is one sentence of at least 150 characters that names msct and says what the page gives the reader.
-- `menuTitle` is a short label for the sidebar.
+- `linkTitle` is a short label for the sidebar.
 - `keywords` are three to six single terms.
 - `weight` orders the page among its siblings, as [Layout](#layout) describes.
 
@@ -176,7 +176,10 @@ weight: 100
 
 ## GitHub-native markup
 
-The pages are read on GitHub, so they use GitHub's Markdown.
+The pages are read in two places: on GitHub, and on the documentation site, which Hugo builds from the same files.
+So they stay GitHub Markdown, and GitHub alerts and Mermaid fences render in both places.
+[Preview the documentation site](../preview-documentation-site/index.md) says how to build the site on your Mac.
+
 Write a note, a tip, or a warning as a GitHub alert:
 
 ```markdown
@@ -194,8 +197,10 @@ There are five kinds of alert:
 
 Use alerts sparingly, and only at the top level, never inside a list or a table.
 
-- Don't use template shortcodes, `{{< >}}` or `{{% %}}`.
-  GitHub shows them as raw text.
+- Don't use template shortcodes.
+  GitHub shows them as raw text, and Hugo reads a `{{` followed by `<` or `%` as a shortcode.
+  It does so even inside a code span or a fence, and the site's build fails.
+  So that pair of characters must never appear in a page, not even in code.
 - Draw diagrams in Mermaid, in a `mermaid` fence.
   They stay text, show in a diff, and are drawn where the page is read.
 - Put a command and its output in two separate fences.
@@ -257,13 +262,16 @@ darwin
 
 - Use relative links that always name a file, `…/index.md` or `…/_index.md`, never a directory.
   GitHub doesn't open `_index.md` for a link to a directory.
-- Use the target page's title or menuTitle as the link text, in any case.
+- Use the target page's title or linkTitle as the link text, in any case.
   A leading "the" is allowed.
 - For a link to a heading, use the heading's text as the link text.
 - Never use "here", "this page", or "click here" as link text.
 - An anchor is the GitHub slug of its heading, so `## Before you begin` becomes `#before-you-begin`.
 - Link to a heading on another page only when that heading is meant to stay stable.
   Otherwise, link to the page.
+- A link to a file outside `docs/`, or to `docs/plan.md` or `docs/history.md`, stays a relative link in the page.
+  On the documentation site, it becomes a link to that file on GitHub, under `https://github.com/nxdir-s/msct/blob/main/`.
+  `docs/plan.md` and `docs/history.md` aren't published on the site.
 
 A link from this page to the database reference reads `[Database](../../reference/database/index.md)`.
 
@@ -318,10 +326,11 @@ The following table names the page that owns each shared fact.
 
 Check each item by hand before you finish a page:
 
-- The front matter has the five keys in order, with `title`, `menuTitle`, and `description` in double quotes.
+- The front matter has the five keys in order, with `title`, `linkTitle`, and `description` in double quotes.
 - `title` is the same text as the page's single H1.
 - The page follows the rules of its topic type.
 - Every fence has a language tag.
+- Nowhere, not even in code, does a `{{` stand right before a `<` or a `%`.
 - Every link names a file, and its link text is the target's title.
 - `## Source files` is present where it's required, and every path in it exists.
 - The page is listed in its parent's `_index.md`.
@@ -335,3 +344,4 @@ Check each item by hand before you finish a page:
 
 - `CLAUDE.md`
 - `docs/plan.md`
+- `site/layouts/_markup/render-link.html`: the links to GitHub on the documentation site

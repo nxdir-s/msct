@@ -1,6 +1,6 @@
 ---
 title: "Start your first session"
-menuTitle: "Start a session"
+linkTitle: "Start a session"
 description: "How to start MapleStory Classic and msct together, which parts of the game screen to keep in view, and how to start your first msct session counting EXP and mesos."
 keywords:
   - msct

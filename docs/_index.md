@@ -1,6 +1,6 @@
 ---
 title: "msct documentation"
-menuTitle: "msct"
+linkTitle: "msct"
 description: "The documentation of msct, the always-on-top MapleStory Classic overlay for macOS and Windows: how to install and use it, how it works, how to develop it, reference pages, and fixes."
 keywords:
   - msct
@@ -79,6 +79,7 @@ Read [Code conventions](develop/conventions/index.md) before the first line of c
 | look up a flag, an environment variable or a field of the headless line | [Development tools](reference/tools/_index.md), [Configuration](reference/configuration/index.md), [Headless output](reference/headless-output/index.md) |
 | bring msct to another platform | [Adapters](how-msct-works/adapters/_index.md), [Add a port and an adapter](develop/extend-msct/add-port-and-adapter/index.md) |
 | know how msct counts, as a user would be told | [Counting rules](use/counting-rules/index.md) |
+| see how a page looks on the documentation site | [Preview the documentation site](develop/preview-documentation-site/index.md) |
 
 ## Keeping these pages true
 

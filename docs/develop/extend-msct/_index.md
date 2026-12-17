@@ -1,6 +1,6 @@
 ---
 title: "Extend msct"
-menuTitle: "Extend msct"
+linkTitle: "Extend msct"
 description: "Recipes for the common changes to msct, each from the first file to the last check: a new value, reader part, command, setting, port and adapter, migration, pixel operation, or tunable."
 keywords:
   - msct

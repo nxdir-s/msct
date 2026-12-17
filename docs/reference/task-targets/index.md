@@ -1,6 +1,6 @@
 ---
 title: "Task targets"
-menuTitle: "Task targets"
+linkTitle: "Task targets"
 description: "Every Task target in msct's Taskfile.yml, the command each one runs and what it builds or checks, together with the done check that every change to msct must pass before it's finished."
 keywords:
   - msct
@@ -33,12 +33,14 @@ Every `go` command runs with `GOOS=darwin`, which `Taskfile.yml` does for you.
 | `task build:windows` | `GOOS=windows GOARCH=amd64 go build ./...` | The Windows side, built |
 | `task vet:windows` | `GOOS=windows go vet ./...`, for amd64 and arm64 | The Windows side, vetted |
 | `task test:amd64` | `GOOS=darwin GOARCH=amd64 go test -count=1 ./...`, under Rosetta | The tests as amd64 |
-| `task check` | All of the tasks in this table but `run`, `app`, `icon`, `exe` and `ico` | The done check: also the Linux and Windows cross vets and the amd64 tests |
+| `task check` | All of the tasks in this table but `run`, `app`, `icon`, `exe`, `ico`, `docs` and `docs:build` | The done check: also the Linux and Windows cross vets and the amd64 tests |
 | `task run` | `GOOS=darwin go run ./cmd/msct` | Start msct |
 | `task app` | Builds `build/msct.app`, signed ad hoc (`task app VERSION=1.2.3` sets the version) | The app bundle |
 | `task icon` | Renders `packaging/icon/AppIcon.icns` from the SVGs beside it | The app icon; needs `rsvg-convert` |
 | `task exe` | Builds `build/msct.exe` for Windows on amd64, with no console window, the icon, the version (`task exe VERSION=1.2.3`) and the manifest, and checks them in the exe | Its resources are written by `tools/winres` |
 | `task ico` | Renders `packaging/icon/msct.ico`, the Windows icon, from the same SVGs | Needs `rsvg-convert` |
+| `task docs` | `hugo server --source site`, with live reload | Preview the documentation site at `http://localhost:1313/msct/`; needs Hugo 0.172.3 or later, refer to [Preview the documentation site](../../develop/preview-documentation-site/index.md) |
+| `task docs:build` | `hugo --source site --minify`, into `site/public/` (git-ignored) | Build the documentation site; fails on a broken link between pages; needs Hugo 0.172.3 or later |
 
 ## Done check
 
@@ -75,4 +77,5 @@ What's skipped where, and why, is in [Test suites](../test-suites/index.md).
 
 - `Taskfile.yml`
 - `tools/arch.sh`
+- `site/hugo.toml`: the site that `task docs` and `task docs:build` build
 - `go.mod`

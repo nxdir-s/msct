@@ -1,6 +1,6 @@
 ---
 title: "Use msct"
-menuTitle: "Use msct"
+linkTitle: "Use msct"
 description: "How to use the msct overlay while you play MapleStory Classic: the card and its panels, how msct counts EXP and mesos, every setting, the hotkeys, and click-through."
 keywords:
   - msct

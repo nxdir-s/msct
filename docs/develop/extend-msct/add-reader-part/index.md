@@ -1,6 +1,6 @@
 ---
 title: "Add a reader part"
-menuTitle: "Add a reader part"
+linkTitle: "Add a reader part"
 description: "How to make msct read something new off the game's picture: a new part of the look with its own pace and guard, a tracker that counts from it, a log column, the wiring, and the tools."
 keywords:
   - msct

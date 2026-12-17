@@ -1,6 +1,6 @@
 ---
 title: "Platform pairs and shims"
-menuTitle: "Platform pairs"
+linkTitle: "Platform pairs"
 description: "How msct keeps its platform code buildable everywhere: the macOS and Windows platform pairs and their build tags, the shim each macOS adapter owns, and why the Linux vet has to pass."
 keywords:
   - msct
