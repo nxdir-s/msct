@@ -50,5 +50,5 @@
 // Levels and ClientArea hold none. Board is the one object both sides touch: the engine publishes
 // through an atomic pointer and any goroutine reads. Logbook, Settings and
 // Desktop hold only a port and may be called from the UI thread. See
-// docs/architecture.md.
+// docs/how-msct-works/threading-model/index.md.
 package domain

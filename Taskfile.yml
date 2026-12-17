@@ -50,7 +50,7 @@ tasks:
       - '{{.GO}} run ./cmd/msct'
 
   arch:
-    desc: Check the dependency rule of docs/architecture.md, for macOS and Windows
+    desc: Check the dependency rule of docs/reference/dependency-rule/index.md, for macOS and Windows
     silent: true
     cmds:
       - sh tools/arch.sh
@@ -184,7 +184,8 @@ tasks:
 
   # msct.app in build/: the binary, packaging/Info.plist with the version, the
   # icon from packaging/icon, and an ad-hoc signature (codesign -s -), which needs no certificate and no
-  # keychain. Nothing is installed anywhere; README.md says how to use it, and
+  # keychain. Nothing is installed anywhere; docs/get-started/install-msct/index.md
+  # says how to use it, and docs/get-started/grant-screen-recording/index.md
   # what a rebuild does to the Screen Recording grant.
   app:
     desc: Build build/msct.app, signed ad hoc (task app VERSION=1.2.3 sets the version)

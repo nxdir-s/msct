@@ -92,7 +92,8 @@ func TestReplayOfTwoMapsGivesTheHandWorkedLog(t *testing.T) {
 	// The answers were recorded on arm64. Their fingerprints cover every
 	// pixel, so where floating-point rounding differs (amd64) a picture can
 	// differ in one grey level and miss: the textfile limit of
-	// docs/subsystems/adapters.md. The log below holds on every CPU.
+	// docs/how-msct-works/adapters/portable-adapters/index.md. The log below
+	// holds on every CPU.
 	if runtime.GOARCH == "arm64" {
 		assert.Zero(t, got.result.Text.Missed)
 		assert.Zero(t, got.result.Text.Added)

@@ -49,8 +49,11 @@ GOOS=darwin GOARCH=amd64 go test -count=1 ./...
 
 Hexagonal architecture. There is **no `core/service` layer** (a domain object holds the
 secondary ports it needs), and `pixel` lives at `internal/pixel`, outside the core. The
-full picture, the dependency rule and the threading model are in `docs/architecture.md`; the plan with every phase is `docs/plan.md`.
-The index of every other page (guides, subsystems, how-to, reference) is `docs/README.md`.
+full picture is in `docs/how-msct-works/architecture/index.md`, the dependency rule in
+`docs/reference/dependency-rule/index.md` and the threading model in
+`docs/how-msct-works/threading-model/index.md`; the plan with every phase is `docs/plan.md`.
+The index of every other page (get started, use, how msct works, develop, reference,
+troubleshoot) is `docs/_index.md`.
 
 - `internal/ports`: every interface. `primary.go` (API, Watcher, Mailbox), `secondary.go`
   (Windows, Capture, TextRecognizer, Database, DatabaseTx, OverlayWindow, Clipboard, Opener,

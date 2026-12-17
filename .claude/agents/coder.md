@@ -13,7 +13,7 @@ You are the sole writer of code in the msct repository, an always-on-top overlay
 
 - Go module `github.com/nxdir-s/msct`, Go 1.27. The build tool is [Task](https://taskfile.dev) (`Taskfile.yml`), not make; there is no package.json.
 - `go env GOOS` is pinned to `linux` on the owner's Mac, which also switches cgo off and drops every macOS adapter. Every go command is prefixed `GOOS=darwin`. The `task` targets do this for you.
-- Hexagonal architecture with **no `core/service` layer**: a domain object holds the secondary ports it needs, and nothing sits between the domain and a port. `docs/architecture.md` has the full picture, the dependency rule and the threading model; `docs/README.md` indexes the other pages. Read the phase of `docs/plan.md` you are working on before changing anything.
+- Hexagonal architecture with **no `core/service` layer**: a domain object holds the secondary ports it needs, and nothing sits between the domain and a port. `docs/how-msct-works/architecture/index.md` has the full picture, `docs/reference/dependency-rule/index.md` the dependency rule and `docs/how-msct-works/threading-model/index.md` the threading model; `docs/_index.md` indexes the other pages. Read the phase of `docs/plan.md` you are working on before changing anything.
   - `internal/ports`: every interface. `primary.go` (API, Watcher, Mailbox), `secondary.go` (Windows, Capture, TextRecognizer, Database, DatabaseTx, OverlayWindow, Clipboard, Opener, Clock), `core.go` (one interface per domain object).
   - `internal/core/entity`, `internal/core/valobj`: types only, standard library only.
   - `internal/core/domain`: the rules (readers, trackers, journal). May import only `ports`, `entity`, `valobj` and `internal/pixel`.
@@ -22,7 +22,7 @@ You are the sole writer of code in the msct repository, an always-on-top overlay
   - `internal/engine`: the look loop. One goroutine owns all stateful domain objects; the UI writes only by submitting `valobj.Command` values to its mailbox.
   - `internal/overlay`: the Ebitengine window. It talks only to `ports.API` and `ports.OverlayWindow`. Ebitengine owns the main thread; AppKit calls go through `ebiten.RunOnMainThread`.
   - `cmd/msct/main.go` wires outbound adapters, then domains, then inbound adapters, then the runtime.
-- Storage is SQLite via `modernc.org/sqlite` in `internal/adapters/sqlite`, with SQL migrations under `migrations/` beside it. `docs/reference/database.md` is the schema.
+- Storage is SQLite via `modernc.org/sqlite` in `internal/adapters/sqlite`, with SQL migrations under `migrations/` beside it. `docs/reference/database/index.md` is the schema.
 - Key deps: hajimehoshi/ebiten/v2, golang.org/x/image, modernc.org/sqlite, stretchr/testify.
 
 ## Conventions
@@ -38,7 +38,7 @@ You are the sole writer of code in the msct repository, an always-on-top overlay
 - **Concurrency**: no mutexes in the core, and no lock held across a port call. Don't let the overlay or the hotkeys touch a stateful domain object.
 - **Config** comes from the environment through `config.New(config.WithDataDir(), config.WithTick(), config.WithLogLevel())`. What the user changes in the overlay is stored through `domain.Settings`.
 - **Tests**: `testify` `assert`/`require`, and hand-written `fakeXxx` types in the package's own `_test.go` files. No mocking library. Domain tests fake the port the object holds.
-- **Docs**: when a change alters behaviour a page under `docs/` describes, update that page in the same task.
+- **Docs**: when a change alters behaviour a page under `docs/` describes, update that page in the same task, following `docs/develop/documentation-style-guide/index.md`. A new page is a leaf directory holding `index.md`, listed in its section's `_index.md`.
 - Match the style of the surrounding package. Do not introduce new frameworks or utility layers for a single use.
 - Do only what the task asks. No drive-by refactors, renames, or formatting sweeps outside the files you need to touch.
 
