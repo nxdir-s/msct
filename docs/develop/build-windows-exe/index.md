@@ -1,6 +1,6 @@
 ---
 title: "Build the Windows exe"
-menuTitle: "Build the Windows exe"
+linkTitle: "Build the Windows exe"
 description: "How to build msct.exe for Windows on the Mac with task exe: what goes into the exe, how tools/winres embeds and checks its icon, version and manifest, and when to render the icon again."
 keywords:
   - msct

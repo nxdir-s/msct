@@ -1,6 +1,6 @@
 ---
 title: "Windows resource tool"
-menuTitle: "winres"
+linkTitle: "winres"
 description: "The modes, flags, and output of tools/winres, msct's own tool that writes the icon, version, and manifest of msct.exe into a .ico or a .syso and checks them in a linked exe."
 keywords:
   - msct

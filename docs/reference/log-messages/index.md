@@ -1,6 +1,6 @@
 ---
 title: "Log messages"
-menuTitle: "Log messages"
+linkTitle: "Log messages"
 description: "The messages msct writes to its program log, with their level, the package that writes them, their attributes, and what each tells you, from the engine's look errors to debug lines."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Inspect a copy of the database"
-menuTitle: "Inspect the database"
+linkTitle: "Inspect the database"
 description: "How to look at msct's SQLite database by hand, safely: copy a backup or an open database read-only, then query the schema version, the stored settings, the log, and the aliases."
 keywords:
   - msct

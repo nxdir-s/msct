@@ -1,6 +1,6 @@
 ---
 title: "Hotkeys and click-through"
-menuTitle: "Hotkeys"
+linkTitle: "Hotkeys"
 description: "The default msct hotkeys and what each does, when the hotkeys are registered and held off, how keys from an earlier msct move, and the rules that keep click-through safe."
 keywords:
   - msct

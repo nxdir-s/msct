@@ -1,6 +1,6 @@
 ---
 title: "Troubleshoot"
-menuTitle: "Troubleshoot"
+linkTitle: "Troubleshoot"
 description: "How to find and fix problems with msct: what each message on the card means, a wrong or missing reading, hotkeys that do nothing, a badly docked card, and a look at the database."
 keywords:
   - msct

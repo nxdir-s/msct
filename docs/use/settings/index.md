@@ -1,6 +1,6 @@
 ---
 title: "Overlay settings"
-menuTitle: "Settings"
+linkTitle: "Settings"
 description: "Every setting in msct's Settings panel and what it does, how the game's window is found, and the few things msct deliberately keeps out of Settings, such as the tick."
 keywords:
   - msct

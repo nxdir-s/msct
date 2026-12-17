@@ -1,6 +1,6 @@
 ---
 title: "Configuration"
-menuTitle: "Configuration"
+linkTitle: "Configuration"
 description: "The environment variables msct reads at start, with their defaults, valid values, and errors, plus the variables only tests read and what in msct is not configuration at all."
 keywords:
   - msct

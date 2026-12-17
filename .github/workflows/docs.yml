@@ -1,0 +1,76 @@
+# The documentation site: Hugo builds site/, which takes its pages from docs/
+# and the Relearn theme pinned in site/go.mod, and the result is deployed to
+# GitHub Pages. A broken link between the pages fails the build, so nothing
+# is deployed.
+#
+# Runs on a push to main that changes docs/, site/ or this file, and by hand
+# (Actions > docs > Run workflow). Installed on the runner: Go, from
+# site/go.mod, which Hugo needs to fetch the theme, and Hugo itself, as the
+# release's .deb, checked against the SHA-256 below before it is installed.
+# Pages must be set to deploy from GitHub Actions (Settings > Pages > Source).
+name: docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - 'site/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a running one is let finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      HUGO_VERSION: 0.172.3
+      # From hugo_0.172.3_checksums.txt on the release.
+      HUGO_SHA256: e11b3a4433f2812d7fbdb6f7ea87ab2cec47f76a06493b480a32f7201775c131
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: site/go.mod
+          cache-dependency-path: site/go.sum
+
+      - name: hugo
+        run: |
+          deb="hugo_${HUGO_VERSION}_linux-amd64.deb"
+          curl -fsSL -o "${RUNNER_TEMP}/${deb}" \
+            "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/${deb}"
+          echo "${HUGO_SHA256}  ${RUNNER_TEMP}/${deb}" | sha256sum -c -
+          sudo dpkg -i "${RUNNER_TEMP}/${deb}"
+          hugo version
+
+      - id: pages
+        uses: actions/configure-pages@v6
+
+      - name: build
+        run: hugo --source site --minify --baseURL "${{ steps.pages.outputs.base_url }}/"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

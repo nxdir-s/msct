@@ -1,6 +1,6 @@
 ---
 title: "Run the tests"
-menuTitle: "Run the tests"
+linkTitle: "Run the tests"
 description: "How to run msct's Go tests: the whole suite with the race detector, one package or one test, a short run, the amd64 run under Rosetta, and the tests that run only on Windows."
 keywords:
   - msct

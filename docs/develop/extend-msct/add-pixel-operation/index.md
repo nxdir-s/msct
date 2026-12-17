@@ -1,6 +1,6 @@
 ---
 title: "Add a pixel operation"
-menuTitle: "Add a pixel operation"
+linkTitle: "Add a pixel operation"
 description: "How to add an image operation to msct's internal/pixel package: copy the exact OpenCV or numpy call, write golden cases with tools/parity, test against them, and keep the dependency rule."
 keywords:
   - msct

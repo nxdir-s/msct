@@ -1,6 +1,6 @@
 ---
 title: "EXP line"
-menuTitle: "EXP line"
+linkTitle: "EXP line"
 description: "How msct finds, reads, and checks the EXP line on the game's status bar, and how its EXP tracker turns a stream of readings into EXP gained, level-ups, deaths, and rates."
 keywords:
   - msct

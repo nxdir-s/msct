@@ -1,6 +1,6 @@
 ---
 title: "Adapters"
-menuTitle: "Adapters"
+linkTitle: "Adapters"
 description: "How msct's adapters connect the domain to macOS, Windows, and plain Go: every package under internal/adapters, platform pairs and shims, the owner's Mac measurements, and msct on Windows."
 keywords:
   - msct

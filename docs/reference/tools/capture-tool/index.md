@@ -1,6 +1,6 @@
 ---
 title: "Frame capture tool"
-menuTitle: "capture"
+linkTitle: "capture"
 description: "The flags, file names, and behaviour of tools/capture, the msct tool that harvests PNG frames of the game's window on macOS and of its client area on Windows, for replays and fixtures."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Tunables"
-menuTitle: "Tunables"
+linkTitle: "Tunables"
 description: "Every threshold msct's readers and trackers decide by, grouped as the fields of domain.Rules, with the values most likely to be touched and the constants that live outside it."
 keywords:
   - msct

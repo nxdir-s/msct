@@ -1,6 +1,6 @@
 ---
 title: "Get started"
-menuTitle: "Get started"
+linkTitle: "Get started"
 description: "First steps with msct, the MapleStory Classic overlay: build and install it, grant the Screen Recording permission on macOS, start your first session, and run msct on Windows."
 keywords:
   - msct

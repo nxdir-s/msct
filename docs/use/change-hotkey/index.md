@@ -1,6 +1,6 @@
 ---
 title: "Change a hotkey"
-menuTitle: "Change a hotkey"
+linkTitle: "Change a hotkey"
 description: "How to give an msct action a different hotkey, turn one action's key off, or switch every msct hotkey off from the Keys panel under Settings, and what a taken key means."
 keywords:
   - msct

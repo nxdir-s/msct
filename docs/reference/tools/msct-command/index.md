@@ -1,6 +1,6 @@
 ---
 title: "msct command-line options"
-menuTitle: "msct"
+linkTitle: "msct"
 description: "The command-line options of the msct program itself: its three flags, where its output and log go, its exit codes, how a headless run behaves, and how msct.exe prints on Windows."
 keywords:
   - msct

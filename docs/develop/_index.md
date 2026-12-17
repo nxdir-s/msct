@@ -1,6 +1,6 @@
 ---
 title: "Develop msct"
-menuTitle: "Develop msct"
+linkTitle: "Develop msct"
 description: "How to work in the msct repository: set up a Mac to build it, make a first verified change, follow the limits and code conventions, build the Windows exe, test, and extend msct."
 keywords:
   - msct
@@ -25,3 +25,4 @@ They go from a fresh clone to a change that has passed every check, then cover t
 | [Documentation style guide](documentation-style-guide/index.md) | The rules for writing these pages: topic types, front matter, markup, voice, links, and source files |
 | [Test msct](test-msct/_index.md) | What the tests are, how to run them, and how to add test data |
 | [Extend msct](extend-msct/_index.md) | Recipes for the common changes, each from the first file to the last check |
+| [Preview the documentation site](preview-documentation-site/index.md) | How to preview and build the Hugo site from `docs/`, how it's deployed to GitHub Pages, and how to update the Relearn pin |

@@ -1,6 +1,6 @@
 ---
 title: "Add a setting"
-menuTitle: "Add a setting"
+linkTitle: "Add a setting"
 description: "How to add a setting that the msct user chooses in the overlay and that msct keeps across launches, from the stored key and its default to the engine side, the widget, the tests, and the tools."
 keywords:
   - msct

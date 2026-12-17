@@ -1,6 +1,6 @@
 ---
 title: "Overlay screenshot tool"
-menuTitle: "shot"
+linkTitle: "shot"
 description: "The flags and behaviour of tools/shot, the msct tool that runs the real overlay over a scripted engine and writes a PNG of every view of the card and panels, without the game."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Test data"
-menuTitle: "Test data"
+linkTitle: "Test data"
 description: "The folders of msct's testdata tree, what each holds, who writes it and which tests read it, the README of each folder, and the six drawn replay sessions with what each replay ends with."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Windows adapters"
-menuTitle: "Windows adapters"
+linkTitle: "Windows adapters"
 description: "How msct's four Windows adapters, win32, gdi, winocr, and winhotkey, serve their ports in pure Go: the system calls behind them, their files, threading, errors, tests, and what's unverified."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Measurements on the owner's Mac"
-menuTitle: "Mac measurements"
+linkTitle: "Mac measurements"
 description: "The figures msct's macOS adapters were built on, measured once with tools/doctor on the owner's Mac: the game window, its layer and title bar, the capture, the overlay's idle cost, and Vision."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Dependency rule"
-menuTitle: "Dependency rule"
+linkTitle: "Dependency rule"
 description: "The dependency rule of msct's hexagonal architecture: what each package may import, the five checks that task arch and tools/arch.sh run over go list, and how a violation is reported."
 keywords:
   - msct

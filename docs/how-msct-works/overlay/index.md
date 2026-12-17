@@ -1,6 +1,6 @@
 ---
 title: "Overlay"
-menuTitle: "Overlay"
+linkTitle: "Overlay"
 description: "How msct's overlay window works: its boundary at two ports, the layers from a Snapshot to the card, the widget kit, layout, the card, panels, pill, settings, hotkeys, idling, and threads."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Set up your development environment"
-menuTitle: "Set up"
+linkTitle: "Set up"
 description: "How to set up a Mac to build msct from a fresh clone: the tools to install, why every go command carries the GOOS=darwin prefix, and a first run with a drawn session and with the game."
 keywords:
   - msct
@@ -26,6 +26,7 @@ It covers what to install, the one trap in the Go commands, and a first run with
 | The Xcode command line tools (`xcode-select --install`) | cgo: every macOS adapter compiles a small Objective-C shim |
 | [Task](https://taskfile.dev) (`brew install go-task`) | The build tool; there is no Makefile |
 | `rsvg-convert` (`brew install librsvg`) | Only for `task icon` and `task ico` |
+| [Hugo](https://gohugo.io) 0.172.3 or later (`brew install hugo`) | Only for `task docs` and `task docs:build`, which build the documentation site |
 
 The game isn't needed to build, to test, or to replay a drawn session.
 It's needed for `task run`, `msct -headless`, `tools/doctor`, and `tools/capture`.

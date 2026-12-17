@@ -1,6 +1,6 @@
 ---
 title: "Session"
-menuTitle: "Session"
+linkTitle: "Session"
 description: "How msct's Session turns readings into the numbers on the card: its states, the idle pause, the map rules, the character check, a typed level, and the snapshot it builds."
 keywords:
   - msct

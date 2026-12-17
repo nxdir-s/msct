@@ -1,6 +1,6 @@
 ---
 title: "Ports"
-menuTitle: "Ports"
+linkTitle: "Ports"
 description: "Every interface in msct's internal/ports package, primary, secondary, and core, with its methods, its errors, who implements it, who calls it, and on which goroutine."
 keywords:
   - msct

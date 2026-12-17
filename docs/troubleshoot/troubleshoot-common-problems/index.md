@@ -1,6 +1,6 @@
 ---
 title: "Troubleshoot common problems"
-menuTitle: "Common problems"
+linkTitle: "Common problems"
 description: "What each message on msct's card means, why msct declines to read, and how to fix common problems with the game window, permission, EXP, mesos, maps, party, and hotkeys."
 keywords:
   - msct

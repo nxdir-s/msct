@@ -1,0 +1,40 @@
+# The documentation site: Hugo with the Relearn theme, built from the pages
+# under ../docs, and published on GitHub Pages by .github/workflows/docs.yml.
+# docs/develop/preview-documentation-site/index.md says how to preview it.
+#
+# The workflow passes the Pages URL with --baseURL; this one is for a local
+# build and for `task docs`.
+baseURL = "https://nxdir-s.github.io/msct/"
+title = "msct"
+disableKinds = ["taxonomy", "term"]
+
+# GitHub's heading IDs, so a #fragment works on GitHub and on the site alike.
+[markup.goldmark.parser]
+  autoHeadingIDType = "github"
+
+[module]
+  [module.hugoVersion]
+    min = "0.172.3"
+    extended = false
+
+  # docs/ is the content. plan.md and history.md stay on GitHub only; the
+  # link hook in layouts/_markup/render-link.html sends links to them there.
+  [[module.mounts]]
+    source = "../docs"
+    target = "content"
+    files = ["! plan.md", "! history.md"]
+
+  # Relearn 9.6.0. Its tags have no v prefix, so go.mod records the tag's
+  # commit, 0b26803ed1c1, as a pseudo-version.
+  [[module.imports]]
+    path = "github.com/McShelby/hugo-theme-relearn"
+
+[params]
+  editURL = "https://github.com/nxdir-s/msct/edit/main/docs/${FilePath}"
+  # Read by layouts/_markup/render-link.html for links that leave docs/.
+  repoURL = "https://github.com/nxdir-s/msct"
+  repoBranch = "main"
+
+  # A link between pages that points nowhere fails the build.
+  [params.link]
+    errorlevel = "error"

@@ -1,6 +1,6 @@
 ---
 title: "Reference"
-menuTitle: "Reference"
+linkTitle: "Reference"
 description: "Lookup pages for msct: the glossary, project layout, dependency rule, ports, data model, commands, tunables, errors, logs, database, configuration, tools, tests, and reader accuracy."
 keywords:
   - msct

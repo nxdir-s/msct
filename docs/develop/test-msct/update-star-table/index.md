@@ -1,6 +1,6 @@
 ---
 title: "Update the star table"
-menuTitle: "Update the star table"
+linkTitle: "Update the star table"
 description: "How to write msct's embedded star table, assets/star_table.json, again with MSCT_WRITE_STARS: what the writer does, the steps, the checks, and what this narrow procedure can't do."
 keywords:
   - msct

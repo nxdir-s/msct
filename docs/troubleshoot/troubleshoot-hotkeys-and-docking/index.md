@@ -1,6 +1,6 @@
 ---
 title: "Troubleshoot hotkeys and docking"
-menuTitle: "Hotkeys and docking"
+linkTitle: "Hotkeys and docking"
 description: "Symptoms, causes, and fixes for msct's hotkeys that do nothing and for an overlay that docks wrongly: the pill, a missing card, a lifted card, an offset card, or one under the game."
 keywords:
   - msct

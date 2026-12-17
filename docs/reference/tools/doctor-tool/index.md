@@ -1,6 +1,6 @@
 ---
 title: "Window and capture doctor"
-menuTitle: "doctor"
+linkTitle: "doctor"
 description: "The flags and output of tools/doctor, the msct tool that reports the Screen Recording permission, every candidate game window, the window msct picks, and a timed capture on macOS and Windows."
 keywords:
   - msct

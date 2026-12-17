@@ -1,6 +1,6 @@
 ---
 title: "Add a command"
-menuTitle: "Add a command"
+linkTitle: "Add a command"
 description: "How to add a command that a button or a hotkey sends through msct's engine mailbox, from the CommandKind and the API port to the domain's handler, the overlay's button, the hotkey, and the tests."
 keywords:
   - msct

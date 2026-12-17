@@ -1,6 +1,6 @@
 ---
 title: "Data model"
-menuTitle: "Data model"
+linkTitle: "Data model"
 description: "The msct types that cross a boundary, from the readers to the session, the engine to the overlay, and the core to the database, with their fields, coordinates, and flags."
 keywords:
   - msct

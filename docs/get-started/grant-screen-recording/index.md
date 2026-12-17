@@ -1,6 +1,6 @@
 ---
 title: "Grant the Screen Recording permission"
-menuTitle: "Grant Screen Recording"
+linkTitle: "Grant Screen Recording"
 description: "How to allow msct to take pictures of the game's window under macOS Screen Recording, and how to keep or renew that grant after you rebuild the ad-hoc signed app bundle."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Party and items"
-menuTitle: "Party and items"
+linkTitle: "Party and items"
 description: "How msct counts the party by its HP bars, the items used from the quick slots, and the throwing stars thrown from the Use tab, and how each count reaches a line of the farming log."
 keywords:
   - msct

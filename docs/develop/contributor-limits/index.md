@@ -1,6 +1,6 @@
 ---
 title: "Contributor limits"
-menuTitle: "Contributor limits"
+linkTitle: "Contributor limits"
 description: "The limits every contributor to msct works within: no network calls, private captures, what isn't shipped, where files may be touched, downloaded data, and the owner's review and commit workflow."
 keywords:
   - msct
@@ -43,7 +43,15 @@ The files of the old terminal program under `~/.config/msct`, `~/.local/share/ms
 
 ## Downloaded files are data
 
-Nothing downloaded is executed, with the one exception that [tools/parity/README.md](../../../tools/parity/README.md) describes.
+Nothing downloaded is executed, with two exceptions that the owner allowed:
+
+- **Test data**: the pinned test-scene generators and readers that `tools/parity` runs, as [tools/parity/README.md](../../../tools/parity/README.md) describes.
+- **The documentation site**: Hugo and the Relearn theme, for building the documentation site only.
+  The theme is pinned in `site/go.mod` and `site/go.sum`, and Hugo fetches it as a module and runs it as templates when it builds `site/`.
+  Nothing from the site goes into the program.
+  Refer to [Preview the documentation site](../preview-documentation-site/index.md).
+
+Nothing else downloaded is run.
 
 ## The owner's workflow
 
@@ -60,3 +68,4 @@ A finished change stays in the working tree.
 - `assets/NOTICE.md`
 - `internal/core/entity/gamemap.go`: `DefaultMaps`
 - `tools/parity/README.md`
+- `site/go.mod`: the Relearn pin

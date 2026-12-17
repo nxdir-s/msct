@@ -1,6 +1,6 @@
 ---
 title: "Add a port and an adapter"
-menuTitle: "Add a port and an adapter"
+linkTitle: "Add a port and an adapter"
 description: "How to give msct's domain something new from the outside world: a secondary port, a macOS adapter with its platform pair and shim, the Windows side, the domain holder, the wiring, and the checks."
 keywords:
   - msct

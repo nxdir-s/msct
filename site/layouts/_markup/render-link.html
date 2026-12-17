@@ -1,0 +1,49 @@
+{{- /* Relearn 9.6.0's layouts/_default/_markup/render-link.html, with one
+   step added: a relative link that leaves docs/, or that points at
+   docs/plan.md or docs/history.md (both left off the site by the mount in
+   hugo.toml), becomes a link to that file on GitHub, #fragment kept. Every
+   other link goes to Relearn's link partial as before, which resolves it to
+   a page and, with params.link.errorlevel "error", fails the build when it
+   points nowhere. The GitHub link takes the same path, so it gets the same
+   attributes as any other external link. */}}
+{{- /* #1197 in case of a taxonomy term containing special chars, this will be
+   escapced somewhere inbetween the term page calling the children shortcode
+   and rendering that Markdown output; so we unescape asorted characters */}}
+{{- $path := .Destination  }}
+{{- $htmlchars := dict
+  "&#34;" `"`
+  "&#39;" `'`
+  "&#43;" `+`
+  "&amp;" `&`
+}}
+{{- range $k, $v := $htmlchars }}
+  {{- $path = replace $path $k $v }}
+{{- end }}
+{{- /* msct: the links that leave the site go to GitHub */}}
+{{- $u := urls.Parse $path }}
+{{- if and (not $u.IsAbs) (not $u.Host) $u.Path (not (strings.HasPrefix $u.Path "/")) .PageInner.File }}
+  {{- $repoPath := path.Join "docs" (replace .PageInner.File.Dir "\\" "/") $u.Path }}
+  {{- if or (not (strings.HasPrefix $repoPath "docs/")) (in (slice "docs/plan.md" "docs/history.md") $repoPath) }}
+    {{- $path = printf "%s/blob/%s/%s" site.Params.repoURL site.Params.repoBranch $repoPath }}
+    {{- with $u.Fragment }}
+      {{- $path = printf "%s#%s" $path . }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- /* paper can't follow a link, so an external one of the content gets its URL
+   printed, unless that is what it shows anyway or it has no text to follow */}}
+{{- $attributes := dict }}
+{{- $address := replaceRE `(?i)^https?://` "" $path }}
+{{- if ne $address $path }}
+  {{- $text := .Text | plainify | htmlUnescape | replaceRE `(?i)^https?://` "" }}
+  {{- if and $text (ne (strings.TrimSuffix "/" $text) (strings.TrimSuffix "/" $address)) }}
+    {{- $attributes = dict "class" "print-url" }}
+  {{- end }}
+{{- end }}
+{{- partial "shortcodes/link.html" (dict
+  "page" .PageInner
+  "url" $path
+  "title" .Title
+  "content" .Text
+  "attributes" $attributes
+) -}}

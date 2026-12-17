@@ -1,6 +1,6 @@
 ---
 title: "Headless output"
-menuTitle: "Headless output"
+linkTitle: "Headless output"
 description: "The lines msct -headless and tools/replay print on standard output: the 23-field headless line for each look, the summary line, and the replay's extra save, entry, and text lines."
 keywords:
   - msct

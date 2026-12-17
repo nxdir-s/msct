@@ -1,6 +1,6 @@
 ---
 title: "Commands"
-menuTitle: "Commands"
+linkTitle: "Commands"
 description: "Every valobj.Command kind in msct, with its log name, its payload fields, who sends it, and what Watch.HandleCommand does with it, plus the valobj.WindowMatch rule a command can carry."
 keywords:
   - msct

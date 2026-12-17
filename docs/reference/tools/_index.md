@@ -1,6 +1,6 @@
 ---
 title: "Development tools"
-menuTitle: "Tools"
+linkTitle: "Tools"
 description: "The development tools around msct: msct -headless, the seven Go tools under tools/, tools/parity, and tools/arch.sh, with which tool answers which question and how the Go tools exit."
 keywords:
   - msct

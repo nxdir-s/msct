@@ -1,6 +1,6 @@
 ---
 title: "Change a tunable"
-menuTitle: "Change a tunable"
+linkTitle: "Change a tunable"
 description: "How to change a threshold that an msct reader or tracker decides by: the rules every tunable in domain.Rules follows, and how to compare a drawn replay before and after the change."
 keywords:
   - msct

@@ -1,6 +1,6 @@
 ---
 title: "Windows support"
-menuTitle: "Windows support"
+linkTitle: "Windows support"
 description: "How msct runs on Windows: which adapter serves each port there and on macOS, how the per-system wiring and data folder work, and how task exe builds msct.exe with its icon and manifest."
 keywords:
   - msct

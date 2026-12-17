@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-menuTitle: "Glossary"
+linkTitle: "Glossary"
 description: "The words msct's code and documentation use for their own ideas, from adapter to weak scale, each defined with the package, type, or file where it lives in the code."
 keywords:
   - msct

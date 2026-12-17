@@ -1,6 +1,6 @@
 ---
 title: "Threading model"
-menuTitle: "Threading model"
+linkTitle: "Threading model"
 description: "Which goroutine and which thread owns each part of msct: the engine goroutine, the mailbox and the board, the main thread, the hotkeys, SQLite, and how start, shutdown, and containment work."
 keywords:
   - msct

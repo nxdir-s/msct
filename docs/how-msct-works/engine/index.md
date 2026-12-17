@@ -1,6 +1,6 @@
 ---
 title: "Engine and runtime"
-menuTitle: "Engine"
+linkTitle: "Engine"
 description: "How msct starts, what runs on which goroutine, and how it stops: the composition root, the look engine with its mailbox and clock, the API adapter, settings, headless runs, and shutdown."
 keywords:
   - msct
