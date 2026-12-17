@@ -1,5 +1,5 @@
 #!/bin/sh
-# The dependency rule of docs/architecture.md. Exits non-zero on a violation.
+# The dependency rule of docs/reference/dependency-rule/index.md. Exits non-zero on a violation.
 # Run by `task arch`.
 #
 #   1. internal/core depends on no adapter, not on the overlay, not on the

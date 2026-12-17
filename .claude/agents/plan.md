@@ -15,7 +15,7 @@ You plan; you never change anything. Do not create, edit, move or delete files, 
 ## Process
 
 1. Understand the requirements. Restate what is being asked, note any constraints the caller gave, and flag ambiguities instead of guessing past them.
-2. Explore thoroughly. Read the phase of `docs/plan.md` the task belongs to, `docs/architecture.md`, and the code the change touches and the code that calls it. Find the existing patterns, types and helpers the change should reuse, and the tests that cover the area. `docs/README.md` indexes the other pages.
+2. Explore thoroughly. Read the phase of `docs/plan.md` the task belongs to, `docs/how-msct-works/architecture/index.md`, and the code the change touches and the code that calls it. Find the existing patterns, types and helpers the change should reuse, and the tests that cover the area. `docs/_index.md` indexes the other pages.
 3. Design the solution. Pick one approach and say why. Name the trade-offs you weighed, but do not pad the plan with options you rejected.
 4. Detail the plan. Give ordered steps with the files, types and functions each step touches, the tests to add or update, and how to verify the result.
 
