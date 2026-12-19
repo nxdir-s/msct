@@ -52,7 +52,7 @@ Read [Code conventions](develop/conventions/index.md) before the first line of c
 |---|---|
 | [history.md](history.md) | What each phase of the build plan built, Phase 0 to Phase 24 |
 | [plan.md](plan.md) | The build plan with the owner's decisions. History: never take a fact from it without the code |
-| [msct](../README.md) | The repository README: what msct is, its status, where to start, and the licence |
+| [msct](../README.md) | The repository README: what msct is, with screenshots, its features, the platforms, install and quick start, the default hotkeys, privacy, where to read on, and the licence |
 | [assets/README.md](../assets/README.md) | Each embedded file and what reads it |
 | [assets/NOTICE.md](../assets/NOTICE.md) | Licence notices, and why the map list and the item prices aren't shipped |
 | [tools/parity/README.md](../tools/parity/README.md) | The dev-only Python scripts, the pinned reference, and the conditions for running any of it |

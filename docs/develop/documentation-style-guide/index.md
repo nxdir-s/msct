@@ -129,7 +129,9 @@ Their weights put them in the order a reader meets them:
 - List every new page in its parent's `_index.md`.
 - `docs/plan.md` and `docs/history.md` are build history.
   They keep their paths and don't follow these rules.
-- The repository `README.md` is a short landing page with no front matter.
+- The repository `README.md` is the project's landing page, with no front matter.
+  It may restate the getting-started essentials: the requirements, the build commands, the first steps, and the default hotkeys.
+  Each restated fact links to the page that owns it, and that page stays the source of truth.
 
 ```text
 docs/
