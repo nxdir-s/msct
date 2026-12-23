@@ -31,6 +31,12 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # configure-pages reads the Pages site (GET /repos/{owner}/{repo}/pages),
+    # which needs pages: read. A job's permissions replace the top-level ones,
+    # so contents: read is repeated for the checkout.
+    permissions:
+      contents: read
+      pages: read
     env:
       HUGO_VERSION: 0.172.3
       # From hugo_0.172.3_checksums.txt on the release.
